@@ -307,3 +307,4 @@ export default function TransactionForm({ transaction, onSave, onCancel }: Trans
     </form>
   );
 }
+
