@@ -1,0 +1,68 @@
+.page {
+  max-width: 600px;
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  margin-bottom: var(--sp-5);
+}
+
+.section {
+  background: var(--color-card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-4);
+}
+
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: var(--sp-4);
+}
+
+.btnRow {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-md);
+  font-size: 14px;
+  font-weight: 500;
+  transition: opacity 0.15s;
+}
+
+.btn:active {
+  opacity: 0.7;
+}
+
+.btnPrimary {
+  background: var(--color-charcoal);
+  color: #fff;
+}
+
+.btnSecondary {
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+}
+
+.btnDanger {
+  background: var(--color-red);
+  color: #fff;
+}
+
+.message {
+  font-size: 13px;
+  color: var(--color-green);
+  margin-top: var(--sp-3);
+}
+
+.fileInput {
+  display: none;
+}

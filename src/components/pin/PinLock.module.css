@@ -1,0 +1,80 @@
+.lockScreen {
+  position: fixed;
+  inset: 0;
+  background: var(--color-canvas);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  gap: var(--sp-5);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--color-charcoal);
+}
+
+.subtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.dots {
+  display: flex;
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  transition: background 0.15s;
+}
+
+.dotFilled {
+  background: var(--color-charcoal);
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: var(--sp-3);
+}
+
+.key {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-display);
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s;
+  user-select: none;
+}
+
+.key:active {
+  background: var(--color-cream);
+}
+
+.keyGhost {
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  font-family: var(--font-body);
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-red);
+  font-size: 13px;
+  min-height: 20px;
+}

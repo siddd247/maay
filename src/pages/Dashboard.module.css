@@ -1,0 +1,124 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--sp-4);
+  max-width: 900px;
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  margin-bottom: var(--sp-5);
+  grid-column: 1 / -1;
+}
+
+/* ── Hero Card (Net Worth) ── */
+.heroCard {
+  grid-column: 1 / -1;
+  background: var(--color-charcoal);
+  color: #fff;
+  border-radius: var(--r-xl);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-raised);
+}
+
+.heroLabel {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+  margin-bottom: var(--sp-2);
+}
+
+.heroAmount {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroDim {
+  opacity: 0.5;
+  font-size: 24px;
+}
+
+.heroInner {
+  background: var(--color-card);
+  color: var(--color-charcoal);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  margin-top: var(--sp-4);
+  display: flex;
+  gap: var(--sp-5);
+}
+
+.heroSplit {
+  flex: 1;
+}
+
+.heroSplitLabel {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-bottom: var(--sp-1);
+}
+
+.heroSplitAmount {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroSplitDim {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* ── Widget Cards ── */
+.widget {
+  background: var(--color-card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--sp-5);
+}
+
+.widgetTitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: var(--sp-3);
+}
+
+.widgetPlaceholder {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.widgetBig {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.widgetBigDim {
+  color: var(--color-text-muted);
+  font-size: 18px;
+}
+
+.widgetSub {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-top: var(--sp-2);
+}
+
+/* ── Progress Ring ── */
+.progressRing {
+  width: 56px;
+  height: 56px;
+}
+
+.taskRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
