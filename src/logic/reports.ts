@@ -29,7 +29,6 @@ export function buildMonthCalendarGrid(
 ): MonthDayAgenda[] {
   // First day of month
   const firstDay = new Date(year, month - 1, 1);
-  const lastDay = new Date(year, month, 0);
 
   // Monday = 1, Sunday = 7
   let startOffset = firstDay.getDay();
