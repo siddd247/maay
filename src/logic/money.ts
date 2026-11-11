@@ -59,3 +59,4 @@ export function parseToPaise(input: string): number | null {
   const sign = rupees < 0 || cleaned.startsWith('-') ? -1 : 1;
   return sign * (Math.abs(rupees) * 100 + p);
 }
+

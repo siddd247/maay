@@ -50,3 +50,4 @@ describe('weekStart', () => {
     expect(weekStart(d)).toBe('2024-03-11');
   });
 });
+

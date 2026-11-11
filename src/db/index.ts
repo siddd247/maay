@@ -170,3 +170,4 @@ export class MaayDB extends Dexie {
 }
 
 export const db = new MaayDB();
+

@@ -140,3 +140,4 @@ export default function PinLock({ onUnlock }: PinLockProps) {
     </div>
   );
 }
+

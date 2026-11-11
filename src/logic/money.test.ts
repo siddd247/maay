@@ -64,3 +64,4 @@ describe('parseToPaise', () => {
     expect(parseToPaise('12.345')).toBeNull();
   });
 });
+

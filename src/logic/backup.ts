@@ -59,3 +59,4 @@ export function downloadAsFile(content: string, filename: string) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+

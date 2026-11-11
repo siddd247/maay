@@ -30,3 +30,4 @@ describe('isValidPin', () => {
     expect(isValidPin('')).toBe(false);
   });
 });
+
