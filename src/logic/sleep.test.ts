@@ -120,3 +120,4 @@ describe('computeSleepConsistencyScore', () => {
     expect(score).toBeLessThan(80);
   });
 });
+

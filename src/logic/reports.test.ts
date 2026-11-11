@@ -94,3 +94,4 @@ describe('computeMonthlyReport', () => {
     expect(report.averageSleepHours).toBe(8);
   });
 });
+

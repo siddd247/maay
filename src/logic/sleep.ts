@@ -143,3 +143,4 @@ export function computeSleepConsistencyScore(sessions: SleepSession[]): number {
   const score = Math.max(10, Math.round(100 - (stdDevMinutes / 120) * 60));
   return Math.min(100, score);
 }
+
