@@ -361,3 +361,4 @@ describe('computePersonSummary', () => {
     expect(r.entries).toBe(0);
   });
 });
+
