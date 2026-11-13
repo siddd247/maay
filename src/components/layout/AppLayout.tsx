@@ -2,47 +2,63 @@ import { NavLink, Outlet } from 'react-router';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: '⌂' },
+  { to: '/', label: 'Dashboard', icon: '⌘' },
   { to: '/ledger', label: 'Ledger', icon: '₹' },
-  { to: '/tasks', label: 'Tasks', icon: '✓' },
+  { to: '/tasks', label: 'Daily Tasks', icon: '✓' },
   { to: '/todos', label: 'To-do', icon: '☐' },
-  { to: '/sleep', label: 'Sleep', icon: '☽' },
+  { to: '/sleep', label: 'Sleep Tracker', icon: '☽' },
   { to: '/calendar', label: 'Calendar', icon: '▦' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
 ];
 
 export default function AppLayout() {
   return (
-    <>
-      {/* Desktop Sidebar */}
-      <nav className={styles.sidebar}>
-        <div className={styles.logo}>Maay</div>
-        <ul className={styles.navList}>
-          {NAV_ITEMS.map(({ to, label, icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) =>
-                  `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
-                }
-              >
-                <span className={styles.navIcon}>{icon}</span>
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <div className={styles.appContainer}>
+      {/* Desktop Payflow Dark Sidebar */}
+      <aside className={styles.sidebar}>
+        <div>
+          <div className={styles.brandRow}>
+            <div className={styles.brandIcon}>✦</div>
+            <div className={styles.brandName}>maay</div>
+          </div>
 
-      {/* Main Content */}
-      <main className={styles.main}>
+          <ul className={styles.navList}>
+            {NAV_ITEMS.map(({ to, label, icon }) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  end={to === '/'}
+                  className={({ isActive }) =>
+                    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                  }
+                >
+                  <span className={styles.navIconCircle}>{icon}</span>
+                  <span>{label}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className={styles.sidebarFooter}>
+          <div className={styles.profileCard}>
+            <div className={styles.profileAvatar}>M</div>
+            <div className={styles.profileInfo}>
+              <span className={styles.profileName}>Personal OS</span>
+              <span className={styles.profileSub}>Local & Offline</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content nested in light rounded shell */}
+      <main className={styles.contentShell}>
         <Outlet />
       </main>
 
-      {/* Mobile Bottom Tab Bar */}
+      {/* Mobile Tab Bar */}
       <nav className={styles.tabBar}>
-        {NAV_ITEMS.slice(0, 3).map(({ to, label, icon }) => (
+        {NAV_ITEMS.slice(0, 5).map(({ to, label, icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -52,27 +68,10 @@ export default function AppLayout() {
             }
           >
             <span className={styles.tabIcon}>{icon}</span>
-            {label}
-          </NavLink>
-        ))}
-        <button className={styles.actionButton} aria-label="Quick add">
-          +
-        </button>
-        {NAV_ITEMS.slice(3, 6).map(({ to, label, icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) =>
-              `${styles.tabLink} ${isActive ? styles.tabLinkActive : ''}`
-            }
-          >
-            <span className={styles.tabIcon}>{icon}</span>
-            {label}
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
-    </>
+    </div>
   );
 }
-

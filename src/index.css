@@ -5,22 +5,25 @@
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
 
-/* ── Design Tokens ── */
+/* ── Design Tokens matching Payflow aesthetic ── */
 :root {
   /* Palette */
-  --color-canvas: #F4F1EC;
-  --color-card: #FFFFFF;
-  --color-cream: #E9E3D8;
-  --color-charcoal: #2A2724;
-  --color-text: #2A2724;
-  --color-text-muted: #8A857D;
-  --color-green: #5C8A5E;
-  --color-red: #B05454;
+  --color-outer-bg: #E6E3DC;       /* Outer canvas frame */
+  --color-canvas: #F8F7F4;         /* Inner light background */
+  --color-card: #FFFFFF;           /* Pristine white cards */
+  --color-cream: #EAE6DF;          /* Light border / pill divider */
+  --color-charcoal: #1C1A18;       /* Payflow deep matte charcoal */
+  --color-charcoal-light: #2A2724; /* Sidebar secondary / card body */
+  --color-text: #1C1A18;
+  --color-text-muted: #8E8A83;
+  --color-green: #2E8540;          /* Subtle refined green */
+  --color-red: #D94438;            /* Subtle refined red */
 
   /* Typography */
   --font-display: 'Newsreader', serif;
-  --font-body: 'Inter', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Spacing */
   --sp-1: 4px;
@@ -31,14 +34,15 @@
   --sp-6: 32px;
 
   /* Radius */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 24px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-frame: 36px;
 
   /* Shadows */
-  --shadow-card: 0 1px 3px rgba(42, 39, 36, 0.06);
-  --shadow-raised: 0 4px 12px rgba(42, 39, 36, 0.08);
+  --shadow-card: 0 2px 8px rgba(28, 26, 24, 0.04);
+  --shadow-raised: 0 8px 24px rgba(28, 26, 24, 0.08);
 
   /* Safe area */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -62,11 +66,22 @@ html {
 
 body {
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--color-text);
-  background: var(--color-canvas);
+  background: var(--color-outer-bg);
   min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#root {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 /* Tabular numerals for money */
@@ -90,6 +105,11 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+button:active {
+  transform: scale(0.98);
 }
 
 input, select, textarea {

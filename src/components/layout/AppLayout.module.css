@@ -1,90 +1,188 @@
+/* Payflow tablet / desktop framing & layout */
+
+.appContainer {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 92vh;
+  margin: var(--sp-4);
+  background: var(--color-charcoal);
+  border-radius: var(--r-frame);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  display: flex;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  position: relative;
+}
+
+/* ── Dark Left Sidebar ── */
 .sidebar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 240px;
+  width: 250px;
+  flex-shrink: 0;
   background: var(--color-charcoal);
   color: #fff;
-  border-radius: 0 var(--r-xl) var(--r-xl) 0;
   padding: var(--sp-5) var(--sp-4);
   display: flex;
   flex-direction: column;
-  z-index: 100;
+  justify-content: space-between;
 }
 
-.logo {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 500;
-  margin-bottom: var(--sp-6);
-  padding-left: var(--sp-2);
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+
+.brandIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--color-charcoal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.brandName {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 .navList {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  flex: 1;
+  gap: 6px;
 }
 
 .navLink {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
+  padding: 10px 14px;
+  border-radius: 20px;
   font-size: 14px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
-  transition: background 0.15s, color 0.15s;
+  color: rgba(255, 255, 255, 0.55);
+  transition: all 0.15s ease;
 }
 
 .navLink:hover {
-  background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .navLinkActive {
   background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  color: #ffffff;
+  font-weight: 600;
 }
 
-.navIcon {
-  width: 20px;
-  height: 20px;
+.navIconCircle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.7;
+  font-size: 13px;
+  transition: background 0.15s ease;
 }
 
-.navLinkActive .navIcon {
-  opacity: 1;
+.navLinkActive .navIconCircle {
+  background: rgba(255, 255, 255, 0.22);
 }
 
-/* ── Main Content ── */
-.main {
-  margin-left: 240px;
-  min-height: 100dvh;
-  padding: var(--sp-5);
+/* Sidebar Footer Profile Pill */
+.sidebarFooter {
+  padding-top: var(--sp-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* ── Bottom Tab Bar (mobile) ── */
+.profileCard {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.profileAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.profileInfo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.profileName {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profileSub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ── Nested Pure Light Content Shell ── */
+.contentShell {
+  flex: 1;
+  background: var(--color-canvas);
+  border-radius: 30px;
+  margin: 10px 10px 10px 0;
+  padding: var(--sp-5) var(--sp-6);
+  overflow-y: auto;
+  max-height: calc(92vh - 20px);
+}
+
+/* ── Mobile Tab Bar ── */
 .tabBar {
   display: none;
 }
 
-/* ── Mobile ── */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+  .appContainer {
+    margin: 0;
+    min-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    flex-direction: column;
+  }
+
   .sidebar {
     display: none;
   }
 
-  .main {
-    margin-left: 0;
-    padding-bottom: calc(72px + var(--safe-bottom));
+  .contentShell {
+    border-radius: 0;
+    margin: 0;
+    padding: var(--sp-4);
+    padding-bottom: calc(76px + var(--safe-bottom));
+    max-height: 100dvh;
   }
 
   .tabBar {
@@ -110,30 +208,14 @@
     font-size: 10px;
     color: var(--color-text-muted);
     padding: var(--sp-2);
-    border-radius: var(--r-sm);
-    transition: color 0.15s;
   }
 
   .tabLinkActive {
     color: var(--color-charcoal);
+    font-weight: 600;
   }
 
   .tabIcon {
-    width: 24px;
-    height: 24px;
-  }
-
-  .actionButton {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--color-charcoal);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: -16px;
-    box-shadow: var(--shadow-raised);
+    font-size: 18px;
   }
 }
-
