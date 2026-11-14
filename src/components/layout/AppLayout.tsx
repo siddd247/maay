@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -13,7 +12,6 @@ import {
   Menu,
   Plus,
 } from 'lucide-react';
-import { exportAllData, downloadAsFile } from '../../logic/backup';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
@@ -30,31 +28,17 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
-  const [exporting, setExporting] = useState(false);
-
-  const handleQuickBackup = async () => {
-    try {
-      setExporting(true);
-      const json = await exportAllData();
-      const dateStr = new Date().toISOString().slice(0, 10);
-      downloadAsFile(json, `maay-backup-${dateStr}.json`);
-    } catch (e) {
-      console.error('Backup error:', e);
-    } finally {
-      setTimeout(() => setExporting(false), 800);
-    }
-  };
 
   return (
     <div className={styles.appContainer}>
-      {/* ── Inner Rounded Sidebar with Subtle Warm Gradient (#2A2724 to #36312D) ── */}
+      {/* ── Fixed-width Sidebar (clamp 220-260px) ── */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarTop}>
           {/* Brand Row */}
           <div className={styles.brandRow}>
             <div className={styles.brandLeft} onClick={() => navigate('/')}>
               <div className={styles.brandIconDisc}>
-                <Sparkles size={20} strokeWidth={1.5} color="var(--color-charcoal)" />
+                <Sparkles size={18} strokeWidth={1.5} color="var(--color-charcoal)" />
               </div>
               <span className={styles.brandName}>maay</span>
             </div>
@@ -93,41 +77,8 @@ export default function AppLayout() {
           </button>
         </div>
 
-        {/* ── Profile Block at Bottom ── */}
+        {/* ── Profile Block at Bottom (clean, no payflow profile card) ── */}
         <div className={styles.sidebarFooter}>
-          {/* Payflow Complete Profile / Vault Card */}
-          <div className={styles.vaultCard}>
-            <div className={styles.vaultTopRow}>
-              <div className={styles.progressCircleWrapper}>
-                <svg className={styles.progressRing} viewBox="0 0 36 36">
-                  <path
-                    className={styles.circleBg}
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                  <path
-                    className={styles.circleProgress}
-                    strokeDasharray="40, 100"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                </svg>
-                <span className={styles.progressText}>40%</span>
-              </div>
-              <div className={styles.vaultInfo}>
-                <div className={styles.vaultTitle}>Complete profile</div>
-                <div className={styles.vaultSub}>Export backup to keep all records safe</div>
-              </div>
-            </div>
-
-            <button
-              className={styles.vaultActionBtn}
-              onClick={handleQuickBackup}
-              disabled={exporting}
-            >
-              {exporting ? 'Exporting...' : 'Export backup'}
-            </button>
-          </div>
-
-          {/* User Profile Pill */}
           <div className={styles.profileRow} onClick={() => navigate('/settings')}>
             <div className={styles.profileAvatar}>M</div>
             <div className={styles.profileDetails}>
@@ -139,7 +90,7 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      {/* ── Main Content Shell with Framer Motion Page Transition ── */}
+      {/* ── Main Content Shell fills rest with min-width: 0 ── */}
       <main className={styles.contentShell}>
         <AnimatePresence mode="wait">
           <motion.div

@@ -23,3 +23,4 @@ export default function LazyMiniBarChart(props: MiniBarChartProps) {
     </Suspense>
   );
 }
+

@@ -82,7 +82,16 @@
   padding: 0;
 }
 
-html {
+html,
+body {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -95,19 +104,18 @@ body {
   line-height: 1.45;
   letter-spacing: -0.011em;
   color: var(--color-text);
-  background: var(--color-outer-bg);
-  min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  background: var(--color-charcoal);
 }
 
 #root {
-  width: 100%;
-  min-height: 100dvh;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   display: flex;
-  justify-content: center;
-  align-items: center;
 }
 
 /* ── Minimal Shared Smooth Animations ── */
