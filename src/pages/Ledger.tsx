@@ -13,6 +13,7 @@ import { formatPaise } from '../logic/money';
 import AccountForm from '../components/ledger/AccountForm';
 import TransactionForm from '../components/ledger/TransactionForm';
 import PersonEntryForm from '../components/ledger/PersonEntryForm';
+import BottomSheet from '../components/sheet/BottomSheet';
 import styles from './ledger/ledger.module.css';
 
 type Tab = 'accounts' | 'transactions' | 'people';
@@ -151,7 +152,7 @@ export default function LedgerPage() {
         </div>
         <div className={styles.summaryCard}>
           <div className={styles.summaryLabel}>In Hand / Online</div>
-          <div style={{ fontSize: 13, marginTop: 4 }}>
+          <div style={{ fontSize: 13, marginTop: 4, fontWeight: 500 }}>
             <span>{formatPaise(totals.cashInHand).formatted}</span>
             <span style={{ color: 'var(--color-text-muted)', margin: '0 4px' }}>/</span>
             <span>{formatPaise(totals.online).formatted}</span>
@@ -166,7 +167,7 @@ export default function LedgerPage() {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
+      {/* iOS Segmented Control */}
       <div className={styles.tabs}>
         <button
           className={`${styles.tab} ${activeTab === 'accounts' ? styles.tabActive : ''}`}
@@ -188,42 +189,68 @@ export default function LedgerPage() {
         </button>
       </div>
 
-      {/* Forms in view */}
-      {showAccountForm && (
-        <div className={styles.section}>
-          <AccountForm
-            account={editingAccount}
-            onSave={handleAccountSaved}
-            onCancel={() => {
-              setShowAccountForm(false);
-              setEditingAccount(null);
-            }}
-          />
-        </div>
-      )}
+      {/* iOS Bottom Sheet Modals for Forms */}
+      <BottomSheet
+        open={showAccountForm}
+        onOpenChange={(open) => {
+          setShowAccountForm(open);
+          if (!open) setEditingAccount(null);
+        }}
+        title={editingAccount ? 'Edit Account' : 'New Account'}
+      >
+        <AccountForm
+          account={editingAccount}
+          onSave={handleAccountSaved}
+          onCancel={() => {
+            setShowAccountForm(false);
+            setEditingAccount(null);
+          }}
+        />
+      </BottomSheet>
 
-      {showTxnForm && (
-        <div className={styles.section}>
-          <TransactionForm
-            transaction={editingTxn}
-            onSave={handleTxnSaved}
-            onCancel={() => {
-              setShowTxnForm(false);
-              setEditingTxn(null);
-            }}
-          />
-        </div>
-      )}
+      <BottomSheet
+        open={showTxnForm}
+        onOpenChange={(open) => {
+          setShowTxnForm(open);
+          if (!open) setEditingTxn(null);
+        }}
+        title={editingTxn ? 'Edit Transaction' : 'New Transaction'}
+      >
+        <TransactionForm
+          transaction={editingTxn}
+          onSave={handleTxnSaved}
+          onCancel={() => {
+            setShowTxnForm(false);
+            setEditingTxn(null);
+          }}
+        />
+      </BottomSheet>
 
-      {/* ACCOUNTS TAB */}
-      {activeTab === 'accounts' && !showAccountForm && (
+      <BottomSheet
+        open={showPersonEntryForm && activePerson !== null}
+        onOpenChange={(open) => {
+          setShowPersonEntryForm(open);
+        }}
+        title={activePerson ? `Record Entry: ${activePerson.name}` : 'Record Entry'}
+      >
+        {activePerson && (
+          <PersonEntryForm
+            personAccount={activePerson}
+            onSave={handlePersonEntrySaved}
+            onCancel={() => setShowPersonEntryForm(false)}
+          />
+        )}
+      </BottomSheet>
+
+      {/* ACCOUNTS TAB - iOS Grouped Inset List */}
+      {activeTab === 'accounts' && (
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <span className={styles.sectionTitle}>All Accounts</span>
           </div>
           {regularAccounts.length === 0 ? (
             <div className={styles.empty}>
-              No accounts yet. Click "+ Add Account" to get started.
+              No accounts yet. Tap "+ Add Account" to get started.
             </div>
           ) : (
             regularAccounts.map(account => {
@@ -275,14 +302,14 @@ export default function LedgerPage() {
       )}
 
       {/* TRANSACTIONS TAB */}
-      {activeTab === 'transactions' && !showTxnForm && (
+      {activeTab === 'transactions' && (
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <span className={styles.sectionTitle}>Transactions History</span>
           </div>
           {rawTransactions.length === 0 ? (
             <div className={styles.empty}>
-              No transactions yet. Click "+ Add Transaction" to log your income or expenses.
+              No transactions yet. Tap "+ Add Transaction" to log income or expenses.
             </div>
           ) : (
             rawTransactions.map(txn => {
@@ -331,25 +358,15 @@ export default function LedgerPage() {
       )}
 
       {/* PEOPLE TAB */}
-      {activeTab === 'people' && !showAccountForm && (
+      {activeTab === 'people' && (
         <div>
-          {activePerson && showPersonEntryForm && (
-            <div className={styles.section}>
-              <PersonEntryForm
-                personAccount={activePerson}
-                onSave={handlePersonEntrySaved}
-                onCancel={() => setShowPersonEntryForm(false)}
-              />
-            </div>
-          )}
-
           <div className={styles.section}>
             <div className={styles.sectionHeader}>
               <span className={styles.sectionTitle}>People & Entities</span>
             </div>
             {peopleAccounts.length === 0 ? (
               <div className={styles.empty}>
-                No people/debts logged yet. Click "+ Add Person" to track loans or money owed.
+                No people/debts logged yet. Tap "+ Add Person" to track loans or money owed.
               </div>
             ) : (
               peopleAccounts.map(account => {
@@ -414,19 +431,19 @@ export default function LedgerPage() {
                         <div
                           key={e.id}
                           style={{
-                            padding: '6px var(--sp-5)',
+                            padding: '8px 20px',
                             display: 'flex',
                             justifyContent: 'space-between',
                             fontSize: 12,
                             color: 'var(--color-text-muted)',
-                            background: 'rgba(0,0,0,0.01)',
+                            background: 'rgba(0,0,0,0.015)',
                           }}
                         >
                           <span>
                             {e.date} · {e.note || (e.direction === 'out' ? 'Lent / Paid' : 'Repaid / Received')}
                             {e.dueDate ? ` (Due: ${e.dueDate})` : ''}
                           </span>
-                          <span>{formatPaise(e.amount).formatted}</span>
+                          <span style={{ fontWeight: 500 }}>{formatPaise(e.amount).formatted}</span>
                         </div>
                       ))}
                   </div>

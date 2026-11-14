@@ -1,7 +1,8 @@
-/* ── Shared Ledger Styles ── */
+/* ── Shared Ledger Styles with iOS Grouped Inset & Haptic Press Dynamics ── */
 
 .page {
-  max-width: 700px;
+  max-width: 780px;
+  margin: 0 auto;
 }
 
 .pageHeader {
@@ -13,8 +14,9 @@
 
 .pageTitle {
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 500;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .backLink {
@@ -23,6 +25,11 @@
   display: flex;
   align-items: center;
   gap: var(--sp-1);
+  transition: opacity 0.15s ease;
+}
+
+.backLink:active {
+  opacity: 0.6;
 }
 
 /* ── Summary Cards Row ── */
@@ -38,11 +45,18 @@
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
   padding: var(--sp-4);
+  border: 1px solid rgba(0, 0, 0, 0.02);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease;
+}
+
+.summaryCard:active {
+  transform: scale(0.98);
 }
 
 .summaryCardDark {
   background: var(--color-charcoal);
   color: #fff;
+  box-shadow: var(--shadow-raised);
 }
 
 .summaryLabel {
@@ -59,46 +73,50 @@
 
 .summaryValue {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .summaryDim {
   opacity: 0.5;
-  font-size: 14px;
+  font-size: 15px;
 }
 
-/* ── List / Cards ── */
+/* ── iOS Grouped Inset List Section ── */
 .section {
   background: var(--color-card);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-card);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-5);
   overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.03);
 }
 
 .sectionHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sp-4) var(--sp-5);
-  border-bottom: 1px solid var(--color-cream);
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .sectionTitle {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
+/* iOS Table Row with Inset Divider and Haptic Press State */
 .listItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sp-3) var(--sp-5);
+  padding: 14px 20px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-  transition: background 0.1s;
+  transition: background-color 150ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .listItem:last-child {
@@ -106,18 +124,24 @@
 }
 
 .listItem:hover {
-  background: rgba(0, 0, 0, 0.02);
+  background: rgba(0, 0, 0, 0.015);
+}
+
+.listItem:active {
+  background: rgba(0, 0, 0, 0.04);
+  transform: scale(0.992);
 }
 
 .listItemLeft {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .listItemName {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .listItemSub {
@@ -131,13 +155,14 @@
 
 .listItemAmount {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .listItemAmountDim {
-  opacity: 0.4;
-  font-size: 12px;
+  opacity: 0.45;
+  font-size: 13px;
 }
 
 .positive {
@@ -148,20 +173,23 @@
   color: var(--color-red);
 }
 
-/* ── Buttons ── */
+/* ── iOS Buttons with Haptic Press Dynamics ── */
 .btn {
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-md);
+  padding: 8px 18px;
+  border-radius: 20px;
   font-size: 13px;
-  font-weight: 500;
-  transition: opacity 0.15s;
+  font-weight: 600;
+  transition: opacity 150ms ease, transform 100ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--sp-2);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn:active {
-  opacity: 0.7;
+  transform: scale(0.94);
+  opacity: 0.85;
 }
 
 .btnPrimary {
@@ -175,8 +203,9 @@
 }
 
 .btnSmall {
-  padding: var(--sp-1) var(--sp-3);
+  padding: 4px 12px;
   font-size: 12px;
+  border-radius: 14px;
 }
 
 .btnDanger {
@@ -184,9 +213,9 @@
   color: #fff;
 }
 
-/* ── Form ── */
+/* ── Form Styles for Sheets ── */
 .form {
-  padding: var(--sp-5);
+  padding: var(--sp-2) 0;
 }
 
 .field {
@@ -195,25 +224,29 @@
 
 .label {
   display: block;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: var(--sp-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
   color: var(--color-text-muted);
 }
 
 .input {
   width: 100%;
-  padding: var(--sp-3) var(--sp-4);
+  padding: 12px 16px;
   border: 1px solid var(--color-cream);
   border-radius: var(--r-md);
   background: var(--color-canvas);
   font-size: 15px;
-  transition: border-color 0.15s;
+  color: var(--color-text);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .input:focus {
   outline: none;
   border-color: var(--color-charcoal);
+  box-shadow: 0 0 0 3px rgba(28, 26, 24, 0.06);
 }
 
 .select {
@@ -221,7 +254,7 @@
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238A857D' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: right 14px center;
   padding-right: 36px;
 }
 
@@ -234,6 +267,8 @@
 
 .checkLabel {
   font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .formActions {
@@ -245,13 +280,12 @@
 /* ── Chips / Tags ── */
 .chip {
   display: inline-block;
-  padding: 2px var(--sp-2);
-  border-radius: var(--r-sm);
+  padding: 2px 8px;
+  border-radius: 12px;
   background: var(--color-cream);
   font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 /* ── Goal Bar ── */
@@ -259,7 +293,7 @@
   height: 6px;
   background: var(--color-cream);
   border-radius: 3px;
-  margin-top: var(--sp-2);
+  margin-top: 6px;
   overflow: hidden;
 }
 
@@ -267,33 +301,38 @@
   height: 100%;
   background: var(--color-charcoal);
   border-radius: 3px;
-  transition: width 0.3s ease;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── Tabs ── */
+/* ── iOS Segmented Control ── */
 .tabs {
   display: flex;
-  gap: var(--sp-1);
+  gap: 3px;
   margin-bottom: var(--sp-5);
   background: var(--color-cream);
-  border-radius: var(--r-md);
+  border-radius: 14px;
   padding: 3px;
 }
 
 .tab {
   flex: 1;
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  border-radius: 11px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   text-align: center;
-  transition: background 0.15s, color 0.15s;
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
   color: var(--color-text-muted);
 }
 
+.tab:active {
+  transform: scale(0.97);
+}
+
 .tabActive {
-  background: var(--color-charcoal);
-  color: #fff;
+  background: #ffffff;
+  color: var(--color-charcoal);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 /* ── Empty State ── */
@@ -303,4 +342,3 @@
   color: var(--color-text-muted);
   font-size: 14px;
 }
-

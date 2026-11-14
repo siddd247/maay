@@ -9,6 +9,7 @@ import {
   computeSessionMetrics,
 } from '../logic/sleep';
 import SleepForm from '../components/sleep/SleepForm';
+import BottomSheet from '../components/sheet/BottomSheet';
 import styles from './ledger/ledger.module.css';
 
 export default function SleepPage() {
@@ -88,17 +89,18 @@ export default function SleepPage() {
           style={{
             background: 'var(--color-charcoal)',
             color: '#fff',
-            borderRadius: 'var(--r-lg)',
-            padding: 'var(--sp-4) var(--sp-5)',
+            borderRadius: 'var(--r-xl)',
+            padding: '18px 22px',
             marginBottom: 'var(--sp-4)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            boxShadow: 'var(--shadow-raised)',
           }}
         >
           <div>
-            <div style={{ fontSize: 13, opacity: 0.6 }}>Current Session</div>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>
+            <div style={{ fontSize: 12, opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Current Session</div>
+            <div style={{ fontSize: 16, fontWeight: 600, marginTop: 2 }}>
               Asleep since {new Date(activeSleepingSession.bedtime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </div>
           </div>
@@ -154,86 +156,89 @@ export default function SleepPage() {
         </div>
       </div>
 
-      {/* Manual Form */}
-      {showForm && (
-        <div className={styles.section}>
-          <SleepForm
-            session={editingSession}
-            onSave={() => {
-              setShowForm(false);
-              setEditingSession(null);
-            }}
-            onCancel={() => {
-              setShowForm(false);
-              setEditingSession(null);
-            }}
-          />
+      {/* iOS Bottom Sheet Modal for Sleep Form */}
+      <BottomSheet
+        open={showForm}
+        onOpenChange={(open) => {
+          setShowForm(open);
+          if (!open) setEditingSession(null);
+        }}
+        title={editingSession ? 'Edit Sleep Record' : 'Log Sleep Session'}
+      >
+        <SleepForm
+          session={editingSession}
+          onSave={() => {
+            setShowForm(false);
+            setEditingSession(null);
+          }}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingSession(null);
+          }}
+        />
+      </BottomSheet>
+
+      {/* Session History List - iOS Grouped Inset List */}
+      <div className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionTitle}>Sleep History</span>
         </div>
-      )}
 
-      {/* Session History List */}
-      {!showForm && (
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionTitle}>Sleep History</span>
+        {rawSessions.length === 0 ? (
+          <div className={styles.empty}>
+            No sleep records yet. Tap "Going to sleep" when you head to bed, or log manually.
           </div>
+        ) : (
+          rawSessions.map(session => {
+            const metrics = computeSessionMetrics(session);
+            const bedDate = new Date(session.bedtime);
+            const wakeDate = session.wakeTime ? new Date(session.wakeTime) : null;
 
-          {rawSessions.length === 0 ? (
-            <div className={styles.empty}>
-              No sleep records yet. Tap "Going to sleep" when you head to bed, or log manually.
-            </div>
-          ) : (
-            rawSessions.map(session => {
-              const metrics = computeSessionMetrics(session);
-              const bedDate = new Date(session.bedtime);
-              const wakeDate = session.wakeTime ? new Date(session.wakeTime) : null;
-
-              return (
-                <div
-                  key={session.id}
-                  className={styles.listItem}
-                  onClick={() => {
-                    setEditingSession(session);
-                    setShowForm(true);
-                  }}
-                >
-                  <div className={styles.listItemLeft}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
-                      <span className={styles.listItemName}>
-                        {session.isNap ? 'Daytime Nap' : 'Night Sleep'}
+            return (
+              <div
+                key={session.id}
+                className={styles.listItem}
+                onClick={() => {
+                  setEditingSession(session);
+                  setShowForm(true);
+                }}
+              >
+                <div className={styles.listItemLeft}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
+                    <span className={styles.listItemName}>
+                      {session.isNap ? 'Daytime Nap' : 'Night Sleep'}
+                    </span>
+                    {session.quality && (
+                      <span className={styles.chip}>
+                        {'★'.repeat(session.quality)}
                       </span>
-                      {session.quality && (
-                        <span className={styles.chip}>
-                          {'★'.repeat(session.quality)}
-                        </span>
-                      )}
-                      {!session.wakeTime && (
-                        <span className={styles.chip} style={{ background: 'var(--color-charcoal)', color: '#fff' }}>
-                          In Progress
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.listItemSub}>
-                      {session.logicalDay} · {bedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      {wakeDate ? ` → ${wakeDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' (ongoing)'}
-                    </div>
+                    )}
+                    {!session.wakeTime && (
+                      <span className={styles.chip} style={{ background: 'var(--color-charcoal)', color: '#fff' }}>
+                        In Progress
+                      </span>
+                    )}
                   </div>
-
-                  <div className={styles.listItemRight}>
-                    <div className={styles.listItemAmount}>
-                      {metrics.durationHours}
-                      <span className={styles.listItemAmountDim}>h</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                      {metrics.cycles} cycles
-                    </div>
+                  <div className={styles.listItemSub}>
+                    {session.logicalDay} · {bedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {wakeDate ? ` → ${wakeDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' (ongoing)'}
                   </div>
                 </div>
-              );
-            })
-          )}
-        </div>
-      )}
+
+                <div className={styles.listItemRight}>
+                  <div className={styles.listItemAmount}>
+                    {metrics.durationHours}
+                    <span className={styles.listItemAmountDim}>h</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                    {metrics.cycles} cycles
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

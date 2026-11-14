@@ -12,6 +12,18 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.06);
   position: relative;
+  animation: appEntrance 400ms var(--ease-smooth) forwards;
+}
+
+@keyframes appEntrance {
+  from {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* ── Dark Left Sidebar ── */
@@ -46,6 +58,11 @@
   font-size: 20px;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  transition: transform var(--duration-short) ease;
+}
+
+.brandRow:hover .brandIcon {
+  transform: rotate(15deg) scale(1.05);
 }
 
 .brandName {
@@ -72,18 +89,23 @@
   font-size: 14px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.55);
-  transition: all 0.15s ease;
+  transition: color var(--duration-short) ease, background-color var(--duration-short) ease, transform 120ms var(--ease-smooth);
 }
 
 .navLink:hover {
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateX(2px);
 }
 
 .navLinkActive {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   font-weight: 600;
+}
+
+.navLinkActive:hover {
+  transform: none;
 }
 
 .navIconCircle {
@@ -95,11 +117,16 @@
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  transition: background 0.15s ease;
+  transition: background-color var(--duration-short) ease, transform 120ms var(--ease-smooth);
+}
+
+.navLink:hover .navIconCircle {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .navLinkActive .navIconCircle {
   background: rgba(255, 255, 255, 0.22);
+  transform: scale(1.05);
 }
 
 /* Sidebar Footer Profile Pill */
@@ -116,6 +143,12 @@
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.05);
   color: #fff;
+  transition: background-color var(--duration-short) ease, transform 120ms var(--ease-smooth);
+}
+
+.profileCard:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
 }
 
 .profileAvatar {
@@ -158,6 +191,21 @@
   max-height: calc(92vh - 20px);
 }
 
+.pageFadeWrapper {
+  animation: pageEnter 280ms var(--ease-smooth) forwards;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ── Mobile Tab Bar ── */
 .tabBar {
   display: none;
@@ -171,6 +219,7 @@
     box-shadow: none;
     border: none;
     flex-direction: column;
+    animation: none;
   }
 
   .sidebar {
@@ -208,6 +257,11 @@
     font-size: 10px;
     color: var(--color-text-muted);
     padding: var(--sp-2);
+    transition: color var(--duration-short) ease, transform 100ms ease;
+  }
+
+  .tabLink:active {
+    transform: scale(0.92);
   }
 
   .tabLinkActive {

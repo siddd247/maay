@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
@@ -12,6 +12,8 @@ const NAV_ITEMS = [
 ];
 
 export default function AppLayout() {
+  const location = useLocation();
+
   return (
     <div className={styles.appContainer}>
       {/* Desktop Payflow Dark Sidebar */}
@@ -51,9 +53,11 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      {/* Main Content nested in light rounded shell */}
+      {/* Main Content nested in light rounded shell with gentle page entry animation */}
       <main className={styles.contentShell}>
-        <Outlet />
+        <div key={location.pathname} className={styles.pageFadeWrapper}>
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile Tab Bar */}

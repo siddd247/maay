@@ -8,6 +8,7 @@ import {
   type TodoFilter,
 } from '../logic/tasks';
 import TodoForm from '../components/todos/TodoForm';
+import BottomSheet from '../components/sheet/BottomSheet';
 import styles from './ledger/ledger.module.css';
 
 export default function TodosPage() {
@@ -82,7 +83,7 @@ export default function TodosPage() {
         </div>
       </div>
 
-      {/* Filter Tabs */}
+      {/* iOS Segmented Control */}
       <div className={styles.tabs}>
         {(['all', 'today', 'upcoming', 'overdue', 'completed'] as const).map(tabKey => (
           <button
@@ -95,105 +96,108 @@ export default function TodosPage() {
         ))}
       </div>
 
-      {/* Form view */}
-      {showForm && (
-        <div className={styles.section}>
-          <TodoForm
-            todo={editingTodo}
-            onSave={() => {
-              setShowForm(false);
-              setEditingTodo(null);
-            }}
-            onCancel={() => {
-              setShowForm(false);
-              setEditingTodo(null);
-            }}
-          />
+      {/* iOS Bottom Sheet Modal */}
+      <BottomSheet
+        open={showForm}
+        onOpenChange={(open) => {
+          setShowForm(open);
+          if (!open) setEditingTodo(null);
+        }}
+        title={editingTodo ? 'Edit To-do' : 'New To-do'}
+      >
+        <TodoForm
+          todo={editingTodo}
+          onSave={() => {
+            setShowForm(false);
+            setEditingTodo(null);
+          }}
+          onCancel={() => {
+            setShowForm(false);
+            setEditingTodo(null);
+          }}
+        />
+      </BottomSheet>
+
+      {/* Grouped Inset List */}
+      <div className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionTitle}>
+            {filter.charAt(0).toUpperCase() + filter.slice(1)} Tasks ({filteredTodos.length})
+          </span>
         </div>
-      )}
 
-      {/* Items list */}
-      {!showForm && (
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionTitle}>
-              {filter.charAt(0).toUpperCase() + filter.slice(1)} Tasks ({filteredTodos.length})
-            </span>
+        {filteredTodos.length === 0 ? (
+          <div className={styles.empty}>
+            No tasks found for this view.
           </div>
+        ) : (
+          filteredTodos.map(todo => {
+            const cat = categorizeTodo(todo, todayStr);
+            const postCount = postponementCounts.get(todo.id) ?? 0;
 
-          {filteredTodos.length === 0 ? (
-            <div className={styles.empty}>
-              No tasks found for this view.
-            </div>
-          ) : (
-            filteredTodos.map(todo => {
-              const cat = categorizeTodo(todo, todayStr);
-              const postCount = postponementCounts.get(todo.id) ?? 0;
-
-              return (
-                <div key={todo.id} className={styles.listItem}>
-                  <div
-                    className={styles.listItemLeft}
-                    onClick={() => {
-                      setEditingTodo(todo);
-                      setShowForm(true);
-                    }}
-                    style={{ flex: 1 }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
-                      <span
-                        className={styles.listItemName}
-                        style={{
-                          textDecoration: todo.completed ? 'line-through' : 'none',
-                          color: todo.completed ? 'var(--color-text-muted)' : 'inherit',
-                        }}
-                      >
-                        {todo.title}
+            return (
+              <div key={todo.id} className={styles.listItem}>
+                <div
+                  className={styles.listItemLeft}
+                  onClick={() => {
+                    setEditingTodo(todo);
+                    setShowForm(true);
+                  }}
+                  style={{ flex: 1 }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
+                    <span
+                      className={styles.listItemName}
+                      style={{
+                        textDecoration: todo.completed ? 'line-through' : 'none',
+                        color: todo.completed ? 'var(--color-text-muted)' : 'inherit',
+                      }}
+                    >
+                      {todo.title}
+                    </span>
+                    {todo.priority === 'high' && (
+                      <span className={styles.chip} style={{ background: 'var(--color-red)', color: '#fff' }}>
+                        high
                       </span>
-                      {todo.priority === 'high' && (
-                        <span className={styles.chip} style={{ background: 'var(--color-red)', color: '#fff' }}>
-                          high
-                        </span>
-                      )}
-                      {cat === 'overdue' && (
-                        <span className={styles.chip} style={{ background: 'var(--color-red)', color: '#fff' }}>
-                          overdue
-                        </span>
-                      )}
-                      {postCount > 0 && (
-                        <span className={styles.chip} title={`Postponed ${postCount} time(s)`}>
-                          ↻ {postCount}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className={styles.listItemSub}>
-                      {todo.dueDate ? `Due: ${todo.dueDate}` : 'No due date'}
-                      {todo.dueTime ? ` at ${todo.dueTime}` : ''}
-                      {todo.description ? ` · ${todo.description}` : ''}
-                    </div>
+                    )}
+                    {cat === 'overdue' && (
+                      <span className={styles.chip} style={{ background: 'var(--color-red)', color: '#fff' }}>
+                        overdue
+                      </span>
+                    )}
+                    {postCount > 0 && (
+                      <span className={styles.chip} title={`Postponed ${postCount} time(s)`}>
+                        ↻ {postCount}
+                      </span>
+                    )}
                   </div>
 
-                  <div className={styles.listItemRight}>
-                    <button
-                      className={`${styles.btn} ${styles.btnSmall} ${
-                        todo.completed ? styles.btnPrimary : styles.btnSecondary
-                      }`}
-                      style={{
-                        background: todo.completed ? 'var(--color-green)' : undefined,
-                        color: todo.completed ? '#fff' : undefined,
-                      }}
-                      onClick={() => handleToggleComplete(todo)}
-                    >
-                      {todo.completed ? '✓ Done' : 'Complete'}
-                    </button>
+                  <div className={styles.listItemSub}>
+                    {todo.dueDate ? `Due: ${todo.dueDate}` : 'No due date'}
+                    {todo.dueTime ? ` at ${todo.dueTime}` : ''}
+                    {todo.description ? ` · ${todo.description}` : ''}
                   </div>
                 </div>
-              );
-            })
-          )}
-        </div>
-      )}
+
+                <div className={styles.listItemRight}>
+                  <button
+                    className={`${styles.btn} ${styles.btnSmall} ${
+                      todo.completed ? styles.btnPrimary : styles.btnSecondary
+                    }`}
+                    style={{
+                      background: todo.completed ? 'var(--color-green)' : undefined,
+                      color: todo.completed ? '#fff' : undefined,
+                    }}
+                    onClick={() => handleToggleComplete(todo)}
+                  >
+                    {todo.completed ? '✓ Done' : 'Complete'}
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
