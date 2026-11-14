@@ -19,6 +19,7 @@ interface MiniBarChartProps {
   defaultBarColor?: string;
   peakBarColor?: string;
   height?: number;
+  barWidth?: number;
 }
 
 export default function MiniBarChart({
@@ -28,6 +29,7 @@ export default function MiniBarChart({
   defaultBarColor = '#EBE6DD',
   peakBarColor = '#2A2724',
   height = 95,
+  barWidth = 16,
 }: MiniBarChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
@@ -101,7 +103,7 @@ export default function MiniBarChart({
       series: [
         {
           type: 'bar',
-          barWidth: 28,
+          barWidth: barWidth,
           data: seriesData,
           markPoint: peakTooltip
             ? {

@@ -1,23 +1,20 @@
-/* ── Dashboard: 3 Columns x 2 Rows Fit in 1 Screen on Desktop ── */
+/* ── Dashboard: 3 Balanced Columns, Size to Content, Zero Scroll on Desktop ── */
 
 .dashboardContainer {
   width: 100%;
-  height: 100%;
   max-width: 100%;
-  max-height: 100%;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
 /* ── Top Header Row with Search Pill & Notification Badges ── */
 .topHeader {
-  height: 38px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: clamp(8px, 1.2vh, 14px);
+  margin-bottom: clamp(10px, 1.4vh, 18px);
   flex-shrink: 0;
   width: 100%;
 }
@@ -31,7 +28,7 @@
   border-radius: var(--r-pill);
   border: 1px solid rgba(28, 26, 24, 0.06);
   box-shadow: 0 1px 3px rgba(24, 22, 21, 0.02);
-  width: clamp(200px, 25vw, 320px);
+  width: clamp(200px, 24vw, 320px);
   box-sizing: border-box;
 }
 
@@ -99,32 +96,34 @@
   box-shadow: 0 0 0 2px #fff;
 }
 
-/* ── 3-Column x 2-Row CSS Grid (Fills 1 Screen on Desktop) ── */
-.dashboardGrid {
+/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos) ── */
+.columnsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: clamp(10px, 1.4vh, 16px);
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
+  gap: clamp(12px, 1.4vh, 20px);
+  align-items: start;
   width: 100%;
   box-sizing: border-box;
 }
 
-/* ── Common Card Base: Radius 20/28, Layered Soft Shadows, Overflow Hidden ── */
-.card {
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.4vh, 20px);
+  min-width: 0;
+}
+
+/* ── Base Cards: Radius 20/28, Layered Soft Shadows, 24px Padding ── */
+.whiteCard {
   background: #ffffff;
   border-radius: var(--r-xl);
-  padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.4vw, 20px);
+  padding: clamp(14px, 1.6vh, 22px) clamp(16px, 1.6vw, 24px);
   box-shadow: var(--shadow-card);
   border: 1px solid rgba(28, 26, 24, 0.04);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: clamp(10px, 1.2vh, 16px);
   min-width: 0;
-  min-height: 0;
-  height: 100%;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -134,16 +133,14 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: clamp(6px, 1vh, 10px);
-  flex-shrink: 0;
   min-width: 0;
 }
 
 .cardTitle {
   font-family: var(--font-body);
-  font-size: clamp(14px, 1.1vw, 16px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--text-title);
+  font-weight: 500;
+  letter-spacing: -0.015em;
   color: var(--color-charcoal);
   white-space: nowrap;
   overflow: hidden;
@@ -152,9 +149,9 @@
 
 .cardSub {
   font-family: var(--font-body);
-  font-size: var(--text-caption);
+  font-size: var(--text-subtitle);
   color: var(--color-text-muted);
-  margin-top: 1px;
+  margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -165,22 +162,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 4px;
+  border-radius: 50%;
   flex-shrink: 0;
-  transition: transform 150ms ease;
   text-decoration: none;
+  transition: background 150ms ease, color 150ms ease;
 }
 
 .cardActionIcon:hover {
-  transform: translateX(2px);
+  background: var(--color-cream);
   color: var(--color-charcoal);
-}
-
-.emptyCardHint {
-  font-size: var(--text-caption);
-  color: var(--color-text-muted);
-  padding: 8px 0;
-  text-align: center;
 }
 
 /* ── 1. NET WORTH HERO CARD ── */
@@ -188,55 +179,64 @@
   background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 65%), #23201E;
   color: #fff;
   border-radius: var(--r-xl);
-  padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.4vw, 20px);
+  padding: clamp(14px, 1.6vh, 22px) clamp(16px, 1.6vw, 24px);
   box-shadow: var(--shadow-hero);
   border: 2px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: clamp(10px, 1.2vh, 16px);
   min-width: 0;
-  min-height: 0;
-  height: 100%;
   box-sizing: border-box;
   overflow: hidden;
 }
 
+.heroTopRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
 .heroPreLabel {
   font-family: var(--font-body);
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
-  letter-spacing: 0.02em;
+  font-size: var(--text-label);
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 400;
 }
 
 .heroBigAmount {
   font-family: var(--font-display);
-  font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 350;
+  font-size: clamp(34px, 3.2vw, 48px);
+  font-weight: 300;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
   color: #ffffff;
-  line-height: 1.1;
-  margin-top: 1px;
+  line-height: 1.05;
+  margin-top: 2px;
   white-space: nowrap;
 }
 
 .heroDecimals {
-  font-size: clamp(16px, 1.6vw, 20px);
   opacity: 0.35;
   font-weight: 300;
   margin-left: 2px;
 }
 
-.heroLink {
-  color: rgba(255, 255, 255, 0.6);
-  flex-shrink: 0;
-  text-decoration: none;
-  transition: transform 150ms ease;
+.currencyBadge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.heroLink:hover {
-  transform: translateX(2px);
-  color: #ffffff;
+.currencySymbol {
+  font-family: var(--font-body);
+  font-weight: 700;
 }
 
 /* Nested White Card inside Hero */
@@ -244,12 +244,11 @@
   background: #ffffff;
   color: var(--color-charcoal);
   border-radius: var(--r-lg);
-  padding: clamp(8px, 1.2vh, 12px) clamp(10px, 1vw, 14px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  padding: clamp(10px, 1.2vh, 14px) clamp(12px, 1.2vw, 16px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 4px;
+  gap: clamp(6px, 0.8vh, 10px);
 }
 
 .nestedTitleRow {
@@ -260,22 +259,21 @@
 
 .nestedLabel {
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--color-text-muted);
   font-weight: 500;
 }
 
 .nestedAmount {
   font-family: var(--font-display);
-  font-size: clamp(18px, 1.8vw, 22px);
-  font-weight: 350;
-  letter-spacing: -0.03em;
+  font-size: clamp(17px, 1.6vw, 20px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: #181615;
+  color: var(--color-charcoal);
 }
 
 .nestedDecimals {
-  font-size: 14px;
   opacity: 0.35;
   font-weight: 300;
 }
@@ -285,9 +283,9 @@
   align-items: center;
   justify-content: space-between;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  padding-top: 4px;
+  padding-top: 6px;
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--color-charcoal);
   font-weight: 500;
 }
@@ -305,40 +303,182 @@
   background: rgba(0, 0, 0, 0.08);
 }
 
-/* Mini Trend Row */
-.heroTrendRow {
+/* Two Action Buttons Split by a Hairline */
+.heroActionButtonsRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: 2px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding-top: 6px;
+  margin-top: 1px;
 }
 
-.trendLabel {
+.heroActionBtn {
+  flex: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.55);
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-charcoal);
+  cursor: pointer;
+  padding: 4px 0;
+  transition: background 150ms ease;
+  border-radius: var(--r-md);
 }
 
-.trendBarsMini {
+.heroActionBtn:hover {
+  background: var(--color-canvas);
+}
+
+.heroActionDivider {
+  width: 1px;
+  height: 14px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* Mini Trend Container */
+.heroChartContainer {
   display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 16px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.trendBar {
-  width: 5px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 2px;
+.chartHeaderTiny {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 500;
 }
 
-.trendBarActive {
-  background: #ffffff;
+/* ── 2. PEOPLE & DEBTS ── */
+.debtSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
 }
 
-/* ── 2. TODAY (Tasks, Streak & Week Strip) ── */
+.debtStatBox {
+  background: var(--color-canvas);
+  border-radius: var(--r-md);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.03);
+}
+
+.debtStatLabel {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.debtStatValGreen {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-green);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.debtStatValRed {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-red);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.debtStatVal {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.peopleList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--r-md);
+  transition: background 150ms ease;
+}
+
+.personRow:hover {
+  background: var(--color-canvas);
+}
+
+.personAvatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.personInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.personName {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--color-charcoal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.personSettled {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-canvas);
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+}
+
+.personOwed {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.personOwe {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-red);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 3. TODAY'S ROUTINE ── */
 .taskOverviewRow {
   display: flex;
   align-items: center;
@@ -346,8 +486,8 @@
 }
 
 .taskRingWrapper {
-  width: clamp(42px, 4.4vh, 48px);
-  height: clamp(42px, 4.4vh, 48px);
+  width: 44px;
+  height: 44px;
   position: relative;
   display: flex;
   align-items: center;
@@ -372,6 +512,7 @@
   stroke: var(--color-charcoal);
   stroke-width: 3.5;
   stroke-linecap: round;
+  transition: stroke-dasharray 300ms ease;
 }
 
 .ringText {
@@ -407,7 +548,7 @@
   border: 1px solid var(--color-cream);
   padding: 3px 8px;
   border-radius: var(--r-pill);
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -424,8 +565,7 @@
 .todayTasksList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 4px 0;
+  gap: 3px;
 }
 
 .miniTaskRow {
@@ -433,7 +573,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   cursor: pointer;
   transition: background 150ms ease;
 }
@@ -473,40 +613,15 @@
   color: var(--color-text-muted);
 }
 
-/* Week Strip */
-.weekStrip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  padding-top: 4px;
-}
-
-.weekDayCol {
+.weekChartContainer {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 2px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  padding-top: 6px;
 }
 
-.weekDot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--color-cream);
-}
-
-.weekDotActive {
-  background: var(--color-charcoal);
-}
-
-.weekDayLabel {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  font-weight: 500;
-}
-
-/* ── 3. SLEEP ── */
+/* ── 4. SLEEP & RECOVERY ── */
 .sleepHeroRow {
   display: flex;
   align-items: baseline;
@@ -515,7 +630,7 @@
 
 .sleepBigNumber {
   font-family: var(--font-display);
-  font-size: clamp(26px, 2.6vw, 34px);
+  font-size: clamp(28px, 2.6vw, 34px);
   font-weight: 350;
   color: var(--color-charcoal);
   line-height: 1;
@@ -535,7 +650,7 @@
 }
 
 .badgeGood {
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-green);
   background: var(--color-green-light);
@@ -544,7 +659,7 @@
 }
 
 .badgeWarn {
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-red);
   background: var(--color-red-light);
@@ -553,7 +668,7 @@
 }
 
 .sleepDebtText {
-  font-size: 10px;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
 
@@ -561,13 +676,12 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 4px 0;
 }
 
 .cycleBarLabelRow {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
 
@@ -595,117 +709,10 @@
 }
 
 .sleepFooter {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   font-size: 9px;
   color: var(--color-text-muted);
   border-top: 1px solid rgba(0, 0, 0, 0.05);
   padding-top: 4px;
-}
-
-/* ── 4. PEOPLE & DEBTS ── */
-.debtSummaryGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.debtStatBox {
-  background: var(--color-canvas);
-  border-radius: 8px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid rgba(0, 0, 0, 0.03);
-}
-
-.debtStatLabel {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.debtStatValGreen {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-green);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.debtStatValRed {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-red);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.debtStatVal {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-charcoal);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.peopleList {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.personRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 6px;
-}
-
-.personAvatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--color-cream);
-  color: var(--color-charcoal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.personInfo {
-  flex: 1;
-  min-width: 0;
-}
-
-.personName {
-  font-family: var(--font-body);
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--color-charcoal);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: block;
-}
-
-.personBalance {
-  font-family: var(--font-body);
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 /* ── 5. RECENT ACTIVITY ── */
@@ -719,34 +726,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 4px;
-  border-radius: 6px;
+  padding: 4px 6px;
+  border-radius: var(--r-md);
   transition: background 150ms ease;
 }
 
 .recentTxnRow:hover {
   background: var(--color-canvas);
-}
-
-.txnIconDisc {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.txnIncome {
-  background: var(--color-green-light);
-  color: var(--color-green);
-}
-
-.txnExpense {
-  background: var(--color-canvas);
-  color: var(--color-charcoal);
-  border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .txnMainCol {
@@ -759,7 +745,7 @@
 .txnNote {
   font-family: var(--font-body);
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-charcoal);
   white-space: nowrap;
   overflow: hidden;
@@ -767,7 +753,7 @@
 }
 
 .txnMeta {
-  font-size: 10px;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -784,7 +770,7 @@
 .txnAmtIncome {
   font-family: var(--font-body);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -793,7 +779,7 @@
 .txnAmtExpense {
   font-family: var(--font-body);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-charcoal);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -801,7 +787,7 @@
 
 .txnDimCents {
   font-weight: 400;
-  opacity: 0.55;
+  opacity: 0.4;
 }
 
 .txnDateText {
@@ -820,9 +806,9 @@
 .todoItemRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   cursor: pointer;
   transition: background 150ms ease;
 }
@@ -835,7 +821,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
   color: var(--color-text-dim);
+  cursor: pointer;
   flex-shrink: 0;
 }
 
@@ -858,7 +848,7 @@
   font-size: 9px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-pill);
   background: var(--color-canvas);
   color: var(--color-text-muted);
   flex-shrink: 0;
@@ -887,56 +877,71 @@
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-charcoal);
+  background: none;
+  border: none;
   cursor: pointer;
+  padding: 1px 3px;
 }
 
 .quickAddTodoBtn:hover {
   text-decoration: underline;
 }
 
+/* ── Centered Empty States (Compact, No Vertical Clutter) ── */
+.emptyCardCentered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-subtitle);
+  gap: 6px;
+}
+
+.emptyDashedRing {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px dashed var(--color-cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.emptyCardLink {
+  color: var(--color-charcoal);
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ── Tablet Responsive Layout (< 1100px) ── */
 @media (max-width: 1099px) {
-  .dashboardContainer {
-    overflow-y: auto;
-    height: auto;
-  }
-
-  .dashboardGrid {
+  .columnsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-    height: auto;
-    flex: none;
-  }
-
-  .card, .heroCard {
-    height: 300px;
   }
 }
 
 /* ── Mobile Responsive Layout (< 768px, iPhone 11) ── */
 @media (max-width: 767px) {
-  .dashboardContainer {
-    overflow-y: auto;
-    height: auto;
-  }
-
-  .dashboardGrid {
+  .columnsGrid {
     grid-template-columns: 1fr;
-    grid-template-rows: auto;
-    height: auto;
-    flex: none;
-    gap: 12px;
-  }
-
-  .card, .heroCard {
-    height: auto;
-    min-height: 240px;
+    gap: 14px;
   }
 
   .topHeader {
     flex-wrap: wrap;
     gap: 8px;
     height: auto;
+    margin-bottom: 12px;
   }
 
   .searchBar {

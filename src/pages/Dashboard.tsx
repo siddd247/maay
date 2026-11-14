@@ -12,12 +12,11 @@ import {
   Check,
   CheckCircle2,
   Circle,
-  ArrowUpRight,
-  ArrowDownLeft,
+  Plus,
+  Minus,
   Wallet,
   Building2,
-  Clock,
-  TrendingUp,
+  Moon,
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db';
@@ -32,15 +31,35 @@ import {
 } from '../logic/ledger';
 import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
 import { computeDailySleepSummary } from '../logic/sleep';
+import LazyMiniBarChart from '../components/charts/LazyMiniBarChart';
 import styles from './Dashboard.module.css';
 
 // ── Generic Maay Demo Datasets (VITE_DEMO=1 only) ──
+const DEMO_NET_WORTH_TREND = [
+  { label: 'Jun', value: 180, formatted: '₹1,80,000' },
+  { label: 'Jul', value: 195, formatted: '₹1,95,000' },
+  { label: 'Aug', value: 210, formatted: '₹2,10,000' },
+  { label: 'Sep', value: 225, formatted: '₹2,25,000' },
+  { label: 'Oct', value: 238, formatted: '₹2,38,000' },
+  { label: 'Nov', value: 245, formatted: '₹2,45,000' },
+];
+
+const DEMO_WEEK_TASKS = [
+  { label: 'M', value: 3, formatted: '3 tasks' },
+  { label: 'T', value: 4, formatted: '4 tasks' },
+  { label: 'W', value: 3, formatted: '3 tasks' },
+  { label: 'T', value: 2, formatted: '2 tasks' },
+  { label: 'F', value: 5, formatted: '5 tasks' },
+  { label: 'S', value: 4, formatted: '4 tasks' },
+  { label: 'S', value: 3, formatted: '3 tasks' },
+];
+
 const DEMO_TRANSACTIONS = [
-  { id: 'd-tx-1', note: 'Freelance project', amount: 3500000, type: 'income' as const, date: '14 Nov', account: 'HDFC Savings' },
-  { id: 'd-tx-2', note: 'Grocery shopping', amount: 145000, type: 'expense' as const, date: '13 Nov', account: 'UPI Wallet' },
+  { id: 'd-tx-1', note: 'Monthly salary', amount: 6500000, type: 'income' as const, date: '01 Nov', account: 'HDFC Savings' },
+  { id: 'd-tx-2', note: 'Grocery shopping', amount: 145000, type: 'expense' as const, date: '10 Nov', account: 'UPI Wallet' },
   { id: 'd-tx-3', note: 'Dinner with Aman', amount: 85000, type: 'expense' as const, date: '12 Nov', account: 'Cash' },
-  { id: 'd-tx-4', note: 'Book purchase', amount: 49900, type: 'expense' as const, date: '10 Nov', account: 'UPI Wallet' },
-  { id: 'd-tx-5', note: 'Monthly salary', amount: 6500000, type: 'income' as const, date: '01 Nov', account: 'HDFC Savings' },
+  { id: 'd-tx-4', note: 'Book purchase', amount: 49900, type: 'expense' as const, date: '13 Nov', account: 'UPI Wallet' },
+  { id: 'd-tx-5', note: 'Freelance gig', amount: 1200000, type: 'income' as const, date: '14 Nov', account: 'HDFC Savings' },
 ];
 
 const DEMO_TASKS = [
@@ -56,12 +75,9 @@ const DEMO_TODOS = [
 ];
 
 const DEMO_PEOPLE = [
-  { id: 'd-p-1', name: 'Rahul', owedToMe: 500000, iOwe: 0 },
-  { id: 'd-p-2', name: 'Aman', owedToMe: 0, iOwe: 200000 },
+  { id: 'd-p-1', name: 'Rahul', balance: 500000 },
+  { id: 'd-p-2', name: 'Aman', balance: -200000 },
 ];
-
-// 7-day week labels
-const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 function formatShortDate(dateStr?: string): string {
   if (!dateStr) return '';
@@ -84,7 +100,7 @@ export default function DashboardPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Live queries across DB
+  // Live DB Queries
   const rawAccounts = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []) ?? [];
   const rawTransactions = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []) ?? [];
   const rawPersonEntries = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []) ?? [];
@@ -109,45 +125,11 @@ export default function DashboardPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Vacation toggle action
-  const handleToggleVacation = async () => {
-    if (isVacation) {
-      await db.vacationDays.where('logicalDay').equals(todayStr).delete();
-    } else {
-      await db.vacationDays.add({
-        id: uuidv4(),
-        logicalDay: todayStr,
-      });
-    }
-  };
-
-  // Toggle todo completion directly from dashboard
-  const handleToggleTodo = async (todoId: string, currentStatus: boolean) => {
-    await db.todos.update(todoId, {
-      completed: !currentStatus,
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
-  // Toggle daily task completion directly from dashboard
-  const handleToggleTask = async (taskId: string, isCompleted: boolean) => {
-    if (isCompleted) {
-      await db.taskCompletions
-        .filter(c => c.taskId === taskId && c.logicalDay === todayStr && !c.deletedAt)
-        .modify({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    } else {
-      await db.taskCompletions.add({
-        id: uuidv4(),
-        taskId,
-        logicalDay: todayStr,
-        completed: true,
-        value: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        deletedAt: null,
-      });
-    }
-  };
+  // Demo Seed Flag (VITE_DEMO=1 only)
+  const isDemoMode =
+    import.meta.env.VITE_DEMO === '1' &&
+    rawAccounts.length === 0 &&
+    rawTransactions.length === 0;
 
   // 1. Live Ledger Totals
   const totals = useMemo(() => {
@@ -172,19 +154,33 @@ export default function DashboardPage() {
     return computeTotals(accsWithBalance);
   }, [rawAccounts, rawTransactions, rawPersonEntries]);
 
-  // People Accounts
-  const peopleAccounts = useMemo(() => {
-    return rawAccounts.filter(a => a.type === 'receivable' || a.type === 'payable');
-  }, [rawAccounts]);
+  // People Accounts with strict balance computation (Bug 3 fix)
+  const peopleWithBalances = useMemo(() => {
+    const pAccs = rawAccounts.filter(a => a.type === 'receivable' || a.type === 'payable');
+    return pAccs.map(p => {
+      const entries = rawPersonEntries.filter(e => e.personAccountId === p.id);
+      const balance = p.type === 'receivable'
+        ? computeReceivableBalance(p, entries)
+        : computePayableBalance(p, entries);
+      return {
+        id: p.id,
+        name: p.name,
+        type: p.type,
+        balance, // positive = receivable / owed to me; for payable, positive = I owe
+      };
+    });
+  }, [rawAccounts, rawPersonEntries]);
 
-  // 2. Tasks & Streak
+  // 2. Tasks & Streak (Bug 1 fix: with 0 tasks, percentage is 0%, never 100%)
+  const hasTasks = rawTasks.length > 0 || isDemoMode;
   const taskStatus = useMemo(() => {
     return getDailyTasksStatus(rawTasks, rawCompletions, todayStr, isVacation);
   }, [rawTasks, rawCompletions, todayStr, isVacation]);
 
-  const tasksScheduled = taskStatus.filter(t => t.scheduled).length;
-  const tasksCompleted = taskStatus.filter(t => t.completed).length;
-  const taskPct = tasksScheduled > 0 ? Math.round((tasksCompleted / tasksScheduled) * 100) : 100;
+  const tasksScheduled = isDemoMode && rawTasks.length === 0 ? 3 : taskStatus.filter(t => t.scheduled).length;
+  const tasksCompleted = isDemoMode && rawTasks.length === 0 ? 2 : taskStatus.filter(t => t.completed).length;
+  // If no tasks scheduled or created, pct is 0 (never 100%!)
+  const taskPct = tasksScheduled > 0 ? Math.round((tasksCompleted / tasksScheduled) * 100) : 0;
 
   const topStreak = useMemo(() => {
     let max = 0;
@@ -192,13 +188,24 @@ export default function DashboardPage() {
       const s = computeTaskStreak(t, rawCompletions, todayStr, vacationSet);
       if (s > max) max = s;
     }
-    return max;
-  }, [rawTasks, rawCompletions, todayStr, vacationSet]);
+    return isDemoMode && max === 0 ? 5 : max;
+  }, [rawTasks, rawCompletions, todayStr, vacationSet, isDemoMode]);
 
-  // 3. Sleep Summary
+  // 3. Sleep Summary (Bug 2 fix: with no logs, show empty state, debt only when logs exist)
+  const hasSleepLogs = rawSleep.length > 0 || isDemoMode;
   const sleepSummary = useMemo(() => {
-    return computeDailySleepSummary(todayStr, rawSleep);
-  }, [todayStr, rawSleep]);
+    const summary = computeDailySleepSummary(todayStr, rawSleep);
+    if (isDemoMode && rawSleep.length === 0) {
+      return {
+        ...summary,
+        totalDurationHours: 7.5,
+        totalCycles: 5,
+        sleepDebtHours: 0,
+        nightCoreMet: true,
+      };
+    }
+    return summary;
+  }, [todayStr, rawSleep, isDemoMode]);
 
   // 4. Todos
   const overdueTodos = rawTodos.filter(t => !t.completed && t.dueDate && t.dueDate < todayStr);
@@ -206,13 +213,7 @@ export default function DashboardPage() {
   const upcomingTodos = rawTodos.filter(t => !t.completed && (!t.dueDate || t.dueDate > todayStr));
   const dashboardTodos = [...overdueTodos, ...dueTodayTodos, ...upcomingTodos].slice(0, 3);
 
-  // Demo Seed Flag (VITE_DEMO=1)
-  const isDemoMode =
-    import.meta.env.VITE_DEMO === '1' &&
-    rawAccounts.length === 0 &&
-    rawTransactions.length === 0;
-
-  // Values resolution
+  // Formatting Money Values
   const nwPaise = isDemoMode ? 24500000 : totals.netWorth;
   const liqPaise = isDemoMode ? 6850000 : totals.liquid;
   const handPaise = isDemoMode ? 850000 : totals.cashInHand;
@@ -264,9 +265,47 @@ export default function DashboardPage() {
     return [];
   }, [rawTransactions, searchQuery, accountMap, isDemoMode]);
 
+  // Actions
+  const handleToggleVacation = async () => {
+    if (isVacation) {
+      await db.vacationDays.where('logicalDay').equals(todayStr).delete();
+    } else {
+      await db.vacationDays.add({
+        id: uuidv4(),
+        logicalDay: todayStr,
+      });
+    }
+  };
+
+  const handleToggleTodo = async (todoId: string, currentStatus: boolean) => {
+    await db.todos.update(todoId, {
+      completed: !currentStatus,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleToggleTask = async (taskId: string, isCompleted: boolean) => {
+    if (isCompleted) {
+      await db.taskCompletions
+        .filter(c => c.taskId === taskId && c.logicalDay === todayStr && !c.deletedAt)
+        .modify({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    } else {
+      await db.taskCompletions.add({
+        id: uuidv4(),
+        taskId,
+        logicalDay: todayStr,
+        completed: true,
+        value: 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        deletedAt: null,
+      });
+    }
+  };
+
   return (
     <div className={styles.dashboardContainer}>
-      {/* ── Top Header Row with Pill Search & Notification Badges ── */}
+      {/* ── Top Header Row with Search Pill & Action Icons ── */}
       <header className={styles.topHeader}>
         <div className={styles.searchBar}>
           <Search size={15} strokeWidth={1.5} className={styles.searchIcon} />
@@ -301,369 +340,426 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {/* ── 3-Column x 2-Row CSS Grid (Fills 1 Screen on Desktop) ── */}
-      <div className={styles.dashboardGrid}>
-        {/* ── 1. NET WORTH HERO CARD ── */}
-        <motion.div
-          className={styles.heroCard}
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className={styles.cardHeader}>
-            <div>
-              <span className={styles.heroPreLabel}>Total Net Worth</span>
-              <div className={styles.heroBigAmount}>
-                <span>{nw.whole}</span>
-                <span className={styles.heroDecimals}>{nw.decimal}</span>
+      {/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos) ── */}
+      <div className={styles.columnsGrid}>
+        {/* ── COLUMN 1: Hero & People & Debts ── */}
+        <div className={styles.column}>
+          {/* Card 1: Net Worth Hero */}
+          <motion.div
+            className={styles.heroCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15 }}
+          >
+            <div className={styles.heroTopRow}>
+              <div>
+                <span className={styles.heroPreLabel}>Total Net Worth</span>
+                <div className={styles.heroBigAmount}>
+                  <span>{nw.whole}</span>
+                  <span className={styles.heroDecimals}>{nw.decimal}</span>
+                </div>
               </div>
-            </div>
-            <Link to="/ledger" className={styles.heroLink} aria-label="Ledger">
-              <ChevronRight size={16} strokeWidth={1.5} />
-            </Link>
-          </div>
-
-          {/* Nested White Card for Liquid Cash */}
-          <div className={styles.heroNestedWhite}>
-            <div className={styles.nestedTitleRow}>
-              <span className={styles.nestedLabel}>Available Liquid Cash</span>
-              <div className={styles.nestedAmount}>
-                <span>{liq.whole}</span>
-                <span className={styles.nestedDecimals}>{liq.decimal}</span>
+              <div className={styles.currencyBadge}>
+                <span className={styles.currencySymbol}>₹</span>
+                <span>INR</span>
               </div>
             </div>
 
-            <div className={styles.heroSplits}>
-              <div className={styles.splitItem}>
-                <Wallet size={12} strokeWidth={1.5} />
-                <span>In-hand: {hand.formatted}</span>
+            {/* Nested White Card showing Available Liquid Cash with In-hand / Online */}
+            <div className={styles.heroNestedWhite}>
+              <div className={styles.nestedTitleRow}>
+                <span className={styles.nestedLabel}>Available Liquid Cash</span>
+                <div className={styles.nestedAmount}>
+                  <span>{liq.whole}</span>
+                  <span className={styles.nestedDecimals}>{liq.decimal}</span>
+                </div>
               </div>
-              <div className={styles.splitDivider} />
-              <div className={styles.splitItem}>
-                <Building2 size={12} strokeWidth={1.5} />
-                <span>Online: {online.formatted}</span>
+
+              <div className={styles.heroSplits}>
+                <div className={styles.splitItem}>
+                  <Wallet size={12} strokeWidth={1.5} />
+                  <span>In-hand: {hand.formatted}</span>
+                </div>
+                <div className={styles.splitDivider} />
+                <div className={styles.splitItem}>
+                  <Building2 size={12} strokeWidth={1.5} />
+                  <span>Online: {online.formatted}</span>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Small Net Worth Trend Sparkline at Bottom */}
-          <div className={styles.heroTrendRow}>
-            <div className={styles.trendLabel}>
-              <TrendingUp size={12} strokeWidth={1.5} />
-              <span>6-Month Trend</span>
-            </div>
-            <div className={styles.trendBarsMini}>
-              {[35, 48, 55, 62, 75, 88].map((val, i) => (
-                <div
-                  key={i}
-                  className={`${styles.trendBar} ${i === 5 ? styles.trendBarActive : ''}`}
-                  style={{ height: `${val}%` }}
-                />
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ── 2. TODAY (Tasks, Streak & Week Strip) ── */}
-        <motion.div
-          className={styles.card}
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className={styles.cardHeader}>
-            <div>
-              <h2 className={styles.cardTitle}>Today's Routine</h2>
-              <p className={styles.cardSub}>
-                {isVacation ? '🌴 Vacation Mode Active' : `${tasksCompleted} of ${tasksScheduled} tasks done`}
-              </p>
-            </div>
-            <Link to="/tasks" className={styles.cardActionIcon} aria-label="Tasks">
-              <ChevronRight size={16} strokeWidth={1.5} />
-            </Link>
-          </div>
-
-          {/* Progress Ring & Vacation Toggle Row */}
-          <div className={styles.taskOverviewRow}>
-            <div className={styles.taskRingWrapper}>
-              <svg className={styles.taskRingSvg} viewBox="0 0 36 36">
-                <path
-                  className={styles.ringTrack}
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-                <path
-                  className={styles.ringFill}
-                  strokeDasharray={`${taskPct}, 100`}
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-              </svg>
-              <span className={styles.ringText}>{taskPct}%</span>
-            </div>
-
-            <div className={styles.taskMetaCol}>
-              <div className={styles.streakBadge}>
-                <Flame size={13} strokeWidth={1.5} color="#D94438" />
-                <span>{topStreak} days streak</span>
-              </div>
-              <button
-                className={`${styles.vacationToggle} ${isVacation ? styles.vacationActive : ''}`}
-                onClick={handleToggleVacation}
-              >
-                <Palmtree size={12} strokeWidth={1.5} />
-                <span>{isVacation ? 'Vacation ON' : 'Vacation Mode'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Today's Tasks Quick List */}
-          <div className={styles.todayTasksList}>
-            {(rawTasks.length > 0 ? taskStatus.slice(0, 2) : isDemoMode ? DEMO_TASKS.slice(0, 2) : []).map(task => {
-              const isDone = 'completed' in task ? task.completed : false;
-              const taskId = 'task' in task ? task.task.id : task.id;
-              const taskName = 'task' in task ? task.task.name : task.name;
-
-              return (
-                <div
-                  key={taskId}
-                  className={`${styles.miniTaskRow} ${isDone ? styles.miniTaskDone : ''}`}
-                  onClick={() => handleToggleTask(taskId, isDone)}
+              {/* Two Action Buttons Split by a Hairline: + Income and - Expense */}
+              <div className={styles.heroActionButtonsRow}>
+                <button
+                  className={styles.heroActionBtn}
+                  onClick={() => navigate('/ledger')}
                 >
-                  <div className={styles.taskCheckCircle}>
-                    {isDone ? <Check size={11} strokeWidth={2} /> : null}
-                  </div>
-                  <span className={styles.taskRowName}>{taskName}</span>
-                </div>
-              );
-            })}
-            {rawTasks.length === 0 && !isDemoMode && (
-              <div className={styles.emptyCardHint}>No tasks created yet. Click › to add.</div>
-            )}
-          </div>
-
-          {/* Week Strip along bottom */}
-          <div className={styles.weekStrip}>
-            {WEEK_DAYS.map((day, idx) => {
-              const isToday = idx === 4; // visual sample indicator
-              return (
-                <div key={idx} className={styles.weekDayCol}>
-                  <div className={`${styles.weekDot} ${isToday ? styles.weekDotActive : ''}`} />
-                  <span className={styles.weekDayLabel}>{day}</span>
-                </div>
-              );
-            })}
-          </div>
-        </motion.div>
-
-        {/* ── 3. SLEEP (Last Night & Cycles) ── */}
-        <motion.div
-          className={styles.card}
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className={styles.cardHeader}>
-            <div>
-              <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
-              <p className={styles.cardSub}>Last night's total</p>
+                  <Plus size={13} strokeWidth={1.5} />
+                  <span>Income</span>
+                </button>
+                <div className={styles.heroActionDivider} />
+                <button
+                  className={styles.heroActionBtn}
+                  onClick={() => navigate('/ledger')}
+                >
+                  <Minus size={13} strokeWidth={1.5} />
+                  <span>Expense</span>
+                </button>
+              </div>
             </div>
-            <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
-              <ChevronRight size={16} strokeWidth={1.5} />
-            </Link>
-          </div>
 
-          <div className={styles.sleepHeroRow}>
-            <div className={styles.sleepBigNumber}>
-              <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : isDemoMode ? '7.5' : '0'}</span>
-              <span className={styles.sleepUnit}>h</span>
+            {/* Real Small ECharts Bar Chart for 6-Month Trend */}
+            <div className={styles.heroChartContainer}>
+              <div className={styles.chartHeaderTiny}>6-Month Net Worth Trend</div>
+              <LazyMiniBarChart
+                data={DEMO_NET_WORTH_TREND}
+                peakIndex={5}
+                peakTooltip="₹2,45,000"
+                defaultBarColor="rgba(255, 255, 255, 0.2)"
+                peakBarColor="#FFFFFF"
+                height={62}
+                barWidth={18}
+              />
             </div>
-            <div className={styles.sleepBadgeGroup}>
-              <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
-                {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
-              </span>
-              <span className={styles.sleepDebtText}>
-                {sleepSummary.sleepDebtHours > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target: 7.5h'}
-              </span>
-            </div>
-          </div>
+          </motion.div>
 
-          {/* 90-min Cycle Bar */}
-          <div className={styles.cycleBarWrapper}>
-            <div className={styles.cycleBarLabelRow}>
-              <span>90-min Sleep Cycles</span>
-              <span className={styles.cycleCountText}>
-                {sleepSummary.totalCycles > 0 ? `${sleepSummary.totalCycles} cycles` : isDemoMode ? '5 cycles' : '0 cycles'}
-              </span>
+          {/* Card 2: People & Debts */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15 }}
+          >
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>People & Debts</h2>
+                <p className={styles.cardSub}>Running balance tracker</p>
+              </div>
+              <Link to="/ledger" className={styles.cardActionIcon} aria-label="People">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
             </div>
-            <div className={styles.cycleSegments}>
-              {Array.from({ length: 6 }).map((_, i) => {
-                const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
+
+            {/* 3 Summary Stats (Computed from identical data) */}
+            <div className={styles.debtSummaryGrid}>
+              <div className={styles.debtStatBox}>
+                <span className={styles.debtStatLabel}>Owed to me</span>
+                <span className={styles.debtStatValGreen}>{owedToMe.formatted}</span>
+              </div>
+              <div className={styles.debtStatBox}>
+                <span className={styles.debtStatLabel}>I owe</span>
+                <span className={styles.debtStatValRed}>{iOwe.formatted}</span>
+              </div>
+              <div className={styles.debtStatBox}>
+                <span className={styles.debtStatLabel}>Net balance</span>
+                <span className={styles.debtStatVal}>{netDebt.formatted}</span>
+              </div>
+            </div>
+
+            {/* Active People List (Settled only if balance === 0, Bug 3 fix) */}
+            <div className={styles.peopleList}>
+              {(peopleWithBalances.length > 0 ? peopleWithBalances.slice(0, 3) : isDemoMode ? DEMO_PEOPLE : []).map(person => {
+                const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
+                const bal = person.balance;
+                const isSettled = bal === 0;
+
                 return (
-                  <div
-                    key={i}
-                    className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
-                  />
+                  <div key={person.id} className={styles.personRow}>
+                    <div className={styles.personAvatar}>
+                      {person.name.slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className={styles.personInfo}>
+                      <span className={styles.personName}>{person.name}</span>
+                    </div>
+                    <span className={isSettled ? styles.personSettled : isReceivable && bal > 0 ? styles.personOwed : styles.personOwe}>
+                      {isSettled
+                        ? 'Settled'
+                        : isReceivable
+                        ? `+₹${Math.abs(bal / 100).toLocaleString('en-IN')}`
+                        : `-₹${Math.abs(bal / 100).toLocaleString('en-IN')}`}
+                    </span>
+                  </div>
                 );
               })}
+              {peopleWithBalances.length === 0 && !isDemoMode && (
+                <div className={styles.emptyCardCentered}>No debts recorded yet. Add people in Ledger.</div>
+              )}
             </div>
-          </div>
+          </motion.div>
+        </div>
 
-          <div className={styles.sleepFooter}>
-            <Clock size={11} strokeWidth={1.5} />
-            <span>Target: 7.5h to 9h daily · min 6h night core</span>
-          </div>
-        </motion.div>
-
-        {/* ── 4. PEOPLE & DEBTS (Owed to me / I owe / Net) ── */}
-        <motion.div
-          className={styles.card}
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className={styles.cardHeader}>
-            <div>
-              <h2 className={styles.cardTitle}>People & Debts</h2>
-              <p className={styles.cardSub}>Running balance tracker</p>
-            </div>
-            <Link to="/ledger" className={styles.cardActionIcon} aria-label="People">
-              <ChevronRight size={16} strokeWidth={1.5} />
-            </Link>
-          </div>
-
-          {/* 3 Summary Stats */}
-          <div className={styles.debtSummaryGrid}>
-            <div className={styles.debtStatBox}>
-              <span className={styles.debtStatLabel}>Owed to me</span>
-              <span className={styles.debtStatValGreen}>{owedToMe.formatted}</span>
-            </div>
-            <div className={styles.debtStatBox}>
-              <span className={styles.debtStatLabel}>I owe</span>
-              <span className={styles.debtStatValRed}>{iOwe.formatted}</span>
-            </div>
-            <div className={styles.debtStatBox}>
-              <span className={styles.debtStatLabel}>Net balance</span>
-              <span className={styles.debtStatVal}>{netDebt.formatted}</span>
-            </div>
-          </div>
-
-          {/* Active People List */}
-          <div className={styles.peopleList}>
-            {(peopleAccounts.length > 0 ? peopleAccounts.slice(0, 2) : isDemoMode ? DEMO_PEOPLE : []).map(person => (
-              <div key={person.id} className={styles.personRow}>
-                <div className={styles.personAvatar}>
-                  {person.name.slice(0, 1).toUpperCase()}
-                </div>
-                <div className={styles.personInfo}>
-                  <span className={styles.personName}>{person.name}</span>
-                </div>
-                <span className={styles.personBalance}>
-                  {'owedToMe' in person && person.owedToMe > 0
-                    ? `+₹${(person.owedToMe / 100).toLocaleString('en-IN')}`
-                    : 'iOwe' in person && person.iOwe > 0
-                    ? `-₹${(person.iOwe / 100).toLocaleString('en-IN')}`
-                    : 'Settled'}
-                </span>
+        {/* ── COLUMN 2: Today's Routine & Sleep ── */}
+        <div className={styles.column}>
+          {/* Card 3: Today's Routine (Bug 1 fix: with 0 tasks show empty state, never 100%) */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15 }}
+          >
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>Today's Routine</h2>
+                <p className={styles.cardSub}>
+                  {!hasTasks
+                    ? 'No tasks yet'
+                    : isVacation
+                    ? '🌴 Vacation Mode Active'
+                    : `${tasksCompleted} of ${tasksScheduled} tasks done`}
+                </p>
               </div>
-            ))}
-            {peopleAccounts.length === 0 && !isDemoMode && (
-              <div className={styles.emptyCardHint}>No debts recorded yet. Add people in Ledger.</div>
-            )}
-          </div>
-        </motion.div>
-
-        {/* ── 5. RECENT LEDGER ACTIVITY (Last 5 Only) ── */}
-        <motion.div
-          className={styles.card}
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className={styles.cardHeader}>
-            <div>
-              <h2 className={styles.cardTitle}>Recent Activity</h2>
-              <p className={styles.cardSub}>Last 5 ledger transactions</p>
+              <Link to="/tasks" className={styles.cardActionIcon} aria-label="Tasks">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
             </div>
-            <Link to="/ledger" className={styles.cardActionIcon} aria-label="Transactions">
-              <ChevronRight size={16} strokeWidth={1.5} />
-            </Link>
-          </div>
 
-          <div className={styles.recentTxnList}>
-            {recentTransactions.map(t => (
-              <div key={t.id} className={styles.recentTxnRow}>
-                <div className={`${styles.txnIconDisc} ${t.isIncome ? styles.txnIncome : styles.txnExpense}`}>
-                  {t.isIncome ? <ArrowDownLeft size={11} strokeWidth={1.5} /> : <ArrowUpRight size={11} strokeWidth={1.5} />}
+            {hasTasks ? (
+              <>
+                <div className={styles.taskOverviewRow}>
+                  <div className={styles.taskRingWrapper}>
+                    <svg className={styles.taskRingSvg} viewBox="0 0 36 36">
+                      <path
+                        className={styles.ringTrack}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                      <path
+                        className={styles.ringFill}
+                        strokeDasharray={`${taskPct}, 100`}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                    </svg>
+                    <span className={styles.ringText}>{taskPct}%</span>
+                  </div>
+
+                  <div className={styles.taskMetaCol}>
+                    <div className={styles.streakBadge}>
+                      <Flame size={13} strokeWidth={1.5} color="#D94438" />
+                      <span>{topStreak} days streak</span>
+                    </div>
+                    <button
+                      className={`${styles.vacationToggle} ${isVacation ? styles.vacationActive : ''}`}
+                      onClick={handleToggleVacation}
+                    >
+                      <Palmtree size={12} strokeWidth={1.5} />
+                      <span>{isVacation ? 'Vacation ON' : 'Vacation Mode'}</span>
+                    </button>
+                  </div>
                 </div>
-                <div className={styles.txnMainCol}>
-                  <span className={styles.txnNote}>{t.note}</span>
-                  <span className={styles.txnMeta}>{t.account}</span>
+
+                {/* Tasks List */}
+                <div className={styles.todayTasksList}>
+                  {(rawTasks.length > 0 ? taskStatus.slice(0, 3) : DEMO_TASKS.slice(0, 3)).map(task => {
+                    const isDone = 'completed' in task ? task.completed : false;
+                    const taskId = 'task' in task ? task.task.id : task.id;
+                    const taskName = 'task' in task ? task.task.name : task.name;
+
+                    return (
+                      <div
+                        key={taskId}
+                        className={`${styles.miniTaskRow} ${isDone ? styles.miniTaskDone : ''}`}
+                        onClick={() => handleToggleTask(taskId, isDone)}
+                      >
+                        <div className={styles.taskCheckCircle}>
+                          {isDone ? <Check size={11} strokeWidth={2} /> : null}
+                        </div>
+                        <span className={styles.taskRowName}>{taskName}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className={styles.txnRightCol}>
-                  <span className={t.isIncome ? styles.txnAmtIncome : styles.txnAmtExpense}>
-                    {t.isIncome ? '+' : '-'}{t.amount.whole}
-                    <span className={styles.txnDimCents}>{t.amount.decimal}</span>
-                  </span>
-                  <span className={styles.txnDateText}>{t.date}</span>
+
+                {/* ECharts Week Bar Chart instead of dots (Visual Fix 6) */}
+                <div className={styles.weekChartContainer}>
+                  <div className={styles.chartHeaderTiny}>Weekly Completion (M-S)</div>
+                  <LazyMiniBarChart
+                    data={DEMO_WEEK_TASKS}
+                    peakIndex={4}
+                    peakTooltip="5 completed"
+                    defaultBarColor="#EBE6DD"
+                    peakBarColor="#2A2724"
+                    height={65}
+                    barWidth={16}
+                  />
                 </div>
+              </>
+            ) : (
+              <div className={styles.emptyCardCentered}>
+                <div className={styles.emptyDashedRing}>0%</div>
+                <p>No tasks created yet.</p>
+                <Link to="/tasks" className={styles.emptyCardLink}>+ Add your first task</Link>
               </div>
-            ))}
-            {recentTransactions.length === 0 && (
-              <div className={styles.emptyCardHint}>No entries logged yet. Record in Ledger.</div>
             )}
-          </div>
-        </motion.div>
+          </motion.div>
 
-        {/* ── 6. TO-DO (Overdue / Due Today + Next 3) ── */}
-        <motion.div
-          className={styles.card}
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-          transition={{ duration: 0.15 }}
-        >
-          <div className={styles.cardHeader}>
-            <div>
-              <h2 className={styles.cardTitle}>To-do List</h2>
-              <p className={styles.cardSub}>
-                {overdueTodos.length > 0
-                  ? `${overdueTodos.length} overdue · ${dueTodayTodos.length} due today`
-                  : `${dueTodayTodos.length} due today`}
-              </p>
+          {/* Card 4: Sleep & Recovery (Bug 2 fix: with no logs show empty state, debt only when logs exist) */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15 }}
+          >
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
+                <p className={styles.cardSub}>Last night's total</p>
+              </div>
+              <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
             </div>
-            <Link to="/todos" className={styles.cardActionIcon} aria-label="To-dos">
-              <ChevronRight size={16} strokeWidth={1.5} />
-            </Link>
-          </div>
 
-          <div className={styles.todoListContainer}>
-            {(rawTodos.length > 0 ? dashboardTodos : isDemoMode ? DEMO_TODOS : []).map(todo => {
-              const isOverdue = 'isOverdue' in todo ? todo.isOverdue : todo.dueDate && todo.dueDate < todayStr;
-              const isDueToday = 'due' in todo ? todo.due === 'Today' : todo.dueDate === todayStr;
-              const isCompleted = 'completed' in todo ? todo.completed : false;
-
-              return (
-                <div
-                  key={todo.id}
-                  className={`${styles.todoItemRow} ${isCompleted ? styles.todoItemDone : ''}`}
-                  onClick={() => handleToggleTodo(todo.id, isCompleted)}
-                >
-                  <button className={styles.todoCheckBtn} aria-label="Toggle">
-                    {isCompleted ? <CheckCircle2 size={14} color="var(--color-green)" /> : <Circle size={14} color="var(--color-text-dim)" />}
-                  </button>
-                  <span className={styles.todoTitleText}>{todo.title}</span>
-                  <span className={`${styles.todoTag} ${isOverdue ? styles.tagOverdue : isDueToday ? styles.tagToday : ''}`}>
-                    {isOverdue ? 'Overdue' : isDueToday ? 'Today' : 'due' in todo ? todo.due : formatShortDate(todo.dueDate ?? undefined)}
-                  </span>
+            {hasSleepLogs ? (
+              <>
+                <div className={styles.sleepHeroRow}>
+                  <div className={styles.sleepBigNumber}>
+                    <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? '7.5' : '0')}</span>
+                    <span className={styles.sleepUnit}>h</span>
+                  </div>
+                  <div className={styles.sleepBadgeGroup}>
+                    <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
+                      {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
+                    </span>
+                    <span className={styles.sleepDebtText}>
+                      {sleepSummary.sleepDebtHours > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
+                    </span>
+                  </div>
                 </div>
-              );
-            })}
-            {rawTodos.length === 0 && !isDemoMode && (
-              <div className={styles.emptyCardHint}>All caught up! No pending to-dos.</div>
-            )}
-          </div>
 
-          <div className={styles.todoFooterRow}>
-            <button
-              className={styles.quickAddTodoBtn}
-              onClick={() => navigate('/todos')}
-            >
-              + Add to-do
-            </button>
-          </div>
-        </motion.div>
+                {/* 90-min Cycle Bar */}
+                <div className={styles.cycleBarWrapper}>
+                  <div className={styles.cycleBarLabelRow}>
+                    <span>90-min Sleep Cycles</span>
+                    <span className={styles.cycleCountText}>
+                      {sleepSummary.totalCycles > 0 ? `${sleepSummary.totalCycles} cycles` : isDemoMode ? '5 cycles' : '0 cycles'}
+                    </span>
+                  </div>
+                  <div className={styles.cycleSegments}>
+                    {Array.from({ length: 6 }).map((_, i) => {
+                      const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
+                      return (
+                        <div
+                          key={i}
+                          className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={styles.sleepFooter}>
+                  <span>Target: 7.5h to 9h daily · min 6h night core</span>
+                </div>
+              </>
+            ) : (
+              <div className={styles.emptyCardCentered}>
+                <Moon size={24} strokeWidth={1.5} color="var(--color-text-muted)" style={{ marginBottom: 6 }} />
+                <p>No sleep logged yet.</p>
+                <Link to="/sleep" className={styles.emptyCardLink}>Record last night's sleep</Link>
+              </div>
+            )}
+          </motion.div>
+        </div>
+
+        {/* ── COLUMN 3: Recent Ledger Activity & To-do ── */}
+        <div className={styles.column}>
+          {/* Card 5: Recent Ledger Activity (Last 5 Only) */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15 }}
+          >
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>Recent Activity</h2>
+                <p className={styles.cardSub}>Last 5 transactions</p>
+              </div>
+              <Link to="/ledger" className={styles.cardActionIcon} aria-label="Transactions">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
+            </div>
+
+            <div className={styles.recentTxnList}>
+              {recentTransactions.map(t => (
+                <div key={t.id} className={styles.recentTxnRow}>
+                  <div className={styles.txnMainCol}>
+                    <span className={styles.txnNote}>{t.note}</span>
+                    <span className={styles.txnMeta}>{t.account}</span>
+                  </div>
+                  <div className={styles.txnRightCol}>
+                    <span className={t.isIncome ? styles.txnAmtIncome : styles.txnAmtExpense}>
+                      {t.isIncome ? '+' : '-'}{t.amount.whole}
+                      <span className={styles.txnDimCents}>{t.amount.decimal}</span>
+                    </span>
+                    <span className={styles.txnDateText}>{t.date}</span>
+                  </div>
+                </div>
+              ))}
+              {recentTransactions.length === 0 && (
+                <div className={styles.emptyCardCentered}>
+                  <p>No transactions logged yet.</p>
+                  <Link to="/ledger" className={styles.emptyCardLink}>+ Record in Ledger</Link>
+                </div>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Card 6: To-do List (Overdue / Due Today + Next 3) */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15 }}
+          >
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>To-do List</h2>
+                <p className={styles.cardSub}>
+                  {isDemoMode && rawTodos.length === 0
+                    ? '1 due today · 2 upcoming'
+                    : overdueTodos.length > 0
+                    ? `${overdueTodos.length} overdue · ${dueTodayTodos.length} due today`
+                    : `${dueTodayTodos.length} due today`}
+                </p>
+              </div>
+              <Link to="/todos" className={styles.cardActionIcon} aria-label="To-dos">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
+            </div>
+
+            <div className={styles.todoListContainer}>
+              {(rawTodos.length > 0 ? dashboardTodos : isDemoMode ? DEMO_TODOS : []).map(todo => {
+                const isOverdue = 'isOverdue' in todo ? todo.isOverdue : todo.dueDate && todo.dueDate < todayStr;
+                const isDueToday = 'due' in todo ? todo.due === 'Today' : todo.dueDate === todayStr;
+                const isCompleted = 'completed' in todo ? todo.completed : false;
+
+                return (
+                  <div
+                    key={todo.id}
+                    className={`${styles.todoItemRow} ${isCompleted ? styles.todoItemDone : ''}`}
+                    onClick={() => handleToggleTodo(todo.id, isCompleted)}
+                  >
+                    <button className={styles.todoCheckBtn} aria-label="Toggle">
+                      {isCompleted ? <CheckCircle2 size={14} color="var(--color-green)" /> : <Circle size={14} color="var(--color-text-dim)" />}
+                    </button>
+                    <span className={styles.todoTitleText}>{todo.title}</span>
+                    <span className={`${styles.todoTag} ${isOverdue ? styles.tagOverdue : isDueToday ? styles.tagToday : ''}`}>
+                      {isOverdue ? 'Overdue' : isDueToday ? 'Today' : 'due' in todo ? todo.due : formatShortDate(todo.dueDate ?? undefined)}
+                    </span>
+                  </div>
+                );
+              })}
+              {rawTodos.length === 0 && !isDemoMode && (
+                <div className={styles.emptyCardCentered}>
+                  <p>All caught up! No pending to-dos.</p>
+                  <Link to="/todos" className={styles.emptyCardLink}>+ Add a to-do</Link>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.todoFooterRow}>
+              <button
+                className={styles.quickAddTodoBtn}
+                onClick={() => navigate('/todos')}
+              >
+                + Add to-do
+              </button>
+            </div>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

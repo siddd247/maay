@@ -10,59 +10,56 @@
 /* ── Design Tokens (AGENTS.md & Payflow Spec) ── */
 :root {
   /* Palette */
-  --color-outer-bg: #E4E0D8;
-  --color-canvas: #FAF9F6;
-  --color-card: #FFFFFF;
-  --color-cream: #EBE6DD;
+  --color-outer-bg: #1C1A18;       /* Warm dark behind rounded frame */
+  --color-canvas: #F4F1EC;         /* Main panel warm off-white canvas */
+  --color-card: #FFFFFF;           /* Pure white cards lifting off canvas */
+  --color-cream: #EAE5DC;
   --color-charcoal: #2A2724;
   --color-charcoal-dark: #1C1A18;
-  --color-charcoal-warm: #342F2C;
+  --color-charcoal-warm: #3A3531;
   --color-text: #2A2724;
-  --color-text-muted: #8E8A83;
+  --color-text-muted: #8A857D;
   --color-text-dim: #AEA9A0;
   --color-green: #2B803E;
   --color-green-light: #EBF7EE;
   --color-red: #D43F33;
   --color-red-light: #FDF0EE;
-  --color-accent-gold: #F5CE6C;
-  --color-accent-gold-soft: #FBF0D2;
 
   /* Typography Fonts */
   --font-display: "Newsreader", Georgia, serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
 
-  /* Strict Typography Scale (5 tokens only) */
-  --text-display: 38px;
-  --text-title: 17px;
-  --text-subtitle: 13px;
-  --text-label: 12px;
-  --text-caption: 11px;
+  /* Strict Typography Scale (Tokens only) */
+  --text-hero: clamp(44px, 3.8vw, 54px);   /* Newsreader weight 300 */
+  --text-title: 17px;                      /* Inter 500 */
+  --text-subtitle: 13px;                   /* Inter 400 muted warm grey */
+  --text-label: 12px;                      /* Inter 500 */
+  --text-caption: 11px;                    /* Inter 400 */
 
-  /* Radius Scale (20 / 28) */
+  /* Radius Scale */
   --r-sm: 8px;
   --r-md: 14px;
   --r-lg: 20px;
   --r-xl: 28px;
-  --r-frame: 36px;
+  --r-sidebar: 28px;
+  --r-frame: 40px;
   --r-pill: 9999px;
 
-  /* Identical Card Padding (24px) */
-  --card-padding: 24px;
-
-  /* Layered Soft Shadows (0 1px 2px + 0 8px 24px at low opacity) */
-  --shadow-subtle: 0 1px 2px rgba(24, 22, 21, 0.03);
-  --shadow-card: 0 1px 2px rgba(24, 22, 21, 0.03), 0 8px 24px rgba(24, 22, 21, 0.04);
-  --shadow-card-hover: 0 2px 6px rgba(24, 22, 21, 0.04), 0 12px 32px rgba(24, 22, 21, 0.07);
-  --shadow-hero: 0 20px 50px -10px rgba(18, 16, 14, 0.38), 0 6px 18px rgba(18, 16, 14, 0.12);
-
   /* Spacing Scale */
+  --card-padding: 24px;
+  --card-gap-internal: 16px;
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
+
+  /* Layered Soft Shadows */
+  --shadow-subtle: 0 1px 2px rgba(28, 26, 24, 0.03);
+  --shadow-card: 0 1px 2px rgba(28, 26, 24, 0.03), 0 8px 24px rgba(28, 26, 24, 0.04);
+  --shadow-hero: 0 16px 40px -8px rgba(18, 16, 14, 0.35), 0 4px 12px rgba(18, 16, 14, 0.1);
 
   /* Safe Area */
   --safe-top: env(safe-area-inset-top, 0px);
