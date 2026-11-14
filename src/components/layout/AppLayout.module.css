@@ -1,4 +1,4 @@
-/* Payflow tablet / desktop framing & layout */
+/* ── Payflow Outer Container & Framing ── */
 
 .appContainer {
   width: 100%;
@@ -7,7 +7,6 @@
   margin: var(--sp-3) var(--sp-4);
   background: #141211;
   border-radius: var(--r-frame);
-  /* Layered shadow creating rich ambient depth off the warm desktop canvas */
   box-shadow: 
     0 32px 84px -16px rgba(18, 16, 14, 0.45),
     0 12px 36px -6px rgba(18, 16, 14, 0.25),
@@ -16,31 +15,19 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   position: relative;
-  animation: appEntrance 500ms var(--ease-spring) forwards;
 }
 
-@keyframes appEntrance {
-  from {
-    opacity: 0;
-    transform: scale(0.985) translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-/* ── Matte Charcoal Sidebar with subtle inner gloss ── */
+/* ── Inner Rounded Sidebar with Warm Gradient (#2A2724 to #36312D) ── */
 .sidebar {
   width: 256px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, #1C1A18 0%, #151312 100%);
+  background: linear-gradient(180deg, #2A2724 0%, #36312D 100%);
   color: #fff;
-  padding: 22px 18px 18px 18px;
+  padding: 20px 16px 16px 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .sidebarTop {
@@ -48,38 +35,36 @@
   flex-direction: column;
 }
 
+/* Brand Row */
 .brandRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 4px 6px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .brandLeft {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
 }
 
-.brandIcon {
-  width: 38px;
-  height: 38px;
+.brandIconDisc {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: #ffffff;
-  color: var(--color-charcoal);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  font-weight: 700;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(0, 0, 0, 0.12);
-  transition: transform var(--duration-normal) var(--ease-bounce);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 200ms var(--ease-spring);
 }
 
-.brandLeft:hover .brandIcon {
-  transform: rotate(24deg) scale(1.08);
+.brandLeft:hover .brandIconDisc {
+  transform: rotate(20deg) scale(1.05);
 }
 
 .brandName {
@@ -92,117 +77,106 @@
 
 .menuToggleBtn {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
   padding: 6px;
-  opacity: 0.45;
-  transition: opacity var(--duration-fast) ease;
+  color: rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  transition: color 150ms ease;
 }
 
 .menuToggleBtn:hover {
-  opacity: 0.9;
+  color: #ffffff;
 }
 
-.hamburgerBar {
-  display: block;
-  width: 18px;
-  height: 2px;
-  background: #ffffff;
-  border-radius: 2px;
-}
-
+/* Nav List */
 .navList {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .navLink {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 6px 10px 6px 6px;
   border-radius: var(--r-pill);
-  font-size: 14px;
+  font-size: var(--text-subtitle);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
-  transition: 
-    color var(--duration-fast) ease, 
-    background var(--duration-fast) ease, 
-    transform var(--duration-fast) var(--ease-spring),
-    box-shadow var(--duration-fast) ease;
+  color: rgba(255, 255, 255, 0.6);
+  letter-spacing: -0.015em;
+  transition: color 150ms ease, background 150ms ease;
   position: relative;
 }
 
 .navLink:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
-  transform: translateX(3px);
+  background: rgba(255, 255, 255, 0.05);
 }
 
+/* Active item as lighter pill */
 .navLinkActive {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.08) 100%) !important;
   color: #ffffff !important;
   font-weight: 600;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 4px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
-.navLinkActive:hover {
-  transform: none;
-}
-
-.navIconCircle {
-  width: 32px;
-  height: 32px;
+/* 40px Circular Discs for Sidebar Icons */
+.navIconDisc {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-spring);
+  flex-shrink: 0;
+  transition: background 150ms ease, transform 150ms var(--ease-spring);
 }
 
-.navLink:hover .navIconCircle {
-  background: rgba(255, 255, 255, 0.14);
+.navLink:hover .navIconDisc {
+  background: rgba(255, 255, 255, 0.12);
 }
 
-.navLinkActive .navIconCircle {
-  background: rgba(255, 255, 255, 0.22);
-  transform: scale(1.05);
+.navLinkActive .navIconDisc {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .navLabel {
   letter-spacing: -0.015em;
 }
 
+/* Dashed "Add a section" Button */
 .addSectionBtn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-top: 14px;
-  padding: 9px 14px;
+  margin-top: 16px;
+  padding: 10px 16px;
   border-radius: var(--r-pill);
-  border: 1px dashed rgba(255, 255, 255, 0.15);
-  font-size: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  font-size: var(--text-label);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.45);
-  transition: all var(--duration-fast) ease;
+  color: rgba(255, 255, 255, 0.55);
+  transition: all 150ms ease;
 }
 
 .addSectionBtn:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.04);
 }
 
-/* ── Sidebar Footer: Complete Profile White Card + User Profile ── */
+/* ── Profile Block at Bottom ── */
 .sidebarFooter {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 16px;
+  padding-top: 14px;
 }
 
 .vaultCard {
@@ -219,12 +193,12 @@
 .vaultTopRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .progressCircleWrapper {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   position: relative;
   display: flex;
   align-items: center;
@@ -249,7 +223,6 @@
   stroke: var(--color-charcoal);
   stroke-width: 3.5;
   stroke-linecap: round;
-  transition: stroke-dasharray 600ms var(--ease-spring);
 }
 
 .progressText {
@@ -288,20 +261,19 @@
   font-weight: 600;
   text-align: center;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: all 150ms var(--ease-spring);
 }
 
 .vaultActionBtn:hover {
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
 }
 
 .vaultActionBtn:active {
   transform: scale(0.97);
 }
 
-.profileCard {
+.profileRow {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -311,12 +283,11 @@
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.04);
   cursor: pointer;
-  transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-spring);
+  transition: background 150ms ease;
 }
 
-.profileCard:hover {
+.profileRow:hover {
   background: rgba(255, 255, 255, 0.09);
-  transform: translateY(-1px);
 }
 
 .profileAvatar {
@@ -333,7 +304,7 @@
   box-shadow: 0 2px 6px rgba(0,0,0,0.2);
 }
 
-.profileInfo {
+.profileDetails {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -352,17 +323,16 @@
 }
 
 .profileGear {
-  font-size: 13px;
-  opacity: 0.45;
-  transition: transform var(--duration-fast) ease, opacity var(--duration-fast) ease;
+  opacity: 0.5;
+  transition: transform 150ms ease, opacity 150ms ease;
 }
 
-.profileCard:hover .profileGear {
+.profileRow:hover .profileGear {
   opacity: 0.9;
   transform: rotate(30deg);
 }
 
-/* ── Floating Tactile Content Shell (Milky Off-White Container) ── */
+/* ── Content Shell ── */
 .contentShell {
   flex: 1;
   background: var(--color-canvas);
@@ -375,19 +345,8 @@
   border: 1px solid rgba(0, 0, 0, 0.03);
 }
 
-.pageFadeWrapper {
-  animation: pageEnter 320ms var(--ease-spring) forwards;
-}
-
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.pageMotionWrapper {
+  width: 100%;
 }
 
 /* ── Mobile Tab Bar ── */
@@ -403,7 +362,6 @@
     box-shadow: none;
     border: none;
     flex-direction: column;
-    animation: none;
   }
 
   .sidebar {
@@ -442,15 +400,11 @@
     color: var(--color-text-muted);
     padding: 4px 8px;
     border-radius: 8px;
-    transition: color var(--duration-fast) ease;
+    transition: color 150ms ease;
   }
 
   .tabLinkActive {
     color: var(--color-charcoal);
     font-weight: 600;
-  }
-
-  .tabIcon {
-    font-size: 18px;
   }
 }

@@ -1,15 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { db } from './db';
 import PinLock from './components/pin/PinLock';
 import AppLayout from './components/layout/AppLayout';
-import DashboardPage from './pages/Dashboard';
-import LedgerPage from './pages/Ledger';
-import TasksPage from './pages/Tasks';
-import TodosPage from './pages/Todos';
-import SleepPage from './pages/Sleep';
-import CalendarPage from './pages/Calendar';
-import SettingsPage from './pages/Settings';
+
+// Lazy-load route pages for fast code-splitting
+const DashboardPage = lazy(() => import('./pages/Dashboard'));
+const LedgerPage = lazy(() => import('./pages/Ledger'));
+const TasksPage = lazy(() => import('./pages/Tasks'));
+const TodosPage = lazy(() => import('./pages/Todos'));
+const SleepPage = lazy(() => import('./pages/Sleep'));
+const CalendarPage = lazy(() => import('./pages/Calendar'));
+const SettingsPage = lazy(() => import('./pages/Settings'));
 
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -63,17 +65,25 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="ledger" element={<LedgerPage />} />
-          <Route path="tasks" element={<TasksPage />} />
-          <Route path="todos" element={<TodosPage />} />
-          <Route path="sleep" element={<SleepPage />} />
-          <Route path="calendar" element={<CalendarPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-        </Route>
-      </Routes>
+      <Suspense
+        fallback={
+          <div style={{ padding: 'var(--card-padding)', color: 'var(--color-text-muted)' }}>
+            Loading...
+          </div>
+        }
+      >
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="ledger" element={<LedgerPage />} />
+            <Route path="tasks" element={<TasksPage />} />
+            <Route path="todos" element={<TodosPage />} />
+            <Route path="sleep" element={<SleepPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

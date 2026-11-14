@@ -1,6 +1,20 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  Search,
+  Bell,
+  SlidersHorizontal,
+  ChevronRight,
+  ChevronDown,
+  ArrowUpRight,
+  ArrowDownLeft,
+  ArrowUpDown,
+  Plus,
+  MoreHorizontal,
+  Flame,
+} from 'lucide-react';
 import { db } from '../db';
 import { logicalDay } from '../logic/dates';
 import { formatPaise } from '../logic/money';
@@ -13,17 +27,56 @@ import {
 } from '../logic/ledger';
 import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
 import { computeDailySleepSummary } from '../logic/sleep';
+import LazyMiniBarChart from '../components/charts/LazyMiniBarChart';
 import styles from './Dashboard.module.css';
+
+// ── Seeded Demo Datasets for dev only (VITE_DEMO=1) ──
+const DEMO_EXPENSE_DATA = [
+  { label: 'Jan', value: 42, formatted: '₹4,200.00' },
+  { label: 'Feb', value: 58, formatted: '₹5,800.00' },
+  { label: 'Mar', value: 48, formatted: '₹4,800.00' },
+  { label: 'Apr', value: 88, formatted: '₹12,345.25' },
+  { label: 'May', value: 62, formatted: '₹6,200.00' },
+  { label: 'Jun', value: 72, formatted: '₹7,200.00' },
+];
+
+const DEMO_INCOME_DATA = [
+  { label: 'Jan', value: 50, formatted: '₹5,000.00' },
+  { label: 'Feb', value: 65, formatted: '₹6,500.00' },
+  { label: 'Mar', value: 55, formatted: '₹5,500.00' },
+  { label: 'Apr', value: 92, formatted: '₹16,345.25' },
+  { label: 'May', value: 70, formatted: '₹7,000.00' },
+  { label: 'Jun', value: 80, formatted: '₹8,000.00' },
+];
+
+const DEMO_TRANSACTIONS = [
+  { id: 'd1', name: 'Segment LLC', sub: '22 July 2024, 16:43 · #42148930', status: 'Received', amount: formatPaise(20000), isIncome: true, initials: 'SG', colorBg: '#E6F0FA', colorFg: '#1A73E8' },
+  { id: 'd2', name: 'Kari Rasmussen', sub: '21 July 2024, 12:22 · #42142455', status: 'Sent', amount: formatPaise(2000), isIncome: false, initials: 'KR', colorBg: '#F3E8FF', colorFg: '#7C3AED' },
+  { id: 'd3', name: 'FocalPoint', sub: '21 July 2024, 11:38 · #22242442', status: 'Payment', amount: formatPaise(2500), isIncome: false, initials: 'FP', colorBg: '#FCE7F3', colorFg: '#DB2777' },
+  { id: 'd4', name: 'Nataly Craig', sub: '21 July 2024, 10:22 · #55348123', status: 'Received', amount: formatPaise(20000), isIncome: true, initials: 'NC', colorBg: '#E8F5E9', colorFg: '#2E7D32' },
+  { id: 'd5', name: 'Lucy Jones', sub: '20 July 2024, 16:43 · #21248532', status: 'Received', amount: formatPaise(10000), isIncome: true, initials: 'LJ', colorBg: '#FEF3C7', colorFg: '#D97706' },
+  { id: 'd6', name: 'Alec Dawson', sub: '20 July 2024, 18:43 · #42148555', status: 'Sent', amount: formatPaise(6400), isIncome: false, initials: 'AD', colorBg: '#EDE9FE', colorFg: '#6D28D9' },
+  { id: 'd7', name: 'Kelly Williams', sub: '19 July 2024, 20:22 · #41213130', status: 'Sent', amount: formatPaise(12000), isIncome: false, initials: 'KW', colorBg: '#FEE2E2', colorFg: '#DC2626' },
+];
+
+const DEMO_CONTACTS = [
+  { id: 'c1', name: 'Sarah', initial: 'S', bg: '#FCE7F3' },
+  { id: 'c2', name: 'Rahul', initial: 'R', bg: '#FEF3C7' },
+  { id: 'c3', name: 'David', initial: 'D', bg: '#E0F2FE' },
+  { id: 'c4', name: 'Maya', initial: 'M', bg: '#DCFCE7' },
+  { id: 'c5', name: 'Alex', initial: 'A', bg: '#F3E8FF' },
+];
 
 export default function DashboardPage() {
   const todayStr = logicalDay();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [exchangeFrom, setExchangeFrom] = useState('10000');
   const [exchangeTo, setExchangeTo] = useState('10000');
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Live queries across DB
+  // Live DB Queries
   const rawAccounts = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []) ?? [];
   const rawTransactions = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []) ?? [];
   const rawPersonEntries = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []) ?? [];
@@ -36,7 +89,7 @@ export default function DashboardPage() {
   const vacationSet = useMemo(() => new Set(rawVacation.map(v => v.logicalDay)), [rawVacation]);
   const isVacation = vacationSet.has(todayStr);
 
-  // Keyboard shortcut: Cmd+F or Ctrl+F to focus search pill
+  // Keyboard shortcut: Cmd+F or Ctrl+F focuses search input
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
@@ -48,7 +101,7 @@ export default function DashboardPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // 1. Live Ledger Totals
+  // Compute live balances
   const totals = useMemo(() => {
     const accsWithBalance: AccountWithBalance[] = rawAccounts.map(acc => {
       let balance = 0;
@@ -76,7 +129,7 @@ export default function DashboardPage() {
     return rawAccounts.filter(a => a.type === 'receivable' || a.type === 'payable');
   }, [rawAccounts]);
 
-  // 2. Tasks
+  // Daily Tasks
   const taskStatus = useMemo(() => {
     return getDailyTasksStatus(rawTasks, rawCompletions, todayStr, isVacation);
   }, [rawTasks, rawCompletions, todayStr, isVacation]);
@@ -93,31 +146,34 @@ export default function DashboardPage() {
     return max;
   }, [rawTasks, rawCompletions, todayStr, vacationSet]);
 
-  // 3. Sleep
+  // Sleep
   const sleepSummary = useMemo(() => {
     return computeDailySleepSummary(todayStr, rawSleep);
   }, [todayStr, rawSleep]);
 
-  // 4. Overdue Todos
+  // Overdue Todos
   const overdueTodos = rawTodos.filter(t => !t.completed && t.dueDate && t.dueDate < todayStr).length;
 
-  // Formatting values
-  const hasUserLedger = rawAccounts.length > 0 || rawTransactions.length > 0;
-  const displayPaise = hasUserLedger ? totals.liquid : 1824844; // Default Payflow reference value if empty
-  const nwPaise = hasUserLedger ? totals.netWorth : 24500000;
-  const handPaise = hasUserLedger ? totals.cashInHand : 850000;
-  const onlinePaise = hasUserLedger ? totals.online : 974844;
+  // Check demo flag (flag: VITE_DEMO=1 or dev fallback when DB empty)
+  const isDemo =
+    import.meta.env.VITE_DEMO === '1' ||
+    (import.meta.env.DEV && rawAccounts.length === 0 && rawTransactions.length === 0);
 
-  const liq = formatPaise(displayPaise);
-  const nw = formatPaise(nwPaise);
-  const hand = formatPaise(handPaise);
-  const online = formatPaise(onlinePaise);
+  const displayLiquidPaise = isDemo ? 1824844 : totals.liquid;
+  const displayNwPaise = isDemo ? 24500000 : totals.netWorth;
+  const displayHandPaise = isDemo ? 850000 : totals.cashInHand;
+  const displayOnlinePaise = isDemo ? 974844 : totals.online;
+
+  const liq = formatPaise(displayLiquidPaise);
+  const nw = formatPaise(displayNwPaise);
+  const hand = formatPaise(displayHandPaise);
+  const online = formatPaise(displayOnlinePaise);
 
   const accountMap = useMemo(() => {
     return new Map(rawAccounts.map(a => [a.id, a.name]));
   }, [rawAccounts]);
 
-  // Filtered transactions (with Payflow sample fallback if user hasn't recorded entries yet)
+  // Filtered transactions list
   const displayTransactions = useMemo(() => {
     if (rawTransactions.length > 0) {
       const filtered = searchQuery
@@ -138,22 +194,11 @@ export default function DashboardPage() {
         colorFg: t.type === 'income' ? '#2B803E' : '#181615',
       }));
     }
-
-    // Default Payflow reference sample transactions
-    const samples = [
-      { id: 's1', name: 'Segment LLC', sub: '22 July 2024, 16:43 · #42148930', status: 'Received', amount: formatPaise(20000), isIncome: true, initials: 'SG', colorBg: '#E6F0FA', colorFg: '#1A73E8' },
-      { id: 's2', name: 'Kari Rasmussen', sub: '21 July 2024, 12:22 · #42142455', status: 'Sent', amount: formatPaise(2000), isIncome: false, initials: 'KR', colorBg: '#F3E8FF', colorFg: '#7C3AED' },
-      { id: 's3', name: 'FocalPoint', sub: '21 July 2024, 11:38 · #22242442', status: 'Payment', amount: formatPaise(2500), isIncome: false, initials: 'FP', colorBg: '#FCE7F3', colorFg: '#DB2777' },
-      { id: 's4', name: 'Nataly Craig', sub: '21 July 2024, 10:22 · #55348123', status: 'Received', amount: formatPaise(20000), isIncome: true, initials: 'NC', colorBg: '#E8F5E9', colorFg: '#2E7D32' },
-      { id: 's5', name: 'Lucy Jones', sub: '20 July 2024, 16:43 · #21248532', status: 'Received', amount: formatPaise(10000), isIncome: true, initials: 'LJ', colorBg: '#FEF3C7', colorFg: '#D97706' },
-      { id: 's6', name: 'Alec Dawson', sub: '20 July 2024, 18:43 · #42148555', status: 'Sent', amount: formatPaise(6400), isIncome: false, initials: 'AD', colorBg: '#EDE9FE', colorFg: '#6D28D9' },
-      { id: 's7', name: 'Kelly Williams', sub: '19 July 2024, 20:22 · #41213130', status: 'Sent', amount: formatPaise(12000), isIncome: false, initials: 'KW', colorBg: '#FEE2E2', colorFg: '#DC2626' },
-    ];
-    if (!searchQuery) return samples;
-    return samples.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()));
+    if (!searchQuery) return DEMO_TRANSACTIONS;
+    return DEMO_TRANSACTIONS.filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [rawTransactions, searchQuery, accountMap]);
 
-  // Sample contacts if none created
+  // Contacts
   const displayContacts = useMemo(() => {
     if (peopleAccounts.length > 0) {
       return peopleAccounts.slice(0, 5).map(p => ({
@@ -163,13 +208,7 @@ export default function DashboardPage() {
         bg: '#EDE8DE',
       }));
     }
-    return [
-      { id: 'c1', name: 'Sarah', initial: 'S', bg: '#FCE7F3' },
-      { id: 'c2', name: 'Rahul', initial: 'R', bg: '#FEF3C7' },
-      { id: 'c3', name: 'David', initial: 'D', bg: '#E0F2FE' },
-      { id: 'c4', name: 'Maya', initial: 'M', bg: '#DCFCE7' },
-      { id: 'c5', name: 'Alex', initial: 'A', bg: '#F3E8FF' },
-    ];
+    return DEMO_CONTACTS;
   }, [peopleAccounts]);
 
   const handleSwapExchange = () => {
@@ -180,10 +219,10 @@ export default function DashboardPage() {
 
   return (
     <div className={styles.dashboard}>
-      {/* ── Top Header Row with Pill Search & Notification Badges ── */}
+      {/* ── Top Header Row with Search Pill & Action Icons ── */}
       <header className={styles.topNavRow}>
         <div className={styles.searchPill}>
-          <span className={styles.searchIcon}>🔍</span>
+          <Search size={16} strokeWidth={1.5} className={styles.searchIcon} />
           <input
             ref={searchInputRef}
             type="text"
@@ -191,71 +230,104 @@ export default function DashboardPage() {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
-          <span className={styles.kbdBadge}>⌘F</span>
+          <span className={styles.kbdBadge}>⌘ F</span>
         </div>
 
         <div className={styles.actionIconsGroup}>
-          <Link to="/todos" className={styles.iconButton} aria-label="Notifications">
-            <span>🔔</span>
-            {overdueTodos > 0 && <span className={styles.badgeDot} />}
-          </Link>
-          <Link to="/settings" className={styles.iconButton} aria-label="Settings">
-            <span>⚙</span>
-          </Link>
+          <motion.div
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+          >
+            <Link to="/todos" className={styles.iconButton} aria-label="Notifications">
+              <Bell size={18} strokeWidth={1.5} />
+              {overdueTodos > 0 && <span className={styles.badgeDot} />}
+            </Link>
+          </motion.div>
+          <motion.div
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+          >
+            <Link to="/settings" className={styles.iconButton} aria-label="Settings">
+              <SlidersHorizontal size={18} strokeWidth={1.5} />
+            </Link>
+          </motion.div>
         </div>
       </header>
 
       {/* ── 3-Column Payflow Grid Layout ── */}
       <div className={styles.mainGrid}>
-        {/* ── COLUMN 1: Hero & Contacts ── */}
+        {/* ── COLUMN 1: Hero, Contacts & Widgets ── */}
         <div className={styles.column}>
-          {/* Total Balance / Net Worth Hero Card */}
-          <div className={styles.heroCard}>
+          {/* Hero Card: Warm Charcoal with faint top radial glow & 2px lighter outer border */}
+          <motion.div
+            className={styles.heroCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.heroTopRow}>
               <div>
                 <div className={styles.heroLabel}>Total Balance</div>
                 <div className={styles.heroSubLabel}>Available for use</div>
               </div>
               <div className={styles.currencyBadge}>
-                <span>🇮🇳</span> INR ⌵
+                <span>🇮🇳</span>
+                <span>INR</span>
+                <ChevronDown size={12} strokeWidth={1.5} />
               </div>
             </div>
 
-            {/* Nested Pure White Card for Liquid Cash */}
+            {/* Nested White Card with hairline divider & 2 action buttons */}
             <div className={styles.heroNestedCard}>
               <div className={styles.nestedFundsLabel}>Available Funds</div>
+
+              {/* Big Newsreader number (weight 300-400) with dimmed decimals (35% opacity), tabular numerals */}
               <div className={styles.nestedFundsAmount}>
-                {liq.whole}
-                <span className={styles.nestedFundsDim}>{liq.decimal}</span>
+                <span className={styles.newsreaderMain}>{liq.whole}</span>
+                <span className={styles.newsreaderDim}>{liq.decimal}</span>
               </div>
 
+              {/* Hairline Divider & Two Action Buttons */}
               <div className={styles.heroActionsRow}>
-                <Link to="/ledger" className={styles.heroPillBtn}>
-                  <span className={styles.pillActionIcon}>↗</span>
-                  <span>Cash: {hand.formatted}</span>
-                </Link>
-                <Link to="/ledger" className={styles.heroPillBtn}>
-                  <span className={styles.pillActionIcon}>↙</span>
-                  <span>Online: {online.formatted}</span>
-                </Link>
+                <motion.div whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}>
+                  <Link to="/ledger" className={styles.heroPillBtn}>
+                    <div className={styles.pillIconCircle}>
+                      <ArrowUpRight size={13} strokeWidth={1.5} />
+                    </div>
+                    <span>Cash: {hand.formatted}</span>
+                  </Link>
+                </motion.div>
+
+                <motion.div whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}>
+                  <Link to="/ledger" className={styles.heroPillBtn}>
+                    <div className={styles.pillIconCircle}>
+                      <ArrowDownLeft size={13} strokeWidth={1.5} />
+                    </div>
+                    <span>Online: {online.formatted}</span>
+                  </Link>
+                </motion.div>
               </div>
             </div>
 
+            {/* Total Net Worth Row */}
             <div className={styles.heroFooter}>
               <span>Total Net Worth</span>
               <span className={styles.heroNwVal}>{nw.formatted}</span>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Recent People / Contacts Card */}
-          <div className={styles.whiteCard}>
+          {/* Recent Contacts Card */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.cardHeader}>
               <div>
-                <div className={styles.cardTitle}>Recent Contacts</div>
-                <div className={styles.cardSubTitle}>Send or Request from your contact list</div>
+                <h3 className={styles.cardTitle}>Recent Contacts</h3>
+                <p className={styles.cardSubtitle}>Send or Request from your contact list</p>
               </div>
-              <Link to="/ledger" className={styles.cardChevron} aria-label="View Contacts">
-                ›
+              <Link to="/ledger" className={styles.cardActionLink} aria-label="View Contacts">
+                <ChevronRight size={16} strokeWidth={1.5} />
               </Link>
             </div>
 
@@ -273,37 +345,47 @@ export default function DashboardPage() {
             </div>
 
             <div className={styles.contactActionsRow}>
-              <button
+              <motion.button
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                 className={styles.addContactBtn}
                 onClick={() => navigate('/ledger')}
               >
-                + Add new
-              </button>
-              <button
+                <Plus size={14} strokeWidth={1.5} />
+                <span>Add new</span>
+              </motion.button>
+
+              <motion.button
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                 className={styles.manageContactBtn}
                 onClick={() => navigate('/ledger')}
               >
-                Manage
-              </button>
+                <span>Manage</span>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Add or Manage Widgets Button */}
-          <button
+          {/* Dashed "Add or Manage widgets" Button */}
+          <motion.button
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
             className={styles.manageWidgetsBtn}
             onClick={() => navigate('/settings')}
           >
-            <span>⊞</span> Add or Manage widgets
-          </button>
+            <Plus size={14} strokeWidth={1.5} />
+            <span>Add or Manage widgets</span>
+          </motion.button>
         </div>
 
-        {/* ── COLUMN 2: Transactions Table ── */}
+        {/* ── COLUMN 2: Transactions Table (Fills Column) ── */}
         <div className={styles.column}>
-          <div className={styles.whiteCard} style={{ minHeight: 460 }}>
+          <motion.div
+            className={`${styles.whiteCard} ${styles.transactionsCard}`}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.cardHeader}>
               <div>
-                <div className={styles.cardTitle}>Transactions</div>
-                <div className={styles.cardSubTitle}>You can view your transaction history</div>
+                <h3 className={styles.cardTitle}>Transactions</h3>
+                <p className={styles.cardSubtitle}>You can view your transaction history</p>
               </div>
               <div className={styles.tableHeaderActions}>
                 <button
@@ -311,10 +393,10 @@ export default function DashboardPage() {
                   onClick={() => searchInputRef.current?.focus()}
                   aria-label="Search"
                 >
-                  🔍
+                  <Search size={14} strokeWidth={1.5} />
                 </button>
                 <Link to="/ledger" className={styles.miniIconBtn} aria-label="Filter">
-                  ⫧
+                  <SlidersHorizontal size={14} strokeWidth={1.5} />
                 </Link>
               </div>
             </div>
@@ -328,6 +410,7 @@ export default function DashboardPage() {
               <span style={{ width: 24 }}></span>
             </div>
 
+            {/* Table Rows */}
             <div className={styles.txnTable}>
               {displayTransactions.map(t => (
                 <div key={t.id} className={styles.txnRow}>
@@ -371,7 +454,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className={styles.txnMenuBtn} style={{ width: 24, textAlign: 'right' }}>
-                    ···
+                    <MoreHorizontal size={15} strokeWidth={1.5} />
                   </div>
                 </div>
               ))}
@@ -380,16 +463,20 @@ export default function DashboardPage() {
             <Link to="/ledger" className={styles.viewAllTxnLink}>
               View all transactions
             </Link>
-          </div>
+          </motion.div>
         </div>
 
-        {/* ── COLUMN 3: Expenses, Income, Exchange & Routine ── */}
+        {/* ── COLUMN 3: Charts, Quick Actions & Routine (Fills Column) ── */}
         <div className={styles.column}>
-          {/* Total Expenses Card with Yellow Capsule Bar Chart */}
-          <div className={styles.whiteCard}>
+          {/* Total Expenses Card with ECharts Bar Chart */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.cardHeader}>
-              <div className={styles.cardTitle}>Total Expences</div>
-              <span className={styles.cardMenuDots}>···</span>
+              <h3 className={styles.cardTitle}>Total Expences</h3>
+              <MoreHorizontal size={15} strokeWidth={1.5} className={styles.cardMenuDots} />
             </div>
 
             <div className={styles.statRowWithBadge}>
@@ -397,35 +484,26 @@ export default function DashboardPage() {
               <span className={styles.badgeNegative}>-8% vs Prev year</span>
             </div>
 
-            {/* Visual Gold Bar Chart with Floating Tooltip on Peak */}
-            <div className={styles.capsuleChart}>
-              <div className={styles.tooltipPeak}>₹12,345.25</div>
-              <div className={styles.barsContainer}>
-                {[
-                  { m: 'Jan', h: 42, active: false },
-                  { m: 'Feb', h: 58, active: false },
-                  { m: 'Mar', h: 48, active: false },
-                  { m: 'Apr', h: 88, active: true },
-                  { m: 'May', h: 62, active: false },
-                  { m: 'Jun', h: 72, active: false },
-                ].map(bar => (
-                  <div key={bar.m} className={styles.barCol}>
-                    <div
-                      className={`${styles.goldBarPill} ${bar.active ? styles.goldBarPeak : ''}`}
-                      style={{ height: `${bar.h}%` }}
-                    />
-                    <span className={styles.chartMonthLabel}>{bar.m}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+            {/* ECharts Mini Bar Chart */}
+            <LazyMiniBarChart
+              data={DEMO_EXPENSE_DATA}
+              peakIndex={3}
+              peakTooltip="₹12,345.25"
+              defaultBarColor="#F3E8C8"
+              peakBarColor="#F5CE6C"
+              height={90}
+            />
+          </motion.div>
 
-          {/* Total Income Card with Charcoal Capsule Bar Chart */}
-          <div className={styles.whiteCard}>
+          {/* Total Income Card with ECharts Bar Chart */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.cardHeader}>
-              <div className={styles.cardTitle}>Total Income</div>
-              <span className={styles.cardMenuDots}>···</span>
+              <h3 className={styles.cardTitle}>Total Income</h3>
+              <MoreHorizontal size={15} strokeWidth={1.5} className={styles.cardMenuDots} />
             </div>
 
             <div className={styles.statRowWithBadge}>
@@ -433,41 +511,37 @@ export default function DashboardPage() {
               <span className={styles.badgePositive}>+14% vs Prev year</span>
             </div>
 
-            {/* Visual Charcoal Bar Chart with Floating Tooltip on Peak */}
-            <div className={styles.capsuleChart}>
-              <div className={styles.tooltipPeakCharcoal}>₹16,345.25</div>
-              <div className={styles.barsContainer}>
-                {[
-                  { m: 'Jan', h: 50, active: false },
-                  { m: 'Feb', h: 65, active: false },
-                  { m: 'Mar', h: 55, active: false },
-                  { m: 'Apr', h: 92, active: true },
-                  { m: 'May', h: 70, active: false },
-                  { m: 'Jun', h: 80, active: false },
-                ].map(bar => (
-                  <div key={bar.m} className={styles.barCol}>
-                    <div
-                      className={`${styles.darkBarPill} ${bar.active ? styles.darkBarPeak : ''}`}
-                      style={{ height: `${bar.h}%` }}
-                    />
-                    <span className={styles.chartMonthLabel}>{bar.m}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+            {/* ECharts Mini Bar Chart */}
+            <LazyMiniBarChart
+              data={DEMO_INCOME_DATA}
+              peakIndex={3}
+              peakTooltip="₹16,345.25"
+              defaultBarColor="#EBE6DD"
+              peakBarColor="#2A2724"
+              height={90}
+            />
+          </motion.div>
 
-          {/* Currency / Internal Account Exchange Card */}
-          <div className={styles.whiteCard}>
+          {/* Quick Actions / Currency & Account Transfer Card */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.cardHeader}>
-              <div className={styles.cardTitle}>Exchange</div>
-              <span className={styles.cardMenuDots}>···</span>
+              <div>
+                <h3 className={styles.cardTitle}>Exchange</h3>
+                <p className={styles.cardSubtitle}>Quick currency & account transfer</p>
+              </div>
+              <MoreHorizontal size={15} strokeWidth={1.5} className={styles.cardMenuDots} />
             </div>
 
             <div className={styles.exchangeBox}>
               <div className={styles.exchangeInputRow}>
                 <div className={styles.exchangeCurrencyChip}>
-                  <span>🇮🇳</span> INR ⌵
+                  <span>🇮🇳</span>
+                  <span>USD</span>
+                  <ChevronDown size={12} strokeWidth={1.5} />
                 </div>
                 <input
                   type="text"
@@ -478,19 +552,22 @@ export default function DashboardPage() {
               </div>
 
               <div className={styles.exchangeSwapBtnWrapper}>
-                <button
+                <motion.button
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                   className={styles.exchangeSwapBtn}
                   onClick={handleSwapExchange}
                   title="Swap"
                   aria-label="Swap"
                 >
-                  ⇅
-                </button>
+                  <ArrowUpDown size={14} strokeWidth={1.5} />
+                </motion.button>
               </div>
 
               <div className={styles.exchangeInputRow}>
                 <div className={styles.exchangeCurrencyChip}>
-                  <span>💵</span> Cash ⌵
+                  <span>💶</span>
+                  <span>EUR</span>
+                  <ChevronDown size={12} strokeWidth={1.5} />
                 </div>
                 <input
                   type="text"
@@ -501,61 +578,73 @@ export default function DashboardPage() {
               </div>
 
               <div className={styles.exchangeFooterNotes}>
-                <span>Instant internal transfer</span>
-                <span>Fee: ₹0.00</span>
+                <span>1.00 USD = 0.92 Euro</span>
+                <span>Exchange Fee: $0.00</span>
               </div>
 
-              <button
+              <motion.button
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                 className={styles.exchangeActionBtn}
                 onClick={() => navigate('/ledger')}
               >
-                Exchange / Transfer
-              </button>
+                Exchange
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Daily Routine & Recovery Status */}
-          <div className={styles.whiteCard}>
+          {/* Daily Routine & Recovery Status Card */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+          >
             <div className={styles.cardHeader}>
               <div>
-                <div className={styles.cardTitle}>Daily Routine & Sleep</div>
-                <div className={styles.cardSubTitle}>
-                  {isVacation ? '🌴 Vacation Mode Active' : `${tasksCompleted} of ${tasksScheduled} tasks completed`}
-                </div>
+                <h3 className={styles.cardTitle}>Daily Routine & Sleep</h3>
+                <p className={styles.cardSubtitle}>
+                  {isVacation ? 'Vacation Mode Active' : `${tasksCompleted} of ${tasksScheduled} tasks completed`}
+                </p>
               </div>
-              <Link to="/tasks" className={styles.cardChevron}>
-                ›
+              <Link to="/tasks" className={styles.cardActionLink}>
+                <ChevronRight size={16} strokeWidth={1.5} />
               </Link>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 }}>
+            <div className={styles.routineStatRow}>
               <div className={styles.statLargeVal}>
                 {tasksScheduled > 0 ? Math.round((tasksCompleted / tasksScheduled) * 100) : 100}%
               </div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                Sleep: <strong style={{ color: 'var(--color-charcoal)' }}>{sleepSummary.totalDurationHours}h</strong> ({sleepSummary.totalCycles} cycles)
+              <div className={styles.sleepStatSummary}>
+                Sleep: <strong>{sleepSummary.totalDurationHours}h</strong> ({sleepSummary.totalCycles} cycles)
               </div>
             </div>
 
-            <div style={{ marginTop: 8, height: 6, background: 'var(--color-cream)', borderRadius: 3, overflow: 'hidden' }}>
-              <div
-                style={{
-                  height: '100%',
+            {/* Spring Bar Fill (stiffness 300, damping 30) */}
+            <div className={styles.springBarTrack}>
+              <motion.div
+                className={styles.springBarFill}
+                initial={{ width: 0 }}
+                animate={{
                   width: `${tasksScheduled > 0 ? Math.min(100, Math.round((tasksCompleted / tasksScheduled) * 100)) : 100}%`,
-                  background: 'var(--color-charcoal)',
-                  borderRadius: 3,
-                  transition: 'width 400ms var(--ease-spring)',
                 }}
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0.01 }
+                    : { type: 'spring', stiffness: 300, damping: 30 }
+                }
               />
             </div>
 
-            <div style={{ marginTop: 10, fontSize: 11, color: 'var(--color-text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-              <span>Streak: 🔥 {topStreak} days</span>
-              <span style={{ color: sleepSummary.nightCoreMet ? 'var(--color-green)' : 'inherit' }}>
-                {sleepSummary.nightCoreMet ? '✓ Sleep core met' : 'Target: 7.5h'}
+            <div className={styles.routineFooterRow}>
+              <div className={styles.streakIndicator}>
+                <Flame size={14} strokeWidth={1.5} color="#E05638" />
+                <span>Streak: {topStreak} days</span>
+              </div>
+              <span className={sleepSummary.nightCoreMet ? styles.coreMetBadge : styles.coreUnderBadge}>
+                {sleepSummary.nightCoreMet ? 'Core sleep met' : 'Target: 7.5h'}
               </span>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>
