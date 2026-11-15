@@ -758,12 +758,7 @@ export default function DashboardPage() {
         {/* ── COLUMN 1: Hero (content height) & People & Debts (fills the rest) ── */}
         <div className={`${styles.column} ${styles.column1}`}>
           {/* Card 1: Net Worth Hero */}
-          <motion.div
-            className={`${styles.heroCard} ${styles.colHero}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.heroCard} ${styles.colHero}`}>
             <div className={styles.heroTopRow}>
               <span className={styles.heroPreLabel}>Total Net Worth</span>
               <div className={styles.currencyBadge}>
@@ -839,7 +834,7 @@ export default function DashboardPage() {
                 tooltipTextColor="#2A2724"
               />
             </div>
-          </motion.div>
+          </div>
 
           {/* Card 2: People & Debts */}
           <div ref={peopleCardRef} className={`${styles.whiteCard} ${styles.colPeople}`}>
@@ -943,12 +938,7 @@ export default function DashboardPage() {
         {/* ── COLUMN 2: Today's Routine & Sleep & Recovery (Equal Height) ── */}
         <div className={`${styles.column} ${styles.column2}`}>
           {/* Card 3: Today's Routine */}
-          <motion.div
-            className={`${styles.whiteCard} ${styles.colRoutine}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.whiteCard} ${styles.colRoutine}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Today's Routine</h2>
@@ -1041,15 +1031,10 @@ export default function DashboardPage() {
                 <Link to="/tasks" className={styles.emptyCardLink}>+ Add your first task</Link>
               </div>
             )}
-          </motion.div>
+          </div>
 
           {/* Card 4: Sleep & Recovery */}
-          <motion.div
-            className={`${styles.whiteCard} ${styles.colSleep}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.whiteCard} ${styles.colSleep}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
@@ -1109,18 +1094,13 @@ export default function DashboardPage() {
                 <Link to="/sleep" className={styles.emptyCardLink}>Record last night's sleep</Link>
               </div>
             )}
-          </motion.div>
+          </div>
         </div>
 
         {/* ── COLUMN 3: Recent Activity + To-do (Share Rest) + This Week (Content Height) ── */}
         <div className={`${styles.column} ${styles.column3}`}>
           {/* Card 5: Recent Ledger Activity */}
-          <motion.div
-            className={`${styles.whiteCard} ${styles.colActivity}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.whiteCard} ${styles.colActivity}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Recent Activity</h2>
@@ -1155,15 +1135,10 @@ export default function DashboardPage() {
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
 
           {/* Card 6: To-do List */}
-          <motion.div
-            className={`${styles.whiteCard} ${styles.colTodo}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.whiteCard} ${styles.colTodo}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>To-do List</h2>
@@ -1219,15 +1194,10 @@ export default function DashboardPage() {
                 + Add to-do
               </button>
             </div>
-          </motion.div>
+          </div>
 
           {/* Card 7: This Week (Content Height) */}
-          <motion.div
-            className={`${styles.whiteCard} ${styles.colWeek}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.whiteCard} ${styles.colWeek}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>This Week</h2>
@@ -1250,7 +1220,7 @@ export default function DashboardPage() {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
