@@ -5,7 +5,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   Search,
   Bell,
-  SlidersHorizontal,
   ChevronRight,
   Flame,
   Palmtree,
@@ -32,6 +31,7 @@ import {
 import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
 import { computeDailySleepSummary } from '../logic/sleep';
 import LazyMiniBarChart from '../components/charts/LazyMiniBarChart';
+import NotificationsPopover, { type NotificationItem } from '../components/notifications/NotificationsPopover';
 import styles from './Dashboard.module.css';
 
 // ── Generic Maay Demo Datasets (VITE_DEMO=1 only) ──
@@ -44,13 +44,13 @@ const DEMO_NET_WORTH_TREND = [
   { label: 'Nov', value: 245, formatted: '₹2,45,000' },
 ];
 
-const EMPTY_TREND = [
-  { label: 'Jun', value: 0, formatted: '₹0' },
-  { label: 'Jul', value: 0, formatted: '₹0' },
-  { label: 'Aug', value: 0, formatted: '₹0' },
-  { label: 'Sep', value: 0, formatted: '₹0' },
-  { label: 'Oct', value: 0, formatted: '₹0' },
-  { label: 'Nov', value: 0, formatted: '₹0' },
+const FAINT_PLACEHOLDER_TREND = [
+  { label: 'Jun', value: 14, formatted: '—' },
+  { label: 'Jul', value: 16, formatted: '—' },
+  { label: 'Aug', value: 15, formatted: '—' },
+  { label: 'Sep', value: 19, formatted: '—' },
+  { label: 'Oct', value: 21, formatted: '—' },
+  { label: 'Nov', value: 24, formatted: '—' },
 ];
 
 const DEMO_WEEK_TASKS = [
@@ -118,6 +118,7 @@ export default function DashboardPage() {
   const rawTodos = useLiveQuery(() => db.todos.filter(t => !t.deletedAt).toArray(), []) ?? [];
   const rawSleep = useLiveQuery(() => db.sleepSessions.filter(s => !s.deletedAt).toArray(), []) ?? [];
   const rawVacation = useLiveQuery(() => db.vacationDays.toArray(), []) ?? [];
+  const rawSettings = useLiveQuery(() => db.appSettings.toArray(), []) ?? [];
 
   const vacationSet = useMemo(() => new Set(rawVacation.map(v => v.logicalDay)), [rawVacation]);
   const isVacation = vacationSet.has(todayStr);
@@ -237,6 +238,151 @@ export default function DashboardPage() {
   const dueTodayTodos = rawTodos.filter(t => !t.completed && t.dueDate === todayStr);
   const upcomingTodos = rawTodos.filter(t => !t.completed && (!t.dueDate || t.dueDate > todayStr));
   const dashboardTodos = [...overdueTodos, ...dueTodayTodos, ...upcomingTodos].slice(0, 3);
+
+  // Notifications State & Derivation (Strictly from real Dexie data)
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [lastSeenAt, setLastSeenAt] = useState<number>(() => {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem('maay_last_seen_notifications') : null;
+    return stored ? parseInt(stored, 10) : 0;
+  });
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
+
+  const notifications = useMemo<NotificationItem[]>(() => {
+    const items: NotificationItem[] = [];
+    const now = new Date();
+    const currentHour = now.getHours();
+
+    // 1. Overdue to-dos
+    for (const t of rawTodos) {
+      if (!t.completed && t.dueDate && t.dueDate < todayStr) {
+        items.push({
+          id: `todo-overdue-${t.id}`,
+          title: t.title,
+          subtitle: `Overdue · due ${formatShortDate(t.dueDate)}`,
+          time: 'Overdue',
+          type: 'todo',
+          link: '/todos',
+          timestamp: t.createdAt || now.toISOString(),
+        });
+      }
+    }
+
+    // 2. To-dos due today
+    for (const t of rawTodos) {
+      if (!t.completed && t.dueDate === todayStr) {
+        items.push({
+          id: `todo-today-${t.id}`,
+          title: t.title,
+          subtitle: t.dueTime ? `Due today at ${t.dueTime}` : 'Due today',
+          time: 'Today',
+          type: 'todo',
+          link: '/todos',
+          timestamp: t.createdAt || now.toISOString(),
+        });
+      }
+    }
+
+    // 3. Payments due within 3 days (people entries with due dates)
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + 3);
+    const y = targetDate.getFullYear();
+    const m = String(targetDate.getMonth() + 1).padStart(2, '0');
+    const d = String(targetDate.getDate()).padStart(2, '0');
+    const threeDaysStr = `${y}-${m}-${d}`;
+
+    for (const e of rawPersonEntries) {
+      if (!e.deletedAt && e.dueDate && e.dueDate >= todayStr && e.dueDate <= threeDaysStr) {
+        const personAcc = rawAccounts.find(a => a.id === e.personAccountId);
+        const personName = personAcc?.name || 'Contact';
+        const formattedAmt = `₹${Math.round(e.amount / 100).toLocaleString('en-IN')}`;
+        const isDueToday = e.dueDate === todayStr;
+        items.push({
+          id: `payment-${e.id}`,
+          title: `Payment: ${personName}`,
+          subtitle: `${e.direction === 'in' ? 'Receivable' : 'Payable'} ${formattedAmt}`,
+          time: isDueToday ? 'Today' : formatShortDate(e.dueDate),
+          type: 'payment',
+          link: '/ledger',
+          timestamp: e.createdAt || now.toISOString(),
+        });
+      }
+    }
+
+    // 4. Daily tasks not done after 8 PM (20:00)
+    if (currentHour >= 20) {
+      const incompleteTasks = taskStatus.filter(t => t.scheduled && !t.completed);
+      if (incompleteTasks.length > 0) {
+        items.push({
+          id: `tasks-${todayStr}`,
+          title: `${incompleteTasks.length} task${incompleteTasks.length > 1 ? 's' : ''} not completed`,
+          subtitle: `Complete today's routine`,
+          time: '8 PM',
+          type: 'task',
+          link: '/tasks',
+          timestamp: `${todayStr}T20:00:00.000Z`,
+        });
+      }
+    }
+
+    // 5. No sleep logged for the last logical day after 10 AM (10:00)
+    if (currentHour >= 10) {
+      const todaySleep = rawSleep.filter(s => s.logicalDay === todayStr && !s.deletedAt);
+      if (todaySleep.length === 0) {
+        items.push({
+          id: `sleep-${todayStr}`,
+          title: 'No sleep logged',
+          subtitle: `Record last night's sleep session`,
+          time: '10 AM',
+          type: 'sleep',
+          link: '/sleep',
+          timestamp: `${todayStr}T10:00:00.000Z`,
+        });
+      }
+    }
+
+    // 6. "Export your backup" if the last export was 7 or more days ago
+    const backupSetting = rawSettings.find(s => s.key === 'lastBackupExport');
+    const lastBackupStr = backupSetting?.value;
+    const isBackupStale = !lastBackupStr || (now.getTime() - new Date(lastBackupStr).getTime() >= 7 * 24 * 60 * 60 * 1000);
+    if (isBackupStale) {
+      items.push({
+        id: `backup-${todayStr}`,
+        title: 'Export your backup',
+        subtitle: lastBackupStr ? 'Last backup was over 7 days ago' : 'No backup exported yet',
+        time: 'Reminder',
+        type: 'backup',
+        link: '/settings',
+        timestamp: now.toISOString(),
+      });
+    }
+
+    return items;
+  }, [rawTodos, todayStr, rawPersonEntries, rawAccounts, taskStatus, rawSleep, rawSettings]);
+
+  const unseenNotificationsCount = useMemo(() => {
+    return notifications.filter(item => {
+      const itemTime = new Date(item.timestamp).getTime();
+      return itemTime > lastSeenAt;
+    }).length;
+  }, [notifications, lastSeenAt]);
+
+  const handleOpenNotifications = () => {
+    setIsNotificationsOpen(prev => {
+      const next = !prev;
+      if (next) {
+        const now = Date.now();
+        setLastSeenAt(now);
+        localStorage.setItem('maay_last_seen_notifications', String(now));
+      }
+      return next;
+    });
+  };
+
+  const handleMarkAllAsRead = () => {
+    const now = Date.now();
+    setLastSeenAt(now);
+    localStorage.setItem('maay_last_seen_notifications', String(now));
+  };
 
   // 5. Week Strip (7 Days of the Week: M - S)
   const weekDays = useMemo(() => {
@@ -385,22 +531,24 @@ export default function DashboardPage() {
 
         <div className={styles.headerRight}>
           <motion.button
+            ref={bellButtonRef}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
             className={styles.headerIconBtn}
-            onClick={() => navigate('/todos')}
-            aria-label="Alerts"
+            onClick={handleOpenNotifications}
+            aria-label="Notifications"
+            aria-expanded={isNotificationsOpen}
           >
             <Bell size={16} strokeWidth={1.5} />
-            {overdueTodos.length > 0 && <span className={styles.alertDot} />}
+            {unseenNotificationsCount > 0 && <span className={styles.alertDot} />}
           </motion.button>
-          <motion.button
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-            className={styles.headerIconBtn}
-            onClick={() => navigate('/settings')}
-            aria-label="Settings"
-          >
-            <SlidersHorizontal size={16} strokeWidth={1.5} />
-          </motion.button>
+
+          <NotificationsPopover
+            isOpen={isNotificationsOpen}
+            onClose={() => setIsNotificationsOpen(false)}
+            items={notifications}
+            onMarkAllAsRead={handleMarkAllAsRead}
+            triggerRef={bellButtonRef}
+          />
         </div>
       </header>
 
@@ -473,13 +621,15 @@ export default function DashboardPage() {
             <div className={styles.heroChartContainer}>
               <div className={styles.chartHeaderTiny}>6-Month Net Worth Trend</div>
               <LazyMiniBarChart
-                data={isDemoMode ? DEMO_NET_WORTH_TREND : EMPTY_TREND}
+                data={isDemoMode ? DEMO_NET_WORTH_TREND : FAINT_PLACEHOLDER_TREND}
                 peakIndex={5}
                 peakTooltip={isDemoMode ? "₹2,45,000" : undefined}
-                defaultBarColor="rgba(255, 255, 255, 0.2)"
-                peakBarColor="#FFFFFF"
-                height={62}
+                defaultBarColor={isDemoMode ? "rgba(234, 229, 220, 0.4)" : "rgba(255, 255, 255, 0.12)"}
+                peakBarColor={isDemoMode ? "#EAE5DC" : "rgba(255, 255, 255, 0.28)"}
+                height={82}
                 barWidth={18}
+                tooltipBg="#FFFFFF"
+                tooltipTextColor="#2A2724"
               />
             </div>
           </motion.div>
@@ -501,7 +651,7 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* 3 Summary Stats (12px gaps, 16px internal padding, 16px above them) */}
+            {/* 3 Summary Stats (12px gaps, 12px 14px padding) */}
             <div className={styles.debtSummaryGrid}>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>Owed to me</span>
@@ -517,37 +667,61 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Active People List (20px between tiles and list, 48px rows, 8px between rows) */}
+            {/* Active People List (20px between tiles and list, 52px rows, 8px between rows, whole rows only) */}
             <div className={styles.peopleList}>
-              {(peopleWithBalances.length > 0 ? peopleWithBalances.slice(0, 3) : isDemoMode ? DEMO_PEOPLE : []).map(person => {
-                const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
-                const bal = person.balance;
-                const isSettled = bal === 0;
+              {(() => {
+                const list = peopleWithBalances.length > 0 ? peopleWithBalances : isDemoMode ? DEMO_PEOPLE : [];
+                const MAX_PEOPLE = 2;
+                const visible = list.slice(0, MAX_PEOPLE);
+                const hasMore = list.length > MAX_PEOPLE;
+
+                if (list.length === 0) {
+                  return (
+                    <div className={styles.emptyCardCentered}>
+                      <p className={styles.emptyCardText}>No debts recorded yet.</p>
+                      <Link to="/ledger" className={styles.emptyCardLink}>+ Add people in Ledger</Link>
+                    </div>
+                  );
+                }
 
                 return (
-                  <div key={person.id} className={styles.personRow}>
-                    <div className={styles.personAvatar}>
-                      {person.name.slice(0, 1).toUpperCase()}
-                    </div>
-                    <div className={styles.personInfo}>
-                      <span className={styles.personName}>{person.name}</span>
-                    </div>
-                    <span className={isSettled ? styles.personSettled : isReceivable && bal > 0 ? styles.personOwed : styles.personOwe}>
-                      {isSettled
-                        ? 'Settled'
-                        : isReceivable
-                        ? `+₹${Math.abs(bal / 100).toLocaleString('en-IN')}`
-                        : `-₹${Math.abs(bal / 100).toLocaleString('en-IN')}`}
-                    </span>
-                  </div>
+                  <>
+                    {visible.map(person => {
+                      const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
+                      const bal = person.balance;
+                      const isSettled = bal === 0;
+
+                      return (
+                        <div key={person.id} className={styles.personRow}>
+                          <div className={styles.personAvatar}>
+                            {person.name.slice(0, 1).toUpperCase()}
+                          </div>
+                          <div className={styles.personInfo}>
+                            <span className={styles.personName}>{person.name}</span>
+                          </div>
+                          {isSettled ? (
+                            <span className={styles.personSettled}>Settled</span>
+                          ) : (
+                            <span
+                              className={styles.personAmount}
+                              style={{ color: isReceivable && bal > 0 ? 'var(--color-green)' : 'var(--color-red)' }}
+                            >
+                              {isReceivable && bal > 0
+                                ? `+₹${Math.abs(bal / 100).toLocaleString('en-IN')}`
+                                : `-₹${Math.abs(bal / 100).toLocaleString('en-IN')}`}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {hasMore && (
+                      <Link to="/ledger" className={styles.viewMoreRow}>
+                        + {list.length - MAX_PEOPLE} more · View all
+                      </Link>
+                    )}
+                  </>
                 );
-              })}
-              {peopleWithBalances.length === 0 && !isDemoMode && (
-                <div className={styles.emptyCardCentered}>
-                  <p className={styles.emptyCardText}>No debts recorded yet.</p>
-                  <Link to="/ledger" className={styles.emptyCardLink}>+ Add people in Ledger</Link>
-                </div>
-              )}
+              })()}
             </div>
           </motion.div>
         </div>

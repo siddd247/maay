@@ -66,6 +66,7 @@
 }
 
 .headerRight {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-8);
@@ -353,7 +354,8 @@
 
 .nestedLabel {
   font-family: var(--font-title);
-  font-size: var(--text-label);
+  font-size: 13px;
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-weight: 500;
 }
@@ -378,6 +380,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px; /* 16px between the two items */
   border-top: 1px solid rgba(0, 0, 0, 0.06);
   margin-top: var(--space-12); /* 12px above hairline */
   padding-top: var(--space-12); /* 12px below hairline */
@@ -393,7 +396,7 @@
 .splitItem {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 12px; /* at least 12px between icon and text */
   white-space: nowrap;
 }
 
@@ -455,7 +458,7 @@
 }
 
 /* ── 2. PEOPLE & DEBTS ── */
-/* 3 stat tiles in equal 3-column grid with 12px gaps, 16px internal padding, 16px above them */
+/* 3 stat tiles in equal 3-column grid with 12px gaps, 12px 14px padding */
 .debtSummaryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -467,7 +470,7 @@
 .debtStatBox {
   background: var(--color-canvas);
   border-radius: var(--r-md);
-  padding: var(--space-16); /* 16px internal padding */
+  padding: 12px 14px; /* 12px 14px padding */
   display: flex;
   flex-direction: column;
   align-items: flex-start; /* left-aligned */
@@ -478,14 +481,14 @@
 
 .debtStatLabel {
   font-family: var(--font-sub);
-  font-size: var(--text-caption);
+  font-size: 12px;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
 
 .debtStatValGreen {
   font-family: var(--font-digit);
-  font-size: var(--text-label);
+  font-size: clamp(14px, 1.15vw, 15px);
   font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
@@ -495,7 +498,7 @@
 
 .debtStatValRed {
   font-family: var(--font-digit);
-  font-size: var(--text-label);
+  font-size: clamp(14px, 1.15vw, 15px);
   font-weight: 600;
   color: var(--color-red);
   font-variant-numeric: tabular-nums;
@@ -505,7 +508,7 @@
 
 .debtStatVal {
   font-family: var(--font-digit);
-  font-size: var(--text-label);
+  font-size: clamp(14px, 1.15vw, 15px);
   font-weight: 600;
   color: var(--color-charcoal);
   font-variant-numeric: tabular-nums;
@@ -513,8 +516,10 @@
   white-space: nowrap;
 }
 
-/* 20px between tiles and person list; 48px row height; 8px between rows */
+/* 20px between tiles and person list; 52px row height; 8px between rows */
 .peopleList {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-8); /* 8px between rows */
@@ -523,31 +528,27 @@
 }
 
 .personRow {
-  height: 48px; /* Each person row is 48px tall */
+  height: 52px; /* Each person row is 52px tall */
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px;
+  gap: 12px;
+  padding: 0; /* No extra horizontal padding: aligns with card title & tiles */
   border-radius: var(--r-md);
-  transition: transform 150ms ease-out, background 150ms ease-out;
-}
-
-.personRow:hover {
-  background: var(--color-canvas);
-  transform: translateY(-2px);
+  transition: transform 150ms ease-out;
 }
 
 .personAvatar {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--color-cream);
   color: var(--color-charcoal);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-family: var(--font-title);
+  font-size: 13px;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -558,8 +559,8 @@
 }
 
 .personName {
-  font-family: var(--font-ui);
-  font-size: var(--text-label);
+  font-family: var(--font-title);
+  font-size: 14px;
   font-weight: 500;
   color: var(--color-charcoal);
   white-space: nowrap;
@@ -567,16 +568,46 @@
   text-overflow: ellipsis;
 }
 
+.personAmount {
+  font-family: var(--font-digit);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  letter-spacing: var(--letter-spacing-digit);
+  margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .personSettled {
-  font-family: var(--font-ui);
-  font-size: var(--text-caption);
+  font-family: var(--font-sub);
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-text-muted);
   background: var(--color-canvas);
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: var(--r-pill);
   margin-left: auto; /* right-aligned to same right edge */
   flex-shrink: 0;
+}
+
+.viewMoreRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 32px;
+  font-family: var(--font-sub);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color 120ms ease;
+  padding-left: 2px;
+}
+
+.viewMoreRow:hover {
+  color: var(--color-charcoal);
 }
 
 .personOwed {
@@ -1239,36 +1270,91 @@
 
 /* ── Tablet Responsive Layout (< 1100px) ── */
 @media (max-width: 1099px) {
+  .dashboardContainer {
+    height: auto;
+    overflow-y: visible;
+  }
+
   .columnsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     height: auto;
+    flex: none;
+    min-height: auto;
   }
 
-  .dashboardContainer {
+  .column {
     height: auto;
+    flex: none;
+    min-height: auto;
+    gap: var(--space-20);
+  }
+
+  .colHero,
+  .colPeople,
+  .colRoutine,
+  .colSleep,
+  .colActivity,
+  .colTodo,
+  .colWeek {
+    flex: none;
+    height: auto;
+    min-height: auto;
   }
 }
 
 /* ── Mobile Responsive Layout (< 768px, iPhone 11 414px) ── */
 @media (max-width: 767px) {
-  .columnsGrid {
-    grid-template-columns: 1fr;
-    gap: var(--space-16);
-    height: auto;
-  }
-
   .dashboardContainer {
     height: auto;
+    overflow-y: visible;
+  }
+
+  .columnsGrid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-20);
+    height: auto;
+    flex: none;
+    min-height: auto;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    flex: none;
+    min-height: auto;
+    gap: var(--space-20);
+  }
+
+  .colHero,
+  .colPeople,
+  .colRoutine,
+  .colSleep,
+  .colActivity,
+  .colTodo,
+  .colWeek {
+    flex: none;
+    height: auto;
+    min-height: auto;
   }
 
   .topHeader {
-    flex-wrap: wrap;
-    gap: var(--space-8);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-10);
     height: auto;
     margin-bottom: var(--space-12);
   }
 
   .searchBar {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+
+  .headerRight {
+    flex-shrink: 0;
   }
 }

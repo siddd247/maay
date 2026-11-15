@@ -20,6 +20,8 @@ interface MiniBarChartProps {
   peakBarColor?: string;
   height?: number;
   barWidth?: number;
+  tooltipBg?: string;
+  tooltipTextColor?: string;
 }
 
 export default function MiniBarChart({
@@ -30,6 +32,8 @@ export default function MiniBarChart({
   peakBarColor = '#2A2724',
   height = 95,
   barWidth = 16,
+  tooltipBg = '#2A2724',
+  tooltipTextColor = '#ffffff',
 }: MiniBarChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
@@ -67,21 +71,21 @@ export default function MiniBarChart({
       animationDuration: 280,
       animationEasing: 'cubicOut',
       grid: {
-        left: 20,
-        right: 20,
-        top: peakTooltip ? 32 : 10,
-        bottom: 24,
+        left: 14,
+        right: 14,
+        top: peakTooltip ? 24 : 8,
+        bottom: 20,
         containLabel: false,
       },
       tooltip: {
         show: true,
         trigger: 'item',
-        backgroundColor: '#2A2724',
-        borderColor: '#2A2724',
+        backgroundColor: tooltipBg,
+        borderColor: tooltipBg,
         borderRadius: 6,
         padding: [4, 8],
         textStyle: {
-          color: '#ffffff',
+          color: tooltipTextColor,
           fontSize: 11,
           fontFamily: fontUi,
           fontWeight: 600,
@@ -119,7 +123,7 @@ export default function MiniBarChart({
             ? {
                 symbol: 'roundRect',
                 symbolSize: [72, 20],
-                symbolOffset: [0, -18],
+                symbolOffset: [0, -14],
                 data: [
                   {
                     name: 'Peak',
@@ -127,14 +131,14 @@ export default function MiniBarChart({
                     value: peakTooltip,
                     label: {
                       show: true,
-                      color: '#ffffff',
+                      color: tooltipTextColor,
                       fontSize: 10,
                       fontWeight: 600,
                       fontFamily: fontUi,
                       formatter: peakTooltip,
                     },
                     itemStyle: {
-                      color: '#2A2724',
+                      color: tooltipBg,
                       shadowBlur: 8,
                       shadowColor: 'rgba(0,0,0,0.2)',
                     },
@@ -154,7 +158,7 @@ export default function MiniBarChart({
     return () => {
       window.removeEventListener('resize', handleResize);
     };
-  }, [data, peakIndex, peakTooltip, defaultBarColor, peakBarColor]);
+  }, [data, peakIndex, peakTooltip, defaultBarColor, peakBarColor, tooltipBg, tooltipTextColor]);
 
   useEffect(() => {
     return () => {

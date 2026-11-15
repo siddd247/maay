@@ -75,11 +75,11 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #ffffff;
+  background: linear-gradient(180deg, #635d56, #332e2e);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 3px 10px rgba(0, 0, 0, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
 }
 
@@ -88,24 +88,7 @@
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.04em;
-  color: #ffffff;
-}
-
-.menuToggleBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  color: rgba(255, 255, 255, 0.45);
-  border-radius: 8px;
-  transition: color 150ms ease;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.menuToggleBtn:hover {
-  color: #ffffff;
+  color: #E9E3D8;
 }
 
 /* Nav List with 40px Circular Icon Discs */
@@ -187,29 +170,6 @@
   text-overflow: ellipsis;
 }
 
-/* Dashed "Add a section" Button */
-.addSectionBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 8px 14px;
-  border-radius: var(--r-pill);
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  font-size: var(--text-label);
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
-  transition: all 150ms ease;
-  background: none;
-  cursor: pointer;
-}
-
-.addSectionBtn:hover {
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.04);
-}
 
 /* Profile Block at Bottom */
 .sidebarFooter {

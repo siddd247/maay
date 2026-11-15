@@ -9,8 +9,6 @@ import {
   Calendar,
   Settings,
   Sparkles,
-  Menu,
-  Plus,
 } from 'lucide-react';
 import styles from './AppLayout.module.css';
 
@@ -38,13 +36,10 @@ export default function AppLayout() {
           <div className={styles.brandRow}>
             <div className={styles.brandLeft} onClick={() => navigate('/')}>
               <div className={styles.brandIconDisc}>
-                <Sparkles size={18} strokeWidth={1.5} color="var(--color-charcoal)" />
+                <Sparkles size={18} strokeWidth={1.5} color="#E9E3D8" />
               </div>
               <span className={styles.brandName}>maay</span>
             </div>
-            <button className={styles.menuToggleBtn} aria-label="Menu">
-              <Menu size={18} strokeWidth={1.5} />
-            </button>
           </div>
 
           {/* Nav List with 40px Circular Icon Discs */}
@@ -66,15 +61,6 @@ export default function AppLayout() {
               </li>
             ))}
           </ul>
-
-          {/* Dashed "Add a section" Button */}
-          <button
-            className={styles.addSectionBtn}
-            onClick={() => navigate('/ledger')}
-          >
-            <Plus size={14} strokeWidth={1.5} />
-            <span>Add a section</span>
-          </button>
         </div>
 
         {/* ── Profile Block at Bottom (clean, no payflow profile card) ── */}

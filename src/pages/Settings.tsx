@@ -15,6 +15,7 @@ export default function SettingsPage() {
       const json = await exportAllData();
       const date = new Date().toISOString().slice(0, 10);
       downloadAsFile(json, `maay-backup-${date}.json`);
+      await db.appSettings.put({ key: 'lastBackupExport', value: new Date().toISOString() });
       setMsg('Backup downloaded');
     } catch {
       setMsg('Export failed');
