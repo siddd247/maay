@@ -84,34 +84,55 @@ const DEMO_TODOS = [
 ];
 
 const DEMO_PEOPLE = [
-  { id: 'd-p-1', name: 'Rahul Sharma', balance: 500000 },
-  { id: 'd-p-2', name: 'Aman Deep', balance: -200000 },
-  { id: 'd-p-3', name: 'Priya Patel', balance: 150000 },
-  { id: 'd-p-4', name: 'Siddharth V.', balance: 0 },
-  { id: 'd-p-5', name: 'Rohan Gupta', balance: -75000 },
-  { id: 'd-p-6', name: 'Kavita Menon', balance: 320000 },
-  { id: 'd-p-7', name: 'Ananya Roy', balance: -120000 },
-  { id: 'd-p-8', name: 'Vikram Mehta', balance: 450000 },
-  { id: 'd-p-9', name: 'Sneha Rao', balance: -50000 },
-  { id: 'd-p-10', name: 'Arjun Nair', balance: 210000 },
-  { id: 'd-p-11', name: 'Tanvi Kapoor', balance: -90000 },
-  { id: 'd-p-12', name: 'Devendra Joshi', balance: 0 },
+  { id: 'd-p-1', name: 'Rahul Sharma', balance: 500000, latestDate: '2026-11-15' },
+  { id: 'd-p-2', name: 'Aman Deep', balance: -200000, latestDate: '2026-11-14' },
+  { id: 'd-p-3', name: 'Priya Patel', balance: 150000, latestDate: '2026-11-13' },
+  { id: 'd-p-8', name: 'Vikram Mehta', balance: 450000, latestDate: '2026-11-12' },
+  { id: 'd-p-6', name: 'Kavita Menon', balance: 320000, latestDate: '2026-11-10' },
+  { id: 'd-p-10', name: 'Arjun Nair', balance: 210000, latestDate: '2026-11-08' },
+  { id: 'd-p-5', name: 'Rohan Gupta', balance: -75000, latestDate: '2026-11-05' },
+  { id: 'd-p-7', name: 'Ananya Roy', balance: -120000, latestDate: '2026-11-02' },
+  { id: 'd-p-11', name: 'Tanvi Kapoor', balance: -90000, latestDate: '2026-10-28' },
+  { id: 'd-p-9', name: 'Sneha Rao', balance: -50000, latestDate: '2026-10-20' },
+  { id: 'd-p-12', name: 'Devendra Joshi', balance: 0, latestDate: null },
+  { id: 'd-p-4', name: 'Siddharth V.', balance: 0, latestDate: null },
 ];
 
 const DEMO_PEOPLE_LARGE = [
-  { id: 'd-pl-1', name: 'Dr. Vikramaditya Singhania', balance: 999999900 },
-  { id: 'd-pl-2', name: 'Aman Deep Sharma', balance: -25000000 },
-  { id: 'd-pl-3', name: 'Priya Lakshmi Patel', balance: 12500000 },
-  { id: 'd-pl-4', name: 'Siddharth Venkatesh', balance: 0 },
-  { id: 'd-pl-5', name: 'Rohan Chandrashekhar Gupta', balance: -7500000 },
-  { id: 'd-pl-6', name: 'Kavita Narayanan Menon', balance: 32000000 },
-  { id: 'd-pl-7', name: 'Ananya Shrikant Roy', balance: -12000000 },
-  { id: 'd-pl-8', name: 'Vikramaditya Rao Mehta', balance: 45000000 },
-  { id: 'd-pl-9', name: 'Sneha Muralidhar Rao', balance: -5000000 },
-  { id: 'd-pl-10', name: 'Arjun Somasekhar Nair', balance: 21000000 },
-  { id: 'd-pl-11', name: 'Tanvi Rajesh Kapoor', balance: -9000000 },
-  { id: 'd-pl-12', name: 'Devendra Joshi', balance: 0 },
+  { id: 'd-pl-1', name: 'Dr. Vikramaditya Singhania', balance: 999999900, latestDate: '2026-11-15' },
+  { id: 'd-pl-2', name: 'Aman Deep Sharma', balance: -25000000, latestDate: '2026-11-14' },
+  { id: 'd-pl-3', name: 'Priya Lakshmi Patel', balance: 12500000, latestDate: '2026-11-13' },
+  { id: 'd-pl-8', name: 'Vikramaditya Rao Mehta', balance: 45000000, latestDate: '2026-11-12' },
+  { id: 'd-pl-6', name: 'Kavita Narayanan Menon', balance: 32000000, latestDate: '2026-11-10' },
+  { id: 'd-pl-10', name: 'Arjun Somasekhar Nair', balance: 21000000, latestDate: '2026-11-08' },
+  { id: 'd-pl-5', name: 'Rohan Chandrashekhar Gupta', balance: -7500000, latestDate: '2026-11-05' },
+  { id: 'd-pl-7', name: 'Ananya Shrikant Roy', balance: -12000000, latestDate: '2026-11-02' },
+  { id: 'd-pl-11', name: 'Tanvi Rajesh Kapoor', balance: -9000000, latestDate: '2026-10-28' },
+  { id: 'd-pl-9', name: 'Sneha Muralidhar Rao', balance: -5000000, latestDate: '2026-10-20' },
+  { id: 'd-pl-12', name: 'Devendra Joshi', balance: 0, latestDate: null },
+  { id: 'd-pl-4', name: 'Siddharth Venkatesh', balance: 0, latestDate: null },
 ];
+
+function formatIndianCompactPaise(paise: number): { display: string; full: string } {
+  const full = formatPaise(paise).formatted;
+  if (full.length <= 11) {
+    return { display: full, full };
+  }
+  const absPaise = Math.abs(paise);
+  const rupees = absPaise / 100;
+  const sign = paise < 0 ? '-' : '';
+
+  let compact = full;
+  if (rupees >= 10000000) {
+    const cr = (Math.floor((rupees / 10000000) * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
+    compact = `${sign}₹${cr}Cr`;
+  } else if (rupees >= 100000) {
+    const lk = (Math.floor((rupees / 100000) * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
+    compact = `${sign}₹${lk}L`;
+  }
+
+  return { display: compact, full };
+}
 
 function formatShortDate(dateStr?: string): string {
   if (!dateStr) return '';
@@ -155,10 +176,6 @@ export default function DashboardPage() {
   const [showOverflowOverlay, setShowOverflowOverlay] = useState(false);
   const [overflowCount, setOverflowCount] = useState(0);
 
-  const [isNarrowScreen, setIsNarrowScreen] = useState(() => {
-    return typeof window !== 'undefined' ? window.innerWidth <= 768 : false;
-  });
-
   const peopleListRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
@@ -191,14 +208,6 @@ export default function DashboardPage() {
       if (ro) ro.disconnect();
     };
   }, [checkPeopleScroll]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsNarrowScreen(window.innerWidth <= 768);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -309,21 +318,46 @@ export default function DashboardPage() {
     return computeTotals(accsWithBalance);
   }, [rawAccounts, rawTransactions, rawPersonEntries]);
 
-  // People Accounts with strict balance computation (Bug 3 fix)
+  // People Accounts with strict balance computation and sorted by most recent activity descending
   const peopleWithBalances = useMemo(() => {
     const pAccs = rawAccounts.filter(a => a.type === 'receivable' || a.type === 'payable');
-    return pAccs.map(p => {
-      const entries = rawPersonEntries.filter(e => e.personAccountId === p.id);
+    const mapped = pAccs.map(p => {
+      const entries = rawPersonEntries.filter(e => e.personAccountId === p.id && !e.deletedAt);
       const balance = p.type === 'receivable'
         ? computeReceivableBalance(p, entries)
         : computePayableBalance(p, entries);
+
+      let latestDate: string | null = null;
+      for (const e of entries) {
+        const d = e.date || e.createdAt?.slice(0, 10);
+        if (d && (!latestDate || d > latestDate)) {
+          latestDate = d;
+        }
+      }
+
       return {
         id: p.id,
         name: p.name,
         type: p.type,
         balance, // positive = receivable / owed to me; for payable, positive = I owe
+        latestDate,
       };
     });
+
+    mapped.sort((a, b) => {
+      if (a.latestDate && b.latestDate) {
+        if (b.latestDate !== a.latestDate) {
+          return b.latestDate.localeCompare(a.latestDate); // descending: latest first
+        }
+      } else if (a.latestDate && !b.latestDate) {
+        return -1;
+      } else if (!a.latestDate && b.latestDate) {
+        return 1;
+      }
+      return a.name.localeCompare(b.name);
+    });
+
+    return mapped;
   }, [rawAccounts, rawPersonEntries]);
 
   // 2. Tasks & Streak (Bug 1 fix: with 0 tasks, percentage is 0%, never 100%)
@@ -555,9 +589,9 @@ export default function DashboardPage() {
   const liq = formatPaise(liqPaise);
   const hand = formatPaise(handPaise);
   const online = formatPaise(onlinePaise);
-  const owedToMe = formatPaise(owedToMePaise);
-  const iOwe = formatPaise(iOwePaise);
-  const netDebt = formatPaise(netDebtPaise);
+  const owedCompact = formatIndianCompactPaise(owedToMePaise);
+  const iOweCompact = formatIndianCompactPaise(iOwePaise);
+  const netDebtCompact = formatIndianCompactPaise(netDebtPaise);
 
   const accountMap = useMemo(() => {
     return new Map(rawAccounts.map(a => [a.id, a.name]));
@@ -781,12 +815,7 @@ export default function DashboardPage() {
           </motion.div>
 
           {/* Card 2: People & Debts */}
-          <motion.div
-            className={`${styles.whiteCard} ${styles.colPeople}`}
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
+          <div className={`${styles.whiteCard} ${styles.colPeople}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>People & Debts</h2>
@@ -797,23 +826,35 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* 3 Summary Stats (12px gaps, 12px 14px padding) */}
+            {/* 3 Summary Stats (Owed to me, I owe, Net balance) */}
             <div className={styles.debtSummaryGrid}>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>Owed to me</span>
-                <span className={styles.debtStatValGreen}>{owedToMe.formatted}</span>
+                <span className={styles.debtStatValGreen} title={owedCompact.full}>
+                  {owedCompact.display}
+                </span>
               </div>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>I owe</span>
-                <span className={styles.debtStatValRed}>{iOwe.formatted}</span>
+                <span className={styles.debtStatValRed} title={iOweCompact.full}>
+                  {iOweCompact.display}
+                </span>
               </div>
               <div className={styles.debtStatBox}>
-                <span className={styles.debtStatLabel}>Net balance</span>
-                <span className={styles.debtStatVal}>{netDebt.formatted}</span>
+                <span className={styles.debtStatLabel}>
+                  <span className={styles.labelFull}>Net balance</span>
+                  <span className={styles.labelShort}>Net</span>
+                </span>
+                <span
+                  className={netDebtPaise >= 0 ? styles.debtStatValGreen : styles.debtStatValRed}
+                  title={netDebtCompact.full}
+                >
+                  {netDebtCompact.display}
+                </span>
               </div>
             </div>
 
-            {/* Active People List (Scrollable on desktop, 52px rows, tabindex 0) */}
+            {/* Active People List (Scrollable, 52px rows, tabindex 0) */}
             <div
               ref={peopleListRef}
               className={`${styles.peopleList} ${hasMoreBelow ? styles.peopleListFadeBottom : ''}`}
@@ -829,9 +870,6 @@ export default function DashboardPage() {
                   : isDemoMode
                   ? DEMO_PEOPLE
                   : [];
-                // On desktop, show all people (no cap); on mobile/narrow screen cap at 5
-                const visible = isNarrowScreen ? list.slice(0, 5) : list;
-                const hasMore = isNarrowScreen && list.length > 5;
 
                 if (list.length === 0) {
                   return (
@@ -842,46 +880,37 @@ export default function DashboardPage() {
                   );
                 }
 
-                return (
-                  <>
-                    {visible.map(person => {
-                      const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
-                      const bal = person.balance;
-                      const isSettled = bal === 0;
+                return list.map(person => {
+                  const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
+                  const bal = person.balance;
+                  const isSettled = bal === 0;
 
-                      return (
-                        <div key={person.id} className={styles.personRow}>
-                          <div className={styles.personAvatar}>
-                            {person.name.slice(0, 1).toUpperCase()}
-                          </div>
-                          <div className={styles.personInfo}>
-                            <span className={styles.personName}>{person.name}</span>
-                          </div>
-                          {isSettled ? (
-                            <span className={styles.personSettled}>Settled</span>
-                          ) : (
-                            <span
-                              className={styles.personAmount}
-                              style={{ color: isReceivable && bal > 0 ? 'var(--color-green)' : 'var(--color-red)' }}
-                            >
-                              {isReceivable && bal > 0
-                                ? `+${formatPaise(Math.abs(bal)).formatted}`
-                                : `-${formatPaise(Math.abs(bal)).formatted}`}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {hasMore && (
-                      <Link to="/ledger" className={styles.viewMoreRow}>
-                        + {list.length - 5} more · View all
-                      </Link>
-                    )}
-                  </>
-                );
+                  return (
+                    <div key={person.id} className={styles.personRow}>
+                      <div className={styles.personAvatar}>
+                        {person.name.slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className={styles.personInfo}>
+                        <span className={styles.personName}>{person.name}</span>
+                      </div>
+                      {isSettled ? (
+                        <span className={styles.personSettled}>Settled</span>
+                      ) : (
+                        <span
+                          className={styles.personAmount}
+                          style={{ color: isReceivable && bal > 0 ? 'var(--color-green)' : 'var(--color-red)' }}
+                        >
+                          {isReceivable && bal > 0
+                            ? `+${formatPaise(Math.abs(bal)).formatted}`
+                            : `-${formatPaise(Math.abs(bal)).formatted}`}
+                        </span>
+                      )}
+                    </div>
+                  );
+                });
               })()}
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* ── COLUMN 2: Today's Routine & Sleep & Recovery (Equal Height) ── */}
