@@ -119,6 +119,7 @@ export interface SleepSession extends BaseRow {
   quality: number | null; // 1-5
   isNap: boolean;
   logicalDay: string;
+  notes?: string | null;
 }
 
 /* ── App Settings ── */

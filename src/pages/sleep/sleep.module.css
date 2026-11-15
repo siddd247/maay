@@ -1,0 +1,690 @@
+/* ── Sleep Page Styles ── */
+
+.pageContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* ── Hero Card (Charcoal #2A2724) ── */
+.heroCard {
+  background: var(--color-charcoal);
+  color: #ffffff;
+  border-radius: var(--r-xl);
+  padding: 24px 28px;
+  box-shadow: var(--shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.heroHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heroLabel {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 241, 236, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.heroLivePulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+  animation: heroPulse 2s infinite ease-in-out;
+}
+
+@keyframes heroPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.5;
+  }
+}
+
+.heroContentRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.heroMainStat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.heroBigNumber {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 500;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.heroUnit {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: rgba(244, 241, 236, 0.6);
+  font-weight: 400;
+}
+
+.heroSubtext {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: rgba(244, 241, 236, 0.75);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroDot {
+  display: inline-block;
+  opacity: 0.4;
+}
+
+.heroWakeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--r-md);
+  background: #ffffff;
+  color: var(--color-charcoal);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 150ms ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.heroWakeBtn:hover {
+  background: #f4f1ec;
+  transform: translateY(-1px);
+}
+
+/* Cycle Bar in Hero Card */
+.cycleBarContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.cycleBarSegments {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 8px;
+  width: 100%;
+}
+
+.cycleSegment {
+  flex: 1;
+  height: 100%;
+  border-radius: 4px;
+  background: rgba(244, 241, 236, 0.16);
+  transition: background-color 200ms ease;
+}
+
+.cycleSegmentFilled {
+  background: var(--color-cream);
+}
+
+.cycleBarLegend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(244, 241, 236, 0.55);
+  font-family: var(--font-ui);
+}
+
+/* ── Content Grid (Main 8 cols, Aside 4 cols) ── */
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: var(--space-20);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-width: 0;
+}
+
+.asideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+/* ── Card Containers ── */
+.card {
+  background: #ffffff;
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(42, 39, 36, 0.08);
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cardTitle {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardSubtitle {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.chartSubtitleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(42, 39, 36, 0.06);
+}
+
+.chartLegend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* ── History List (Grouped by Day) ── */
+.historyGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.historyGroupTitle {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: 4px 0 2px 2px;
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid rgba(42, 39, 36, 0.06);
+  background: #ffffff;
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  min-height: 56px;
+  border-bottom: 1px solid rgba(42, 39, 36, 0.05);
+  transition: background-color 150ms ease;
+  gap: 12px;
+}
+
+.historyRow:last-child {
+  border-bottom: none;
+}
+
+.historyRow:hover {
+  background: rgba(233, 227, 216, 0.2);
+}
+
+.historyRowLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.historyRowTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sessionTypeChip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: rgba(233, 227, 216, 0.5);
+  color: var(--color-charcoal);
+  white-space: nowrap;
+}
+
+.sessionTypeNap {
+  background: rgba(233, 227, 216, 0.8);
+}
+
+.qualityStars {
+  font-size: 12px;
+  color: #d97706; /* warm amber */
+  letter-spacing: 1px;
+}
+
+.historyTimeRange {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+}
+
+.historyNotes {
+  font-size: 11px;
+  color: var(--color-charcoal);
+  opacity: 0.8;
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+
+.historyRowRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.historyDurationCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.historyHours {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.historyHoursDim {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.historyCycles {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.historyActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.8;
+  transition: opacity 150ms ease;
+}
+
+.historyRow:hover .historyActions {
+  opacity: 1;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-md);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.iconBtn:hover {
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+}
+
+.iconBtnDanger:hover {
+  background: rgba(220, 38, 38, 0.1);
+  color: var(--color-red);
+}
+
+/* ── Aside Cards ── */
+.asideSectionTitle {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.suggestedTimesList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.suggestedTimeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(233, 227, 216, 0.3);
+  border: 1px solid rgba(42, 39, 36, 0.04);
+}
+
+.suggestedTimeInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.suggestedCycles {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+}
+
+.suggestedHoursDesc {
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+
+.suggestedTimeValue {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+}
+
+.averagesGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.averageMetricBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(233, 227, 216, 0.25);
+}
+
+.averageLabel {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.averageValue {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+}
+
+.averageValueDim {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.bestWorstNightRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: rgba(233, 227, 216, 0.2);
+  font-size: 12px;
+}
+
+.bestWorstLabel {
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bestWorstVal {
+  font-weight: 600;
+  color: var(--color-charcoal);
+  font-family: var(--font-ui);
+}
+
+/* ── Wake Up Sheet Specifics ── */
+.wakeUpForm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 0;
+}
+
+.wakeUpRecapBox {
+  background: rgba(233, 227, 216, 0.35);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wakeUpRecapLabel {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  letter-spacing: 0.05em;
+}
+
+.wakeUpRecapVal {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+}
+
+.wakeUpRecapSub {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.qualityRatingContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qualityRatingLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-charcoal);
+}
+
+.starRatingRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.starButton {
+  background: transparent;
+  border: none;
+  font-size: 26px;
+  cursor: pointer;
+  color: rgba(42, 39, 36, 0.2);
+  transition: transform 150ms ease, color 150ms ease;
+  padding: 2px;
+}
+
+.starButtonActive {
+  color: #d97706; /* warm amber */
+}
+
+.starButton:hover {
+  transform: scale(1.15);
+}
+
+.qualityDescText {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  min-height: 16px;
+}
+
+.sheetActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* ── Undo Toast ── */
+.undoToast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-charcoal);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: var(--r-full);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  z-index: 1000;
+  font-size: 13px;
+  font-family: var(--font-ui);
+  animation: toastSlideUp 200ms ease;
+}
+
+@keyframes toastSlideUp {
+  from {
+    transform: translate(-50%, 20px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+.undoToastBtn {
+  background: #ffffff;
+  color: var(--color-charcoal);
+  font-weight: 600;
+  border: none;
+  border-radius: var(--r-full);
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.undoToastBtn:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 768px) {
+  .heroCard {
+    padding: 18px 20px;
+  }
+  .heroBigNumber {
+    font-size: 34px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .averagesGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1057,7 +1057,7 @@ export default function DashboardPage() {
                       {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
                     </span>
                     <span className={styles.sleepDebtText}>
-                      {sleepSummary.sleepDebtHours > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
+                      {(sleepSummary.sleepDebtHours ?? 0) > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
                     </span>
                   </div>
                 </div>
