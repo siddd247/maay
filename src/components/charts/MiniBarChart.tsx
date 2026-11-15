@@ -67,10 +67,10 @@ export default function MiniBarChart({
       animationDuration: 280,
       animationEasing: 'cubicOut',
       grid: {
-        left: 2,
-        right: 2,
-        top: peakTooltip ? 26 : 10,
-        bottom: 20,
+        left: 20,
+        right: 20,
+        top: peakTooltip ? 32 : 10,
+        bottom: 24,
         containLabel: false,
       },
       tooltip: {
@@ -94,6 +94,7 @@ export default function MiniBarChart({
       xAxis: {
         type: 'category',
         data: xLabels,
+        boundaryGap: true,
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
@@ -101,6 +102,7 @@ export default function MiniBarChart({
           fontSize: 11,
           fontFamily: fontUi,
           margin: 6,
+          align: 'center',
         },
       },
       yAxis: {
@@ -116,8 +118,8 @@ export default function MiniBarChart({
           markPoint: peakTooltip
             ? {
                 symbol: 'roundRect',
-                symbolSize: [78, 20],
-                symbolOffset: [0, -12],
+                symbolSize: [72, 20],
+                symbolOffset: [0, -18],
                 data: [
                   {
                     name: 'Peak',

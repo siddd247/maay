@@ -102,15 +102,24 @@
   --tab-grad-2: rgba(255, 255, 255, 0.08); /* Fades at 55% */
   --tab-grad-3: rgba(255, 255, 255, 0.01); /* Darkest to right at 100% */
 
-  /* Spacing Scale */
-  --card-padding: clamp(14px, 1.6vh, 20px);
-  --card-gap-internal: clamp(8px, 1.1vh, 14px);
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
+  /* Spacing System (AGENTS.md: 4, 8, 12, 16, 20, 24, 32) */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  --card-padding: var(--space-24);
+  --card-gap: var(--space-20);
+  --card-gap-internal: var(--space-16);
+  --sp-1: var(--space-4);
+  --sp-2: var(--space-8);
+  --sp-3: var(--space-12);
+  --sp-4: var(--space-16);
+  --sp-5: var(--space-24);
+  --sp-6: var(--space-32);
 
   /* Layered Soft Shadows */
   --shadow-subtle: 0 1px 2px rgba(28, 26, 24, 0.03);

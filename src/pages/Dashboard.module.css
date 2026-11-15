@@ -1,11 +1,13 @@
-/* ── Dashboard: 3 Balanced Columns, Size to Content, Zero Scroll on Desktop ── */
+/* ── Dashboard: 3 Balanced Columns, Strict Spacing System, Zero Scroll ── */
 
 .dashboardContainer {
   width: 100%;
-  max-width: 100%;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  position: relative;
 }
 
 /* ── Top Header Row with Search Pill & Notification Badges ── */
@@ -14,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: clamp(10px, 1.4vh, 18px);
+  margin-bottom: clamp(10px, 1.4vh, var(--space-16));
   flex-shrink: 0;
   width: 100%;
 }
@@ -22,7 +24,7 @@
 .searchBar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   background: #ffffff;
   padding: 6px 14px;
   border-radius: var(--r-pill);
@@ -66,7 +68,7 @@
 .headerRight {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .headerIconBtn {
@@ -105,68 +107,118 @@
   box-shadow: 0 0 0 2px #fff;
 }
 
-/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos + Week) ── */
+/* ── 3 Balanced Columns Layout ── */
 .columnsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 1.4vh, 20px);
-  align-items: start;
+  gap: clamp(12px, 1.6vh, var(--space-20));
   width: 100%;
+  flex: 1;
+  min-height: 0;
   box-sizing: border-box;
 }
 
 .column {
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 1.4vh, 20px);
+  gap: clamp(12px, 1.6vh, var(--space-20));
+  height: 100%;
+  min-height: 0;
   min-width: 0;
 }
 
-/* ── Base Cards: Radius 20/28, Layered Soft Shadows, Clamped Padding ── */
+/* Column 1 stretch rules */
+.colHero {
+  flex-shrink: 0;
+}
+
+.colPeople {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Column 2 stretch rules: equal height */
+.colRoutine {
+  flex: 1;
+  min-height: 0;
+}
+
+.colSleep {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Column 3 stretch rules */
+.colActivity {
+  flex: 1;
+  min-height: 0;
+}
+
+.colTodo {
+  flex: 1;
+  min-height: 0;
+}
+
+.colWeek {
+  flex-shrink: 0;
+}
+
+/* ── Base White Card ── */
 .whiteCard {
   background: #ffffff;
   border-radius: var(--r-xl);
-  padding: var(--card-padding);
+  padding: clamp(14px, 1.8vh, var(--space-24)) var(--space-24);
   box-shadow: var(--shadow-card);
   border: 1px solid rgba(28, 26, 24, 0.04);
   display: flex;
   flex-direction: column;
-  gap: var(--card-gap-internal);
   min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
+  position: relative;
   transition: transform 150ms ease-out, opacity 150ms ease-out;
 }
 
-/* Header/Subtitle/Action Pattern */
+/* ── Card Header Block (title + subtitle + chevron) ── */
 .cardHeader {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center; /* chevron vertically centred on title+subtitle block */
+  width: 100%;
+  margin-bottom: clamp(12px, 1.6vh, var(--space-20)); /* 20px between header and content */
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.cardHeaderLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px; /* title and subtitle separated by 6px */
   min-width: 0;
 }
 
 .cardTitle {
-  font-family: var(--font-ui);
+  font-family: var(--font-title);
   font-size: var(--text-title);
-  font-weight: 500;
+  font-weight: var(--weight-title);
   letter-spacing: var(--letter-spacing-title);
   color: var(--color-charcoal);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin: 0;
 }
 
 .cardSub {
-  font-family: var(--font-ui);
+  font-family: var(--font-sub);
   font-size: var(--text-subtitle);
-  font-weight: 400;
-  letter-spacing: var(--letter-spacing-body);
+  font-weight: var(--weight-sub);
+  letter-spacing: var(--letter-spacing-sub);
   color: var(--color-text-muted);
-  margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin: 0;
 }
 
 .cardActionIcon {
@@ -177,6 +229,7 @@
   padding: 4px;
   border-radius: 50%;
   flex-shrink: 0;
+  margin-left: auto; /* right-aligned to card's inner padding edge */
   text-decoration: none;
   transition: background 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
 }
@@ -197,12 +250,11 @@
   background: radial-gradient(90% 75% at 50% 0%, #6B645B 0%, #3B3733 45%, #231F1C 100%);
   color: #fff;
   border-radius: var(--r-hero);
-  padding: var(--card-padding);
+  padding: clamp(14px, 1.8vh, var(--space-24)) var(--space-24) var(--space-24); /* 24px bottom padding */
   box-shadow: var(--shadow-hero);
   border: 4px solid #181615;
   display: flex;
   flex-direction: column;
-  gap: var(--card-gap-internal);
   min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
@@ -221,42 +273,26 @@
 }
 
 .heroTopRow,
+.heroBigAmount,
 .heroNestedWhite,
 .heroChartContainer {
   position: relative;
   z-index: 1;
 }
 
+/* 20px between header row (label + INR pill vertically centred together) and big number */
 .heroTopRow {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center; /* vertically centred together */
+  margin-bottom: clamp(12px, 1.6vh, var(--space-20)); /* 20px to big number */
 }
 
 .heroPreLabel {
-  font-family: var(--font-ui);
+  font-family: var(--font-title);
   font-size: var(--text-label);
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.7);
   font-weight: 500;
-}
-
-.heroBigAmount {
-  font-family: var(--font-ui);
-  font-size: var(--text-hero);
-  font-weight: 400;
-  letter-spacing: var(--letter-spacing-hero);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-  color: #ffffff;
-  line-height: 1.05;
-  margin-top: 2px;
-  white-space: nowrap;
-}
-
-.heroDecimals {
-  opacity: 0.35;
-  font-weight: 400;
-  margin-left: 2px;
 }
 
 .currencyBadge {
@@ -277,54 +313,76 @@
   font-weight: 700;
 }
 
-/* Nested White Card inside Hero: Radius 24 inside 6px Dark Ring */
+/* 20px between big number and nested white card */
+.heroBigAmount {
+  font-family: var(--font-digit);
+  font-size: var(--text-hero);
+  font-weight: var(--weight-digit);
+  letter-spacing: var(--letter-spacing-digit);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  color: #ffffff;
+  line-height: 1.05;
+  margin-bottom: clamp(12px, 1.6vh, var(--space-20)); /* 20px to nested white card */
+  white-space: nowrap;
+}
+
+.heroDecimals {
+  opacity: var(--opacity-decimal);
+  font-weight: var(--weight-digit);
+  margin-left: 2px;
+}
+
+/* Nested White Card: 20px inner padding inside 6px Dark Ring */
 .heroNestedWhite {
   background: #ffffff;
   color: var(--color-charcoal);
   border-radius: var(--r-hero-nested);
-  padding: clamp(10px, 1.2vh, 14px) clamp(12px, 1.2vw, 16px);
+  padding: var(--space-20); /* 20px inner padding */
   box-shadow: 0 0 0 6px #181615, 0 8px 20px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 0.8vh, 10px);
-  margin: 2px 2px;
 }
 
+/* Available Liquid Cash label and its amount share one baseline */
 .nestedTitleRow {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: baseline; /* share one baseline */
 }
 
 .nestedLabel {
-  font-family: var(--font-ui);
+  font-family: var(--font-title);
   font-size: var(--text-label);
   color: var(--color-text-muted);
   font-weight: 500;
 }
 
 .nestedAmount {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: clamp(17px, 1.6vw, 20px);
-  font-weight: 400;
-  letter-spacing: var(--letter-spacing-title);
+  font-weight: var(--weight-digit);
+  letter-spacing: var(--letter-spacing-digit);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   color: var(--color-charcoal);
 }
 
 .nestedDecimals {
-  opacity: 0.35;
-  font-weight: 400;
+  opacity: var(--opacity-decimal);
+  font-weight: var(--weight-digit);
 }
 
+/* In-hand and Online items: space-between, 12px above and below hairline */
 .heroSplits {
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  padding-top: 6px;
-  font-family: var(--font-ui);
+  margin-top: var(--space-12); /* 12px above hairline */
+  padding-top: var(--space-12); /* 12px below hairline */
+  padding-bottom: var(--space-12); /* 12px above buttons hairline */
+  font-family: var(--font-sub);
   font-size: var(--text-caption);
   color: var(--color-charcoal);
   font-weight: 500;
@@ -335,23 +393,16 @@
 .splitItem {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
 }
 
-.splitDivider {
-  width: 1px;
-  height: 10px;
-  background: rgba(0, 0, 0, 0.08);
-}
-
-/* Two Action Buttons Split by a Vertical Hairline */
+/* Income / Expense row: 12px above, vertical divider centred, each half centred */
 .heroActionButtonsRow {
   display: flex;
   align-items: center;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  padding-top: 6px;
-  margin-top: 1px;
+  padding-top: var(--space-12); /* 12px above */
 }
 
 .heroActionBtn {
@@ -359,7 +410,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   background: none;
   border: none;
   font-family: var(--font-ui);
@@ -385,47 +436,55 @@
   width: 1px;
   height: 14px;
   background: rgba(0, 0, 0, 0.1);
+  margin: 0 auto;
 }
 
-/* Mini Trend Container */
+/* 20px between nested card and "6-Month Net Worth Trend"; 12px between label and chart */
 .heroChartContainer {
+  margin-top: clamp(14px, 1.8vh, var(--space-20)); /* 20px between nested card and trend */
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-12); /* 12px between label and chart */
 }
 
 .chartHeaderTiny {
-  font-family: var(--font-ui);
+  font-family: var(--font-title);
   font-size: var(--text-caption);
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.7);
   font-weight: 500;
 }
 
 /* ── 2. PEOPLE & DEBTS ── */
+/* 3 stat tiles in equal 3-column grid with 12px gaps, 16px internal padding, 16px above them */
 .debtSummaryGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12); /* 12px gaps */
+  margin-top: 0;
+  width: 100%;
 }
 
 .debtStatBox {
   background: var(--color-canvas);
   border-radius: var(--r-md);
-  padding: 6px 8px;
+  padding: var(--space-16); /* 16px internal padding */
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start; /* left-aligned */
+  gap: var(--space-4); /* spaced 4px apart */
   border: 1px solid rgba(0, 0, 0, 0.03);
+  box-sizing: border-box;
 }
 
 .debtStatLabel {
+  font-family: var(--font-sub);
   font-size: var(--text-caption);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
 
 .debtStatValGreen {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-green);
@@ -435,7 +494,7 @@
 }
 
 .debtStatValRed {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-red);
@@ -445,7 +504,7 @@
 }
 
 .debtStatVal {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-charcoal);
@@ -454,17 +513,22 @@
   white-space: nowrap;
 }
 
+/* 20px between tiles and person list; 48px row height; 8px between rows */
 .peopleList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-8); /* 8px between rows */
+  margin-top: var(--space-20); /* 20px between tiles and person list */
+  width: 100%;
 }
 
 .personRow {
+  height: 48px; /* Each person row is 48px tall */
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
+  gap: 10px;
+  padding: 0 10px;
   border-radius: var(--r-md);
   transition: transform 150ms ease-out, background 150ms ease-out;
 }
@@ -475,8 +539,8 @@
 }
 
 .personAvatar {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--color-cream);
   color: var(--color-charcoal);
@@ -509,38 +573,47 @@
   font-weight: 600;
   color: var(--color-text-muted);
   background: var(--color-canvas);
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
+  margin-left: auto; /* right-aligned to same right edge */
+  flex-shrink: 0;
 }
 
 .personOwed {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+  margin-left: auto; /* right-aligned to same right edge */
+  flex-shrink: 0;
 }
 
 .personOwe {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-red);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+  margin-left: auto; /* right-aligned to same right edge */
+  flex-shrink: 0;
 }
 
 /* ── 3. TODAY'S ROUTINE ── */
+/* When populated, ring is 72px with 16px gap to text beside it */
 .taskOverviewRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-16); /* 16px gap to text beside it */
+  margin-bottom: var(--space-16);
+  width: 100%;
 }
 
 .taskRingWrapper {
-  width: 44px;
-  height: 44px;
+  width: 72px; /* 72px ring */
+  height: 72px;
   position: relative;
   display: flex;
   align-items: center;
@@ -570,8 +643,8 @@
 
 .ringText {
   position: absolute;
-  font-family: var(--font-ui);
-  font-size: 11px;
+  font-family: var(--font-digit);
+  font-size: 15px;
   font-weight: 700;
   color: var(--color-charcoal);
 }
@@ -579,14 +652,14 @@
 .taskMetaCol {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-8);
   min-width: 0;
 }
 
 .streakBadge {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: var(--font-ui);
   font-size: var(--text-caption);
   font-weight: 600;
@@ -596,10 +669,10 @@
 .vacationToggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   background: var(--color-canvas);
   border: 1px solid var(--color-cream);
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: var(--r-pill);
   font-size: var(--text-caption);
   font-weight: 500;
@@ -626,14 +699,15 @@
 .todayTasksList {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-8);
+  width: 100%;
 }
 
 .miniTaskRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
+  gap: 10px;
+  padding: 6px 8px;
   border-radius: var(--r-md);
   cursor: pointer;
   transition: transform 150ms ease-out, background 150ms ease-out;
@@ -649,8 +723,8 @@
 }
 
 .taskCheckCircle {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 1.5px solid var(--color-charcoal);
   display: flex;
@@ -682,9 +756,11 @@
 .weekChartContainer {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-8);
   border-top: 1px solid rgba(0, 0, 0, 0.05);
-  padding-top: 6px;
+  padding-top: var(--space-12);
+  margin-top: auto;
+  width: 100%;
 }
 
 /* ── 4. SLEEP & RECOVERY ── */
@@ -692,12 +768,14 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  margin-bottom: var(--space-16);
+  width: 100%;
 }
 
 .sleepBigNumber {
-  font-family: var(--font-ui);
-  font-size: clamp(28px, 2.6vw, 34px);
-  font-weight: 400;
+  font-family: var(--font-digit);
+  font-size: clamp(28px, 2.6vw, 36px);
+  font-weight: var(--weight-digit);
   color: var(--color-charcoal);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -714,7 +792,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-4);
 }
 
 .badgeGood {
@@ -722,7 +800,7 @@
   font-weight: 600;
   color: var(--color-green);
   background: var(--color-green-light);
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
 }
 
@@ -731,11 +809,12 @@
   font-weight: 600;
   color: var(--color-red);
   background: var(--color-red-light);
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
 }
 
 .sleepDebtText {
+  font-family: var(--font-sub);
   font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
@@ -743,12 +822,14 @@
 .cycleBarWrapper {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-8);
+  width: 100%;
 }
 
 .cycleBarLabelRow {
   display: flex;
   justify-content: space-between;
+  font-family: var(--font-sub);
   font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
@@ -760,10 +841,11 @@
 
 .cycleSegments {
   display: flex;
-  gap: 3px;
-  height: 6px;
-  border-radius: 3px;
+  gap: var(--space-4);
+  height: 8px;
+  border-radius: 4px;
   overflow: hidden;
+  width: 100%;
 }
 
 .cycleSegment {
@@ -777,24 +859,28 @@
 }
 
 .sleepFooter {
-  font-size: 9px;
+  font-family: var(--font-sub);
+  font-size: 10px;
   color: var(--color-text-muted);
   border-top: 1px solid rgba(0, 0, 0, 0.05);
-  padding-top: 4px;
+  padding-top: var(--space-12);
+  margin-top: auto;
+  width: 100%;
 }
 
 /* ── 5. RECENT ACTIVITY ── */
 .recentTxnList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-8);
+  width: 100%;
 }
 
 .recentTxnRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
+  gap: 10px;
+  padding: 6px 8px;
   border-radius: var(--r-md);
   transition: transform 150ms ease-out, background 150ms ease-out;
 }
@@ -809,6 +895,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .txnNote {
@@ -822,6 +909,7 @@
 }
 
 .txnMeta {
+  font-family: var(--font-sub);
   font-size: var(--text-caption);
   color: var(--color-text-muted);
   white-space: nowrap;
@@ -833,11 +921,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .txnAmtIncome {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-green);
@@ -847,7 +936,7 @@
 }
 
 .txnAmtExpense {
-  font-family: var(--font-ui);
+  font-family: var(--font-digit);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-charcoal);
@@ -858,11 +947,12 @@
 
 .txnDimCents {
   font-weight: 400;
-  opacity: 0.4;
+  opacity: var(--opacity-decimal);
 }
 
 .txnDateText {
-  font-size: 9px;
+  font-family: var(--font-sub);
+  font-size: 10px;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -871,14 +961,15 @@
 .todoListContainer {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-8);
+  width: 100%;
 }
 
 .todoItemRow {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
+  gap: var(--space-8);
+  padding: 6px 8px;
   border-radius: var(--r-md);
   cursor: pointer;
   transition: transform 150ms ease-out, background 150ms ease-out;
@@ -921,9 +1012,10 @@
 }
 
 .todoTag {
-  font-size: 9px;
+  font-family: var(--font-sub);
+  font-size: 10px;
   font-weight: 600;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
   background: var(--color-canvas);
   color: var(--color-text-muted);
@@ -941,11 +1033,15 @@
   color: #D97706 !important;
 }
 
+/* "+ Add to-do" footer row separated by hairline with 16px above it and 0 extra below */
 .todoFooterRow {
   display: flex;
   justify-content: flex-end;
   border-top: 1px solid rgba(0, 0, 0, 0.05);
-  padding-top: 4px;
+  margin-top: auto;
+  padding-top: var(--space-16); /* 16px above it */
+  padding-bottom: 0; /* 0 extra below */
+  width: 100%;
 }
 
 .quickAddTodoBtn {
@@ -956,7 +1052,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 1px 3px;
+  padding: 2px 4px;
   transition: transform 150ms ease-out, opacity 150ms ease-out;
 }
 
@@ -969,26 +1065,29 @@
   transform: scale(0.98);
 }
 
-/* ── 7. WEEK STRIP (Column 3 Rebalance) ── */
+/* ── 7. THIS WEEK ── */
+/* 7 equal pills in a grid with 8px gaps, filling full inner width; height 64, content centred (4px apart) */
 .weekStripRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-8); /* 8px gaps */
+  width: 100%;
 }
 
 .weekDayPill {
-  flex: 1;
+  height: 64px; /* pill height 64 */
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 5px 2px;
+  justify-content: center; /* content centred */
+  gap: var(--space-4); /* 4px apart */
+  padding: 0;
   border-radius: var(--r-md);
   background: var(--color-canvas);
   border: 1px solid rgba(0, 0, 0, 0.03);
   transition: transform 150ms ease-out, background 150ms ease-out;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .weekDayPill:hover {
@@ -1008,8 +1107,8 @@
 }
 
 .weekDayName {
-  font-family: var(--font-ui);
-  font-size: 9px;
+  font-family: var(--font-sub);
+  font-size: 10px;
   font-weight: 500;
   color: var(--color-text-muted);
 }
@@ -1019,8 +1118,8 @@
 }
 
 .weekDayNum {
-  font-family: var(--font-ui);
-  font-size: 11px;
+  font-family: var(--font-digit);
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-charcoal);
   font-variant-numeric: tabular-nums;
@@ -1036,46 +1135,48 @@
   height: 4px;
   border-radius: 50%;
   background: transparent;
+  display: none;
 }
 
-.weekDotActive {
-  background: var(--color-green);
-}
-
-.weekDayToday .weekDotActive {
-  background: #ffffff;
-}
-
-/* ── Centered Empty States ── */
+/* ── Empty States: stacked with 12px gaps, centred horizontally & vertically ── */
 .emptyCardCentered {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 14px 10px;
+  gap: var(--space-12); /* stacked with 12px gaps */
+  flex: 1;
+  width: 100%;
+  margin: auto 0;
   color: var(--color-text-muted);
-  font-family: var(--font-ui);
-  font-size: var(--text-subtitle);
-  gap: 6px;
+  box-sizing: border-box;
 }
 
 .emptyDashedRing {
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: 2px dashed var(--color-cream);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-ui);
-  font-size: var(--text-caption);
+  font-family: var(--font-digit);
+  font-size: 13px;
   color: var(--color-text-muted);
   font-weight: 500;
 }
 
+.emptyCardText {
+  font-family: var(--font-sub);
+  font-size: var(--text-subtitle);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
 .emptyCardLink {
   color: var(--color-charcoal);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   text-decoration: underline;
@@ -1091,25 +1192,80 @@
   transform: scale(0.98);
 }
 
+/* ── Verification Dev-Only 8px Grid & Card Padding Box Overlay (Press G) ── */
+.gridOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background-image: 
+    linear-gradient(to right, rgba(0, 140, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 140, 255, 0.08) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+.gridOverlayActive .whiteCard,
+.gridOverlayActive .heroCard {
+  outline: 1px dashed rgba(255, 75, 75, 0.8) !important;
+  outline-offset: -24px !important; /* outlines the 24px padding box exactly */
+  box-shadow: 0 0 0 1px rgba(0, 140, 255, 0.7) !important;
+}
+
+.gridBadge {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  background: #181615;
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.gridDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00E676;
+}
+
 /* ── Tablet Responsive Layout (< 1100px) ── */
 @media (max-width: 1099px) {
   .columnsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+  }
+
+  .dashboardContainer {
+    height: auto;
   }
 }
 
-/* ── Mobile Responsive Layout (< 768px, iPhone 11) ── */
+/* ── Mobile Responsive Layout (< 768px, iPhone 11 414px) ── */
 @media (max-width: 767px) {
   .columnsGrid {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: var(--space-16);
+    height: auto;
+  }
+
+  .dashboardContainer {
+    height: auto;
   }
 
   .topHeader {
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-8);
     height: auto;
-    margin-bottom: 12px;
+    margin-bottom: var(--space-12);
   }
 
   .searchBar {

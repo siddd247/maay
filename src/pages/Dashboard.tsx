@@ -44,6 +44,15 @@ const DEMO_NET_WORTH_TREND = [
   { label: 'Nov', value: 245, formatted: '₹2,45,000' },
 ];
 
+const EMPTY_TREND = [
+  { label: 'Jun', value: 0, formatted: '₹0' },
+  { label: 'Jul', value: 0, formatted: '₹0' },
+  { label: 'Aug', value: 0, formatted: '₹0' },
+  { label: 'Sep', value: 0, formatted: '₹0' },
+  { label: 'Oct', value: 0, formatted: '₹0' },
+  { label: 'Nov', value: 0, formatted: '₹0' },
+];
+
 const DEMO_WEEK_TASKS = [
   { label: 'M', value: 3, formatted: '3 tasks' },
   { label: 'T', value: 4, formatted: '4 tasks' },
@@ -114,20 +123,36 @@ export default function DashboardPage() {
   const isVacation = vacationSet.has(todayStr);
 
   // Keyboard shortcut: Cmd+F or Ctrl+F focuses search input
+  // Keyboard shortcut: G toggles dev-only 8px grid & card padding box overlay
+  const [showGridOverlay, setShowGridOverlay] = useState(false);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         searchInputRef.current?.focus();
+        return;
+      }
+      if (
+        (e.key === 'g' || e.key === 'G') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement)
+      ) {
+        setShowGridOverlay(prev => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Demo Seed Flag (VITE_DEMO=1 only)
+  // Demo Seed Flag (VITE_DEMO=1 only, or override via ?demo=0 / ?demo=1)
+  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const isDemoMode =
-    import.meta.env.VITE_DEMO === '1' &&
+    (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
+    searchParams?.get('demo') !== '0' &&
     rawAccounts.length === 0 &&
     rawTransactions.length === 0;
 
@@ -333,7 +358,17 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className={styles.dashboardContainer}>
+    <div className={`${styles.dashboardContainer} ${showGridOverlay ? styles.gridOverlayActive : ''}`}>
+      {showGridOverlay && (
+        <>
+          <div className={styles.gridOverlay} />
+          <div className={styles.gridBadge}>
+            <span className={styles.gridDot} />
+            <span>8px Grid & Padding Box [G]</span>
+          </div>
+        </>
+      )}
+
       {/* ── Top Header Row with Search Pill & Action Icons ── */}
       <header className={styles.topHeader}>
         <div className={styles.searchBar}>
@@ -369,29 +404,28 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos) ── */}
+      {/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos + Week) ── */}
       <div className={styles.columnsGrid}>
-        {/* ── COLUMN 1: Hero & People & Debts ── */}
-        <div className={styles.column}>
+        {/* ── COLUMN 1: Hero (content height) & People & Debts (fills the rest) ── */}
+        <div className={`${styles.column} ${styles.column1}`}>
           {/* Card 1: Net Worth Hero */}
           <motion.div
-            className={styles.heroCard}
+            className={`${styles.heroCard} ${styles.colHero}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.heroTopRow}>
-              <div>
-                <span className={styles.heroPreLabel}>Total Net Worth</span>
-                <div className={styles.heroBigAmount}>
-                  <span>{nw.whole}</span>
-                  <span className={styles.heroDecimals}>{nw.decimal}</span>
-                </div>
-              </div>
+              <span className={styles.heroPreLabel}>Total Net Worth</span>
               <div className={styles.currencyBadge}>
                 <span className={styles.currencySymbol}>₹</span>
                 <span>INR</span>
               </div>
+            </div>
+
+            <div className={styles.heroBigAmount}>
+              <span>{nw.whole}</span>
+              <span className={styles.heroDecimals}>{nw.decimal}</span>
             </div>
 
             {/* Nested White Card showing Available Liquid Cash with In-hand / Online */}
@@ -409,7 +443,6 @@ export default function DashboardPage() {
                   <Wallet size={12} strokeWidth={1.5} />
                   <span>In-hand: {hand.formatted}</span>
                 </div>
-                <div className={styles.splitDivider} />
                 <div className={styles.splitItem}>
                   <Building2 size={12} strokeWidth={1.5} />
                   <span>Online: {online.formatted}</span>
@@ -440,9 +473,9 @@ export default function DashboardPage() {
             <div className={styles.heroChartContainer}>
               <div className={styles.chartHeaderTiny}>6-Month Net Worth Trend</div>
               <LazyMiniBarChart
-                data={DEMO_NET_WORTH_TREND}
+                data={isDemoMode ? DEMO_NET_WORTH_TREND : EMPTY_TREND}
                 peakIndex={5}
-                peakTooltip="₹2,45,000"
+                peakTooltip={isDemoMode ? "₹2,45,000" : undefined}
                 defaultBarColor="rgba(255, 255, 255, 0.2)"
                 peakBarColor="#FFFFFF"
                 height={62}
@@ -453,13 +486,13 @@ export default function DashboardPage() {
 
           {/* Card 2: People & Debts */}
           <motion.div
-            className={styles.whiteCard}
+            className={`${styles.whiteCard} ${styles.colPeople}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
-              <div>
+              <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>People & Debts</h2>
                 <p className={styles.cardSub}>Running balance tracker</p>
               </div>
@@ -468,7 +501,7 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* 3 Summary Stats (Computed from identical data) */}
+            {/* 3 Summary Stats (12px gaps, 16px internal padding, 16px above them) */}
             <div className={styles.debtSummaryGrid}>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>Owed to me</span>
@@ -484,7 +517,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Active People List (Settled only if balance === 0, Bug 3 fix) */}
+            {/* Active People List (20px between tiles and list, 48px rows, 8px between rows) */}
             <div className={styles.peopleList}>
               {(peopleWithBalances.length > 0 ? peopleWithBalances.slice(0, 3) : isDemoMode ? DEMO_PEOPLE : []).map(person => {
                 const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
@@ -510,31 +543,34 @@ export default function DashboardPage() {
                 );
               })}
               {peopleWithBalances.length === 0 && !isDemoMode && (
-                <div className={styles.emptyCardCentered}>No debts recorded yet. Add people in Ledger.</div>
+                <div className={styles.emptyCardCentered}>
+                  <p className={styles.emptyCardText}>No debts recorded yet.</p>
+                  <Link to="/ledger" className={styles.emptyCardLink}>+ Add people in Ledger</Link>
+                </div>
               )}
             </div>
           </motion.div>
         </div>
 
-        {/* ── COLUMN 2: Today's Routine & Sleep ── */}
-        <div className={styles.column}>
-          {/* Card 3: Today's Routine (Bug 1 fix: with 0 tasks show empty state, never 100%) */}
+        {/* ── COLUMN 2: Today's Routine & Sleep & Recovery (Equal Height) ── */}
+        <div className={`${styles.column} ${styles.column2}`}>
+          {/* Card 3: Today's Routine */}
           <motion.div
-            className={styles.whiteCard}
+            className={`${styles.whiteCard} ${styles.colRoutine}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
-              <div>
+              <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Today's Routine</h2>
-                <p className={styles.cardSub}>
-                  {!hasTasks
-                    ? 'No tasks yet'
-                    : isVacation
-                    ? '🌴 Vacation Mode Active'
-                    : `${tasksCompleted} of ${tasksScheduled} tasks done`}
-                </p>
+                {hasTasks && (
+                  <p className={styles.cardSub}>
+                    {isVacation
+                      ? '🌴 Vacation Mode Active'
+                      : `${tasksCompleted} of ${tasksScheduled} tasks done`}
+                  </p>
+                )}
               </div>
               <Link to="/tasks" className={styles.cardActionIcon} aria-label="Tasks">
                 <ChevronRight size={16} strokeWidth={1.5} />
@@ -596,7 +632,7 @@ export default function DashboardPage() {
                   })}
                 </div>
 
-                {/* ECharts Week Bar Chart instead of dots (Visual Fix 6) */}
+                {/* ECharts Week Bar Chart */}
                 <div className={styles.weekChartContainer}>
                   <div className={styles.chartHeaderTiny}>Weekly Completion (M-S)</div>
                   <LazyMiniBarChart
@@ -613,23 +649,23 @@ export default function DashboardPage() {
             ) : (
               <div className={styles.emptyCardCentered}>
                 <div className={styles.emptyDashedRing}>0%</div>
-                <p>No tasks created yet.</p>
+                <p className={styles.emptyCardText}>No tasks created yet.</p>
                 <Link to="/tasks" className={styles.emptyCardLink}>+ Add your first task</Link>
               </div>
             )}
           </motion.div>
 
-          {/* Card 4: Sleep & Recovery (Bug 2 fix: with no logs show empty state, debt only when logs exist) */}
+          {/* Card 4: Sleep & Recovery */}
           <motion.div
-            className={styles.whiteCard}
+            className={`${styles.whiteCard} ${styles.colSleep}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
-              <div>
+              <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
-                <p className={styles.cardSub}>Last night's total</p>
+                {hasSleepLogs && <p className={styles.cardSub}>Last night's total</p>}
               </div>
               <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
                 <ChevronRight size={16} strokeWidth={1.5} />
@@ -680,25 +716,25 @@ export default function DashboardPage() {
               </>
             ) : (
               <div className={styles.emptyCardCentered}>
-                <Moon size={24} strokeWidth={1.5} color="var(--color-text-muted)" style={{ marginBottom: 6 }} />
-                <p>No sleep logged yet.</p>
+                <Moon size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
+                <p className={styles.emptyCardText}>No sleep logged yet.</p>
                 <Link to="/sleep" className={styles.emptyCardLink}>Record last night's sleep</Link>
               </div>
             )}
           </motion.div>
         </div>
 
-        {/* ── COLUMN 3: Recent Ledger Activity & To-do ── */}
-        <div className={styles.column}>
-          {/* Card 5: Recent Ledger Activity (Last 5 Only) */}
+        {/* ── COLUMN 3: Recent Activity + To-do (Share Rest) + This Week (Content Height) ── */}
+        <div className={`${styles.column} ${styles.column3}`}>
+          {/* Card 5: Recent Ledger Activity */}
           <motion.div
-            className={styles.whiteCard}
+            className={`${styles.whiteCard} ${styles.colActivity}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
-              <div>
+              <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Recent Activity</h2>
                 <p className={styles.cardSub}>Last 5 transactions</p>
               </div>
@@ -725,22 +761,23 @@ export default function DashboardPage() {
               ))}
               {recentTransactions.length === 0 && (
                 <div className={styles.emptyCardCentered}>
-                  <p>No transactions logged yet.</p>
+                  <Wallet size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
+                  <p className={styles.emptyCardText}>No transactions logged yet.</p>
                   <Link to="/ledger" className={styles.emptyCardLink}>+ Record in Ledger</Link>
                 </div>
               )}
             </div>
           </motion.div>
 
-          {/* Card 6: To-do List (Overdue / Due Today + Next 3) */}
+          {/* Card 6: To-do List */}
           <motion.div
-            className={styles.whiteCard}
+            className={`${styles.whiteCard} ${styles.colTodo}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
-              <div>
+              <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>To-do List</h2>
                 <p className={styles.cardSub}>
                   {isDemoMode && rawTodos.length === 0
@@ -779,7 +816,8 @@ export default function DashboardPage() {
               })}
               {rawTodos.length === 0 && !isDemoMode && (
                 <div className={styles.emptyCardCentered}>
-                  <p>All caught up! No pending to-dos.</p>
+                  <CheckCircle2 size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
+                  <p className={styles.emptyCardText}>All caught up! No pending to-dos.</p>
                   <Link to="/todos" className={styles.emptyCardLink}>+ Add a to-do</Link>
                 </div>
               )}
@@ -795,15 +833,15 @@ export default function DashboardPage() {
             </div>
           </motion.div>
 
-          {/* Card 7: Week Strip (Rebalances Column 3 to Match Total Height) */}
+          {/* Card 7: This Week (Content Height) */}
           <motion.div
-            className={styles.whiteCard}
+            className={`${styles.whiteCard} ${styles.colWeek}`}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
-              <div>
+              <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>This Week</h2>
                 <p className={styles.cardSub}>7-day schedule & activity</p>
               </div>
@@ -821,7 +859,6 @@ export default function DashboardPage() {
                 >
                   <span className={styles.weekDayName}>{d.dayName}</span>
                   <span className={styles.weekDayNum}>{d.dayNum}</span>
-                  <span className={`${styles.weekDot} ${d.hasActivity ? styles.weekDotActive : ''}`} />
                 </div>
               ))}
             </div>
