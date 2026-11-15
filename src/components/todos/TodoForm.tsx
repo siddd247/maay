@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { db, type Todo } from '../../db';
-import { createPostponement } from '../../logic/tasks';
-import { logicalDay } from '../../logic/dates';
-import styles from '../../pages/ledger/ledger.module.css';
+import { createPostponement } from '../../logic/todos';
+import { TextField, DateField, TimeField, Select } from '../ui/Fields';
+import SegmentedTabs from '../ui/SegmentedTabs';
 
 interface TodoFormProps {
   todo?: Todo | null;
@@ -11,23 +11,22 @@ interface TodoFormProps {
   onCancel: () => void;
 }
 
-export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [dueDate, setDueDate] = useState(logicalDay());
-  const [dueTime, setDueTime] = useState('');
-  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [error, setError] = useState('');
+const REMINDER_OPTIONS = [
+  { value: 'none', label: 'None' },
+  { value: 'at_time', label: 'At time' },
+  { value: '15m', label: '15 min before' },
+  { value: '1h', label: '1 hour before' },
+  { value: '1d', label: '1 day before' },
+];
 
-  useEffect(() => {
-    if (todo) {
-      setTitle(todo.title);
-      setDescription(todo.description ?? '');
-      setDueDate(todo.dueDate ?? '');
-      setDueTime(todo.dueTime ?? '');
-      setPriority(todo.priority);
-    }
-  }, [todo]);
+export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
+  const [title, setTitle] = useState(() => todo?.title ?? '');
+  const [description, setDescription] = useState(() => todo?.description ?? '');
+  const [dueDate, setDueDate] = useState(() => todo?.dueDate ?? '');
+  const [dueTime, setDueTime] = useState(() => todo?.dueTime ?? '');
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>(() => todo?.priority ?? 'medium');
+  const [reminder, setReminder] = useState(() => todo?.reminder ?? 'none');
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,9 +38,10 @@ export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
     const now = new Date().toISOString();
     const finalDueDate = dueDate ? dueDate : null;
     const finalDueTime = dueTime ? dueTime : null;
+    const finalReminder = reminder !== 'none' ? reminder : null;
 
     if (todo) {
-      // If due date was changed, record a postponement
+      // If due date was changed, record a postponement log entry
       if (todo.dueDate !== finalDueDate) {
         const postponement = createPostponement(todo.id, todo.dueDate, finalDueDate);
         await db.todoPostponements.add({
@@ -59,6 +59,7 @@ export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
         dueDate: finalDueDate,
         dueTime: finalDueTime,
         priority,
+        reminder: finalReminder,
         updatedAt: now,
       });
     } else {
@@ -69,6 +70,7 @@ export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
         dueDate: finalDueDate,
         dueTime: finalDueTime,
         priority,
+        reminder: finalReminder,
         completed: false,
         completedAt: null,
         createdAt: now,
@@ -81,99 +83,122 @@ export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
     onSave();
   };
 
-  const handleDelete = async () => {
-    if (!todo) return;
-    const now = new Date().toISOString();
-    await db.todos.update(todo.id, { deletedAt: now, updatedAt: now });
-    onSave();
-  };
-
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <h3 className={styles.sectionTitle} style={{ marginBottom: 'var(--sp-4)' }}>
-        {todo ? 'Edit To-do' : 'New To-do'}
-      </h3>
+    <form
+      onSubmit={handleSubmit}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-16)',
+      }}
+    >
+      <TextField
+        label="Title"
+        value={title}
+        onChange={(e) => {
+          setTitle(e.target.value);
+          if (error) setError('');
+        }}
+        placeholder="e.g. Renew car insurance"
+        error={error}
+        autoFocus
+      />
 
-      {error && <div style={{ color: 'var(--color-red)', marginBottom: 'var(--sp-3)', fontSize: 13 }}>{error}</div>}
+      <TextField
+        label="Notes (optional)"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="Add context or instructions"
+      />
 
-      <div className={styles.field}>
-        <label className={styles.label}>Title</label>
-        <input
-          className={styles.input}
-          placeholder="e.g. Renew car insurance, Send draft"
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-          autoFocus
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-12)' }}>
+        <DateField
+          label="Due Date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+        />
+        <TimeField
+          label="Due Time"
+          value={dueTime}
+          onChange={(e) => setDueTime(e.target.value)}
         />
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label}>Description (optional)</label>
-        <textarea
-          className={styles.input}
-          rows={3}
-          placeholder="Extra details, links, or sub-tasks"
-          value={description}
-          onChange={e => setDescription(e.target.value)}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-12)' }}>
+        <Select
+          label="Reminder"
+          value={reminder}
+          onChange={(e) => setReminder(e.target.value)}
+          options={REMINDER_OPTIONS}
         />
-      </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-3)', marginBottom: 'var(--sp-4)' }}>
         <div>
-          <label className={styles.label}>Due Date</label>
-          <input
-            type="date"
-            className={styles.input}
-            value={dueDate}
-            onChange={e => setDueDate(e.target.value)}
+          <label
+            style={{
+              display: 'block',
+              fontSize: 12,
+              fontWeight: 500,
+              color: 'var(--color-charcoal)',
+              marginBottom: 6,
+            }}
+          >
+            Priority
+          </label>
+          <SegmentedTabs
+            tabs={[
+              { id: 'low', label: 'Low' },
+              { id: 'medium', label: 'Medium' },
+              { id: 'high', label: 'High' },
+            ]}
+            activeId={priority}
+            onChange={(id) => setPriority(id as 'low' | 'medium' | 'high')}
           />
         </div>
-        <div>
-          <label className={styles.label}>Time (optional)</label>
-          <input
-            type="time"
-            className={styles.input}
-            value={dueTime}
-            onChange={e => setDueTime(e.target.value)}
-          />
-        </div>
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label}>Priority</label>
-        <div className={styles.tabs}>
-          {(['low', 'medium', 'high'] as const).map(p => (
-            <button
-              key={p}
-              type="button"
-              className={`${styles.tab} ${priority === p ? styles.tabActive : ''}`}
-              onClick={() => setPriority(p)}
-            >
-              {p.charAt(0).toUpperCase() + p.slice(1)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className={styles.formActions}>
-        <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`}>
-          {todo ? 'Save Changes' : 'Create To-do'}
-        </button>
-        <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={onCancel}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: 'var(--space-12)',
+          marginTop: 'var(--space-16)',
+          paddingTop: 'var(--space-16)',
+          borderTop: '1px solid rgba(42, 39, 36, 0.08)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={onCancel}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--color-text-muted)',
+            fontSize: 13,
+            fontWeight: 500,
+            cursor: 'pointer',
+            padding: '8px 16px',
+          }}
+        >
           Cancel
         </button>
-        {todo && (
-          <button
-            type="button"
-            className={`${styles.btn} ${styles.btnDanger}`}
-            style={{ marginLeft: 'auto' }}
-            onClick={handleDelete}
-          >
-            Delete
-          </button>
-        )}
+        <button
+          type="submit"
+          style={{
+            background: 'var(--color-charcoal)',
+            color: '#ffffff',
+            border: 'none',
+            borderRadius: 'var(--r-lg)',
+            padding: '10px 20px',
+            fontSize: 13,
+            fontWeight: 500,
+            cursor: 'pointer',
+            transition: 'transform 150ms ease, opacity 150ms ease',
+          }}
+        >
+          {todo ? 'Save Changes' : 'Create To-do'}
+        </button>
       </div>
     </form>
   );
 }
-

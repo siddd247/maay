@@ -103,6 +103,7 @@ export interface Todo extends BaseRow {
   priority: 'low' | 'medium' | 'high';
   completed: boolean;
   completedAt: string | null;
+  reminder?: string | null;
 }
 
 export interface TodoPostponement extends BaseRow {
