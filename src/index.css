@@ -1,7 +1,4 @@
 /* ── Fonts (self-hosted, offline) ── */
-@import '@fontsource/newsreader/400.css';
-@import '@fontsource/newsreader/500.css';
-@import '@fontsource/newsreader/600.css';
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
@@ -10,31 +7,32 @@
 /* ── Design Tokens (AGENTS.md & Payflow Spec) ── */
 :root {
   /* Palette */
-  --color-outer-bg: #1C1A18;       /* Warm dark behind rounded frame */
+  --color-outer-bg: #141211;       /* Outer frame warm dark #141211 */
   --color-canvas: #F4F1EC;         /* Main panel warm off-white canvas */
   --color-card: #FFFFFF;           /* Pure white cards lifting off canvas */
   --color-cream: #EAE5DC;
   --color-charcoal: #2A2724;
-  --color-charcoal-dark: #1C1A18;
+  --color-charcoal-dark: #181615;
   --color-charcoal-warm: #3A3531;
   --color-text: #2A2724;
-  --color-text-muted: #8A857D;
+  --color-text-muted: #8A8279;     /* Subtitles 13px in muted warm grey #8A8279 */
   --color-text-dim: #AEA9A0;
   --color-green: #2B803E;
   --color-green-light: #EBF7EE;
   --color-red: #D43F33;
   --color-red-light: #FDF0EE;
 
-  /* Typography Fonts */
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  /* Typography: ONE sans family everywhere: Inter (self-hosted) */
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-body: var(--font-ui);
+  --font-display: var(--font-ui);
   --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
 
-  /* Strict Typography Scale (Tokens only) */
-  --text-hero: clamp(44px, 3.8vw, 54px);   /* Newsreader weight 300 */
-  --text-title: 17px;                      /* Inter 500 */
-  --text-subtitle: 13px;                   /* Inter 400 muted warm grey */
-  --text-label: 12px;                      /* Inter 500 */
+  /* Strict Typography Scale */
+  --text-hero: clamp(40px, 3.4vw, 48px);   /* Big balance 40-48px weight 400, letter-spacing -0.03em */
+  --text-title: 17px;                      /* Card titles 17px weight 500, letter-spacing -0.01em */
+  --text-subtitle: 13px;                   /* Subtitles 13px weight 400 #8A8279 */
+  --text-label: 12px;                      /* Labels 12px weight 500 */
   --text-caption: 11px;                    /* Inter 400 */
 
   /* Radius Scale */
@@ -42,13 +40,26 @@
   --r-md: 14px;
   --r-lg: 20px;
   --r-xl: 28px;
+  --r-hero: 32px;
+  --r-hero-nested: 24px;
   --r-sidebar: 28px;
   --r-frame: 40px;
   --r-pill: 9999px;
 
+  /* Sidebar Tokens (Sampled from Payflow Reference) */
+  --side-1: #383430;                       /* Radial top warm highlight */
+  --side-2: #25221F;                       /* Middle body tone */
+  --side-3: #181615;                       /* Bottom dark tone */
+
+  /* Tab Tokens */
+  --tab-icon: #FFFFFF;
+  --tab-grad-1: rgba(255, 255, 255, 0.20); /* Brightest at left edge */
+  --tab-grad-2: rgba(255, 255, 255, 0.08); /* Fades at 55% */
+  --tab-grad-3: rgba(255, 255, 255, 0.01); /* Darkest to right at 100% */
+
   /* Spacing Scale */
-  --card-padding: 24px;
-  --card-gap-internal: 16px;
+  --card-padding: clamp(14px, 1.6vh, 20px);
+  --card-gap-internal: clamp(8px, 1.1vh, 14px);
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -58,8 +69,11 @@
 
   /* Layered Soft Shadows */
   --shadow-subtle: 0 1px 2px rgba(28, 26, 24, 0.03);
-  --shadow-card: 0 1px 2px rgba(28, 26, 24, 0.03), 0 8px 24px rgba(28, 26, 24, 0.04);
-  --shadow-hero: 0 16px 40px -8px rgba(18, 16, 14, 0.35), 0 4px 12px rgba(18, 16, 14, 0.1);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 32px -10px rgba(60, 45, 30, 0.14), 0 1px 2px rgba(60, 45, 30, 0.06);
+  --shadow-hero: 0 16px 40px -8px rgba(18, 16, 14, 0.4), 0 4px 12px rgba(18, 16, 14, 0.15);
+
+  /* Noise Overlay */
+  --noise-svg: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 
   /* Safe Area */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -89,6 +103,7 @@ body {
   padding: 0;
   overflow: hidden;
   box-sizing: border-box;
+  background-color: var(--color-outer-bg);
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -96,105 +111,48 @@ body {
 }
 
 body {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: 14px;
-  line-height: 1.45;
-  letter-spacing: -0.011em;
   color: var(--color-text);
-  background: var(--color-charcoal);
 }
 
-#root {
-  width: 100vw;
-  height: 100dvh;
-  max-width: 100vw;
-  max-height: 100dvh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-}
-
-/* ── Minimal Shared Smooth Animations ── */
-@keyframes fadeInSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes subtleScaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeInSlideUp var(--duration-med) var(--ease-smooth) forwards;
-}
-
-/* Tabular numerals with tracking for money */
-.tabular {
+/* Tabular Numerals for Currency & Counts */
+.tabular-nums,
+[data-tabular-nums="true"] {
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font-feature-settings: "tnum";
 }
 
-/* Utility */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
+/* Base button reset */
 button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+  font-family: inherit;
   border: none;
-  background: none;
-  letter-spacing: -0.01em;
-  transition: opacity var(--duration-short) ease, transform 120ms var(--ease-smooth), background-color var(--duration-short) ease, box-shadow var(--duration-short) ease;
-}
-
-button:active {
-  transform: scale(0.97);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-input, select, textarea {
-  font: inherit;
+  background: transparent;
+  cursor: pointer;
   color: inherit;
-  letter-spacing: -0.01em;
-  transition: border-color var(--duration-short) ease, box-shadow var(--duration-short) ease;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-  letter-spacing: -0.01em;
-  transition: opacity var(--duration-short) ease, transform 120ms var(--ease-smooth);
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-charcoal);
+  outline-offset: 2px;
 }
 
-a:active {
-  transform: scale(0.98);
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-cream);
+  border-radius: var(--r-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-dim);
 }

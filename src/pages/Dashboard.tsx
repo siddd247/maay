@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db';
-import { logicalDay } from '../logic/dates';
+import { logicalDay, weekStart } from '../logic/dates';
 import { formatPaise } from '../logic/money';
 import {
   computeAccountBalance,
@@ -213,6 +213,35 @@ export default function DashboardPage() {
   const upcomingTodos = rawTodos.filter(t => !t.completed && (!t.dueDate || t.dueDate > todayStr));
   const dashboardTodos = [...overdueTodos, ...dueTodayTodos, ...upcomingTodos].slice(0, 3);
 
+  // 5. Week Strip (7 Days of the Week: M - S)
+  const weekDays = useMemo(() => {
+    const mondayStr = weekStart(new Date());
+    const monDate = new Date(mondayStr + 'T12:00:00');
+    const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    return Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(monDate.getTime());
+      d.setDate(d.getDate() + i);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const dayStr = `${y}-${m}-${day}`;
+      const isToday = dayStr === todayStr;
+
+      const hasActivity = isDemoMode
+        ? i <= 4
+        : rawCompletions.some(c => c.logicalDay === dayStr);
+
+      return {
+        dayName: dayNames[i],
+        dayNum: parseInt(day, 10),
+        dayStr,
+        isToday,
+        hasActivity,
+      };
+    });
+  }, [todayStr, isDemoMode, rawCompletions]);
+
   // Formatting Money Values
   const nwPaise = isDemoMode ? 24500000 : totals.netWorth;
   const liqPaise = isDemoMode ? 6850000 : totals.liquid;
@@ -348,7 +377,8 @@ export default function DashboardPage() {
           <motion.div
             className={styles.heroCard}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            transition={{ duration: 0.15 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.heroTopRow}>
               <div>
@@ -425,7 +455,8 @@ export default function DashboardPage() {
           <motion.div
             className={styles.whiteCard}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            transition={{ duration: 0.15 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
               <div>
@@ -491,7 +522,8 @@ export default function DashboardPage() {
           <motion.div
             className={styles.whiteCard}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            transition={{ duration: 0.15 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
               <div>
@@ -591,7 +623,8 @@ export default function DashboardPage() {
           <motion.div
             className={styles.whiteCard}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            transition={{ duration: 0.15 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
               <div>
@@ -661,7 +694,8 @@ export default function DashboardPage() {
           <motion.div
             className={styles.whiteCard}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            transition={{ duration: 0.15 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
               <div>
@@ -702,7 +736,8 @@ export default function DashboardPage() {
           <motion.div
             className={styles.whiteCard}
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            transition={{ duration: 0.15 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
           >
             <div className={styles.cardHeader}>
               <div>
@@ -757,6 +792,38 @@ export default function DashboardPage() {
               >
                 + Add to-do
               </button>
+            </div>
+          </motion.div>
+
+          {/* Card 7: Week Strip (Rebalances Column 3 to Match Total Height) */}
+          <motion.div
+            className={styles.whiteCard}
+            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+          >
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>This Week</h2>
+                <p className={styles.cardSub}>7-day schedule & activity</p>
+              </div>
+              <Link to="/calendar" className={styles.cardActionIcon} aria-label="Calendar">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
+            </div>
+
+            <div className={styles.weekStripRow}>
+              {weekDays.map(d => (
+                <div
+                  key={d.dayStr}
+                  className={`${styles.weekDayPill} ${d.isToday ? styles.weekDayToday : ''}`}
+                  onClick={() => navigate('/calendar')}
+                >
+                  <span className={styles.weekDayName}>{d.dayName}</span>
+                  <span className={styles.weekDayNum}>{d.dayNum}</span>
+                  <span className={`${styles.weekDot} ${d.hasActivity ? styles.weekDotActive : ''}`} />
+                </div>
+              ))}
             </div>
           </motion.div>
         </div>

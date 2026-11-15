@@ -17,14 +17,14 @@
   position: relative;
 }
 
-/* ── Inner Rounded Sidebar (radius 28, soft warm gradient #2A2724 to #3A3531) ── */
+/* ── Inner Rounded Sidebar (radial gradient, noise overlay, 1px border rgba(255,255,255,0.06)) ── */
 .sidebar {
   width: clamp(220px, 18vw, 256px);
   flex-shrink: 0;
   height: calc(100% - 16px);
   margin: 8px 0 8px 8px;
   border-radius: var(--r-sidebar);
-  background: linear-gradient(180deg, #2A2724 0%, #3A3531 100%);
+  background: radial-gradient(120% 70% at 50% 0%, var(--side-1) 0%, var(--side-2) 45%, var(--side-3) 100%);
   color: #fff;
   padding: clamp(14px, 1.8vh, 20px) clamp(10px, 1.2vw, 14px);
   display: flex;
@@ -33,12 +33,26 @@
   box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  position: relative;
+}
+
+.sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--noise-svg);
+  opacity: 0.04;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .sidebarTop {
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 1;
 }
 
 /* Brand Row */
@@ -102,51 +116,68 @@
   gap: 3px;
 }
 
+.sidebarFooter {
+  padding-top: 8px;
+  position: relative;
+  z-index: 1;
+}
+
 .navLink {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 4px 8px 4px 4px;
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   font-size: var(--text-subtitle);
   font-weight: 500;
   color: rgba(255, 255, 255, 0.65);
   letter-spacing: -0.015em;
-  transition: color 150ms ease, background 150ms ease;
+  background: transparent;
+  transition: transform 150ms ease-out, opacity 150ms ease-out, background 150ms ease-out, color 150ms ease-out;
   position: relative;
   text-decoration: none;
 }
 
 .navLink:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-2px);
+}
+
+.navLink:active {
+  transform: scale(0.98);
 }
 
 .navLinkActive {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.08) 100%) !important;
+  background: linear-gradient(90deg, var(--tab-grad-1) 0%, var(--tab-grad-2) 55%, var(--tab-grad-3) 100%) !important;
   color: #ffffff !important;
-  font-weight: 600;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12);
+  font-weight: 500;
+  border-radius: 999px;
+  box-shadow: none;
 }
 
 .navIconDisc {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 150ms ease;
+  color: rgba(255, 255, 255, 0.7);
+  transition: background 150ms ease-out, color 150ms ease-out;
 }
 
 .navLink:hover .navIconDisc {
   background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .navLinkActive .navIconDisc {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--tab-icon) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .navLabel {

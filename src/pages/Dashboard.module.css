@@ -41,7 +41,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   width: 100%;
   color: var(--color-text);
@@ -52,7 +52,7 @@
 }
 
 .kbdShortcut {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: 10px;
   background: var(--color-canvas);
   color: var(--color-text-muted);
@@ -83,6 +83,15 @@
   color: var(--color-text);
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+.headerIconBtn:hover {
+  transform: translateY(-2px);
+}
+
+.headerIconBtn:active {
+  transform: scale(0.98);
 }
 
 .alertDot {
@@ -96,7 +105,7 @@
   box-shadow: 0 0 0 2px #fff;
 }
 
-/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos) ── */
+/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos + Week) ── */
 .columnsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -113,19 +122,20 @@
   min-width: 0;
 }
 
-/* ── Base Cards: Radius 20/28, Layered Soft Shadows, 24px Padding ── */
+/* ── Base Cards: Radius 20/28, Layered Soft Shadows, Clamped Padding ── */
 .whiteCard {
   background: #ffffff;
   border-radius: var(--r-xl);
-  padding: clamp(14px, 1.6vh, 22px) clamp(16px, 1.6vw, 24px);
+  padding: var(--card-padding);
   box-shadow: var(--shadow-card);
   border: 1px solid rgba(28, 26, 24, 0.04);
   display: flex;
   flex-direction: column;
-  gap: clamp(10px, 1.2vh, 16px);
+  gap: var(--card-gap-internal);
   min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
 }
 
 /* Header/Subtitle/Action Pattern */
@@ -137,10 +147,10 @@
 }
 
 .cardTitle {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-title);
   font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   color: var(--color-charcoal);
   white-space: nowrap;
   overflow: hidden;
@@ -148,8 +158,9 @@
 }
 
 .cardSub {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-subtitle);
+  font-weight: 400;
   color: var(--color-text-muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -166,28 +177,53 @@
   border-radius: 50%;
   flex-shrink: 0;
   text-decoration: none;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
 }
 
 .cardActionIcon:hover {
   background: var(--color-cream);
   color: var(--color-charcoal);
+  transform: translateY(-2px);
+}
+
+.cardActionIcon:active {
+  transform: scale(0.98);
 }
 
 /* ── 1. NET WORTH HERO CARD ── */
 .heroCard {
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 65%), #23201E;
+  position: relative;
+  background: radial-gradient(90% 75% at 50% 0%, #6B645B 0%, #3B3733 45%, #231F1C 100%);
   color: #fff;
-  border-radius: var(--r-xl);
-  padding: clamp(14px, 1.6vh, 22px) clamp(16px, 1.6vw, 24px);
+  border-radius: var(--r-hero);
+  padding: var(--card-padding);
   box-shadow: var(--shadow-hero);
-  border: 2px solid rgba(255, 255, 255, 0.12);
+  border: 4px solid #181615;
   display: flex;
   flex-direction: column;
-  gap: clamp(10px, 1.2vh, 16px);
+  gap: var(--card-gap-internal);
   min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+.heroCard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--noise-svg);
+  opacity: 0.04;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.heroTopRow,
+.heroNestedWhite,
+.heroChartContainer {
+  position: relative;
+  z-index: 1;
 }
 
 .heroTopRow {
@@ -197,18 +233,19 @@
 }
 
 .heroPreLabel {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   color: rgba(255, 255, 255, 0.65);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .heroBigAmount {
-  font-family: var(--font-display);
-  font-size: clamp(34px, 3.2vw, 48px);
-  font-weight: 300;
-  letter-spacing: -0.035em;
+  font-family: var(--font-ui);
+  font-size: var(--text-hero);
+  font-weight: 400;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   color: #ffffff;
   line-height: 1.05;
   margin-top: 2px;
@@ -217,7 +254,7 @@
 
 .heroDecimals {
   opacity: 0.35;
-  font-weight: 300;
+  font-weight: 400;
   margin-left: 2px;
 }
 
@@ -235,20 +272,21 @@
 }
 
 .currencySymbol {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-weight: 700;
 }
 
-/* Nested White Card inside Hero */
+/* Nested White Card inside Hero: Radius 24 inside 6px Dark Ring */
 .heroNestedWhite {
   background: #ffffff;
   color: var(--color-charcoal);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-hero-nested);
   padding: clamp(10px, 1.2vh, 14px) clamp(12px, 1.2vw, 16px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 6px #181615, 0 8px 20px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
   gap: clamp(6px, 0.8vh, 10px);
+  margin: 2px 2px;
 }
 
 .nestedTitleRow {
@@ -258,24 +296,25 @@
 }
 
 .nestedLabel {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   color: var(--color-text-muted);
   font-weight: 500;
 }
 
 .nestedAmount {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: clamp(17px, 1.6vw, 20px);
   font-weight: 400;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   color: var(--color-charcoal);
 }
 
 .nestedDecimals {
   opacity: 0.35;
-  font-weight: 300;
+  font-weight: 400;
 }
 
 .heroSplits {
@@ -284,10 +323,12 @@
   justify-content: space-between;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
   padding-top: 6px;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-caption);
   color: var(--color-charcoal);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 .splitItem {
@@ -303,7 +344,7 @@
   background: rgba(0, 0, 0, 0.08);
 }
 
-/* Two Action Buttons Split by a Hairline */
+/* Two Action Buttons Split by a Vertical Hairline */
 .heroActionButtonsRow {
   display: flex;
   align-items: center;
@@ -320,18 +361,23 @@
   gap: 5px;
   background: none;
   border: none;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-charcoal);
   cursor: pointer;
   padding: 4px 0;
-  transition: background 150ms ease;
   border-radius: var(--r-md);
+  transition: transform 150ms ease-out, opacity 150ms ease-out, background 150ms ease-out;
 }
 
 .heroActionBtn:hover {
   background: var(--color-canvas);
+  transform: translateY(-2px);
+}
+
+.heroActionBtn:active {
+  transform: scale(0.98);
 }
 
 .heroActionDivider {
@@ -348,7 +394,7 @@
 }
 
 .chartHeaderTiny {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-caption);
   color: rgba(255, 255, 255, 0.65);
   font-weight: 500;
@@ -378,29 +424,32 @@
 }
 
 .debtStatValGreen {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   white-space: nowrap;
 }
 
 .debtStatValRed {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-red);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   white-space: nowrap;
 }
 
 .debtStatVal {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-charcoal);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   white-space: nowrap;
 }
 
@@ -416,11 +465,12 @@
   gap: 8px;
   padding: 4px 6px;
   border-radius: var(--r-md);
-  transition: background 150ms ease;
+  transition: transform 150ms ease-out, background 150ms ease-out;
 }
 
 .personRow:hover {
   background: var(--color-canvas);
+  transform: translateY(-2px);
 }
 
 .personAvatar {
@@ -443,7 +493,7 @@
 }
 
 .personName {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 500;
   color: var(--color-charcoal);
@@ -453,7 +503,7 @@
 }
 
 .personSettled {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-text-muted);
@@ -463,19 +513,21 @@
 }
 
 .personOwed {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 .personOwe {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-red);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 /* ── 3. TODAY'S ROUTINE ── */
@@ -517,7 +569,7 @@
 
 .ringText {
   position: absolute;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
   color: var(--color-charcoal);
@@ -534,7 +586,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-charcoal);
@@ -552,8 +604,16 @@
   font-weight: 500;
   color: var(--color-text-muted);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: transform 150ms ease-out, background 150ms ease-out, color 150ms ease-out;
   width: fit-content;
+}
+
+.vacationToggle:hover {
+  transform: translateY(-2px);
+}
+
+.vacationToggle:active {
+  transform: scale(0.98);
 }
 
 .vacationActive {
@@ -575,11 +635,16 @@
   padding: 4px 6px;
   border-radius: var(--r-md);
   cursor: pointer;
-  transition: background 150ms ease;
+  transition: transform 150ms ease-out, background 150ms ease-out;
 }
 
 .miniTaskRow:hover {
   background: var(--color-canvas);
+  transform: translateY(-2px);
+}
+
+.miniTaskRow:active {
+  transform: scale(0.98);
 }
 
 .taskCheckCircle {
@@ -599,7 +664,7 @@
 }
 
 .taskRowName {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   color: var(--color-text);
   white-space: nowrap;
@@ -629,11 +694,13 @@
 }
 
 .sleepBigNumber {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: clamp(28px, 2.6vw, 34px);
-  font-weight: 350;
+  font-weight: 400;
   color: var(--color-charcoal);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 .sleepUnit {
@@ -728,11 +795,12 @@
   gap: 8px;
   padding: 4px 6px;
   border-radius: var(--r-md);
-  transition: background 150ms ease;
+  transition: transform 150ms ease-out, background 150ms ease-out;
 }
 
 .recentTxnRow:hover {
   background: var(--color-canvas);
+  transform: translateY(-2px);
 }
 
 .txnMainCol {
@@ -743,7 +811,7 @@
 }
 
 .txnNote {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 500;
   color: var(--color-charcoal);
@@ -768,20 +836,22 @@
 }
 
 .txnAmtIncome {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   white-space: nowrap;
 }
 
 .txnAmtExpense {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--color-charcoal);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
   white-space: nowrap;
 }
 
@@ -810,11 +880,16 @@
   padding: 4px 6px;
   border-radius: var(--r-md);
   cursor: pointer;
-  transition: background 150ms ease;
+  transition: transform 150ms ease-out, background 150ms ease-out;
 }
 
 .todoItemRow:hover {
   background: var(--color-canvas);
+  transform: translateY(-2px);
+}
+
+.todoItemRow:active {
+  transform: scale(0.98);
 }
 
 .todoCheckBtn {
@@ -830,7 +905,7 @@
 }
 
 .todoTitleText {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-label);
   color: var(--color-text);
   flex: 1;
@@ -873,7 +948,7 @@
 }
 
 .quickAddTodoBtn {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-charcoal);
@@ -881,13 +956,96 @@
   border: none;
   cursor: pointer;
   padding: 1px 3px;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
 }
 
 .quickAddTodoBtn:hover {
   text-decoration: underline;
+  transform: translateY(-2px);
 }
 
-/* ── Centered Empty States (Compact, No Vertical Clutter) ── */
+.quickAddTodoBtn:active {
+  transform: scale(0.98);
+}
+
+/* ── 7. WEEK STRIP (Column 3 Rebalance) ── */
+.weekStripRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.weekDayPill {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 2px;
+  border-radius: var(--r-md);
+  background: var(--color-canvas);
+  border: 1px solid rgba(0, 0, 0, 0.03);
+  transition: transform 150ms ease-out, background 150ms ease-out;
+  cursor: pointer;
+}
+
+.weekDayPill:hover {
+  background: var(--color-cream);
+  transform: translateY(-2px);
+}
+
+.weekDayPill:active {
+  transform: scale(0.98);
+}
+
+.weekDayToday {
+  background: var(--color-charcoal) !important;
+  color: #ffffff !important;
+  border-color: var(--color-charcoal) !important;
+  box-shadow: 0 3px 8px rgba(42, 39, 36, 0.2);
+}
+
+.weekDayName {
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.weekDayToday .weekDayName {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.weekDayNum {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.weekDayToday .weekDayNum {
+  color: #ffffff;
+}
+
+.weekDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.weekDotActive {
+  background: var(--color-green);
+}
+
+.weekDayToday .weekDotActive {
+  background: #ffffff;
+}
+
+/* ── Centered Empty States ── */
 .emptyCardCentered {
   display: flex;
   flex-direction: column;
@@ -896,7 +1054,7 @@
   text-align: center;
   padding: 14px 10px;
   color: var(--color-text-muted);
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-subtitle);
   gap: 6px;
 }
@@ -909,7 +1067,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: var(--text-caption);
   color: var(--color-text-muted);
   font-weight: 500;
@@ -921,6 +1079,15 @@
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+
+.emptyCardLink:hover {
+  transform: translateY(-2px);
+}
+
+.emptyCardLink:active {
+  transform: scale(0.98);
 }
 
 /* ── Tablet Responsive Layout (< 1100px) ── */
