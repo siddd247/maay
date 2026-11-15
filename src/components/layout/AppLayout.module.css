@@ -291,9 +291,15 @@
     height: 100dvh;
     margin: 0;
     border-radius: 0;
-    padding: var(--sp-3);
-    padding-bottom: calc(72px + var(--safe-bottom));
+    padding: 16px; /* Page padding 16px */
+    padding-bottom: calc(72px + var(--safe-bottom) + 16px);
     overflow-y: auto !important;
+  }
+
+  .pageMotionWrapper {
+    height: auto;
+    min-height: auto;
+    flex: none;
   }
 
   .tabBar {

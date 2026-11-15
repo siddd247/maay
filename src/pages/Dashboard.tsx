@@ -84,8 +84,21 @@ const DEMO_TODOS = [
 ];
 
 const DEMO_PEOPLE = [
-  { id: 'd-p-1', name: 'Rahul', balance: 500000 },
-  { id: 'd-p-2', name: 'Aman', balance: -200000 },
+  { id: 'd-p-1', name: 'Rahul Sharma', balance: 500000 },
+  { id: 'd-p-2', name: 'Aman Deep', balance: -200000 },
+  { id: 'd-p-3', name: 'Priya Patel', balance: 150000 },
+  { id: 'd-p-4', name: 'Siddharth V.', balance: 0 },
+  { id: 'd-p-5', name: 'Rohan Gupta', balance: -75000 },
+  { id: 'd-p-6', name: 'Kavita Menon', balance: 320000 },
+];
+
+const DEMO_PEOPLE_LARGE = [
+  { id: 'd-pl-1', name: 'Dr. Vikramaditya Singhania', balance: 999999900 },
+  { id: 'd-pl-2', name: 'Aman Deep Sharma', balance: -25000000 },
+  { id: 'd-pl-3', name: 'Priya Lakshmi Patel', balance: 12500000 },
+  { id: 'd-pl-4', name: 'Siddharth Venkatesh', balance: 0 },
+  { id: 'd-pl-5', name: 'Rohan Chandrashekhar Gupta', balance: -7500000 },
+  { id: 'd-pl-6', name: 'Kavita Narayanan Menon', balance: 32000000 },
 ];
 
 function formatShortDate(dateStr?: string): string {
@@ -125,7 +138,22 @@ export default function DashboardPage() {
 
   // Keyboard shortcut: Cmd+F or Ctrl+F focuses search input
   // Keyboard shortcut: G toggles dev-only 8px grid & card padding box overlay
+  // Keyboard shortcut: O toggles dev-only overflow inspection overlay
   const [showGridOverlay, setShowGridOverlay] = useState(false);
+  const [showOverflowOverlay, setShowOverflowOverlay] = useState(false);
+  const [overflowCount, setOverflowCount] = useState(0);
+
+  const [isNarrowScreen, setIsNarrowScreen] = useState(() => {
+    return typeof window !== 'undefined' ? window.innerWidth <= 768 : false;
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsNarrowScreen(window.innerWidth <= 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -144,15 +172,71 @@ export default function DashboardPage() {
       ) {
         setShowGridOverlay(prev => !prev);
       }
+      if (
+        (e.key === 'o' || e.key === 'O') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement)
+      ) {
+        setShowOverflowOverlay(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Demo Seed Flag (VITE_DEMO=1 only, or override via ?demo=0 / ?demo=1)
+  // Dev-only Overflow Scanner (Requirement 5)
+  useEffect(() => {
+    if (!showOverflowOverlay) {
+      document.querySelectorAll(`.${styles.overflowHighlight}`).forEach(el => {
+        el.classList.remove(styles.overflowHighlight);
+      });
+      setOverflowCount(0);
+      return;
+    }
+
+    const checkOverflow = () => {
+      let count = 0;
+      const allEls = document.querySelectorAll(`.${styles.dashboardContainer} *`);
+      allEls.forEach(el => {
+        const htmlEl = el as HTMLElement;
+        const style = window.getComputedStyle(htmlEl);
+        const isIntentionalEllipsis =
+          style.textOverflow === 'ellipsis' &&
+          (style.overflow === 'hidden' || style.overflowX === 'hidden');
+        if (
+          htmlEl.scrollWidth > htmlEl.clientWidth + 1 &&
+          htmlEl.clientWidth > 0 &&
+          !isIntentionalEllipsis &&
+          !htmlEl.classList.contains(styles.gridOverlay) &&
+          !htmlEl.classList.contains(styles.overflowBadge)
+        ) {
+          htmlEl.classList.add(styles.overflowHighlight);
+          console.warn('[Overflow Detected]', htmlEl, {
+            scrollWidth: htmlEl.scrollWidth,
+            clientWidth: htmlEl.clientWidth,
+            className: htmlEl.className,
+          });
+          count++;
+        } else {
+          htmlEl.classList.remove(styles.overflowHighlight);
+        }
+      });
+      setOverflowCount(count);
+    };
+
+    checkOverflow();
+    window.addEventListener('resize', checkOverflow);
+    return () => window.removeEventListener('resize', checkOverflow);
+  }, [showOverflowOverlay]);
+
+  // Demo Seed Flag (VITE_DEMO=1 only, or override via ?demo=0 / ?demo=1 / ?large=1)
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const isLargeAmounts = searchParams?.get('large') === '1';
   const isDemoMode =
-    (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
+    (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1' || isLargeAmounts) &&
     searchParams?.get('demo') !== '0' &&
     rawAccounts.length === 0 &&
     rawTransactions.length === 0;
@@ -414,13 +498,13 @@ export default function DashboardPage() {
   }, [todayStr, isDemoMode, rawCompletions]);
 
   // Formatting Money Values
-  const nwPaise = isDemoMode ? 24500000 : totals.netWorth;
-  const liqPaise = isDemoMode ? 6850000 : totals.liquid;
-  const handPaise = isDemoMode ? 850000 : totals.cashInHand;
-  const onlinePaise = isDemoMode ? 6000000 : totals.online;
-  const owedToMePaise = isDemoMode ? 500000 : totals.owedToMe;
-  const iOwePaise = isDemoMode ? 200000 : totals.iOwe;
-  const netDebtPaise = isDemoMode ? 300000 : totals.netPeople;
+  const nwPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 24500000 : totals.netWorth;
+  const liqPaise = isLargeAmounts ? 68500000 : isDemoMode ? 6850000 : totals.liquid;
+  const handPaise = isLargeAmounts ? 8500000 : isDemoMode ? 850000 : totals.cashInHand;
+  const onlinePaise = isLargeAmounts ? 60000000 : isDemoMode ? 6000000 : totals.online;
+  const owedToMePaise = isLargeAmounts ? 999999900 : isDemoMode ? 500000 : totals.owedToMe;
+  const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 200000 : totals.iOwe;
+  const netDebtPaise = isLargeAmounts ? 749999900 : isDemoMode ? 300000 : totals.netPeople;
 
   const nw = formatPaise(nwPaise);
   const liq = formatPaise(liqPaise);
@@ -515,6 +599,17 @@ export default function DashboardPage() {
         </>
       )}
 
+      {showOverflowOverlay && (
+        <div className={styles.overflowBadge}>
+          <span className={overflowCount > 0 ? styles.overflowDot : styles.overflowDotOk} />
+          <span>
+            {overflowCount > 0
+              ? `Overflow Check [O]: ${overflowCount} element${overflowCount > 1 ? 's' : ''} overflowing`
+              : 'Overflow Check [O]: No overflow detected'}
+          </span>
+        </div>
+      )}
+
       {/* ── Top Header Row with Search Pill & Action Icons ── */}
       <header className={styles.topHeader}>
         <div className={styles.searchBar}>
@@ -588,12 +683,18 @@ export default function DashboardPage() {
 
               <div className={styles.heroSplits}>
                 <div className={styles.splitItem}>
-                  <Wallet size={12} strokeWidth={1.5} />
-                  <span>In-hand: {hand.formatted}</span>
+                  <div className={styles.splitItemLeft}>
+                    <Wallet size={12} strokeWidth={1.5} />
+                    <span className={styles.splitLabel}>In-hand</span>
+                  </div>
+                  <span className={styles.splitAmount}>{hand.formatted}</span>
                 </div>
                 <div className={styles.splitItem}>
-                  <Building2 size={12} strokeWidth={1.5} />
-                  <span>Online: {online.formatted}</span>
+                  <div className={styles.splitItemLeft}>
+                    <Building2 size={12} strokeWidth={1.5} />
+                    <span className={styles.splitLabel}>Online</span>
+                  </div>
+                  <span className={styles.splitAmount}>{online.formatted}</span>
                 </div>
               </div>
 
@@ -667,11 +768,17 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Active People List (20px between tiles and list, 52px rows, 8px between rows, whole rows only) */}
+            {/* Active People List (20px between tiles and list, 56px rows in narrow, 52px in desktop, whole rows only) */}
             <div className={styles.peopleList}>
               {(() => {
-                const list = peopleWithBalances.length > 0 ? peopleWithBalances : isDemoMode ? DEMO_PEOPLE : [];
-                const MAX_PEOPLE = 2;
+                const list = peopleWithBalances.length > 0
+                  ? peopleWithBalances
+                  : isLargeAmounts
+                  ? DEMO_PEOPLE_LARGE
+                  : isDemoMode
+                  ? DEMO_PEOPLE
+                  : [];
+                const MAX_PEOPLE = isNarrowScreen ? 5 : 2;
                 const visible = list.slice(0, MAX_PEOPLE);
                 const hasMore = list.length > MAX_PEOPLE;
 
@@ -707,8 +814,8 @@ export default function DashboardPage() {
                               style={{ color: isReceivable && bal > 0 ? 'var(--color-green)' : 'var(--color-red)' }}
                             >
                               {isReceivable && bal > 0
-                                ? `+₹${Math.abs(bal / 100).toLocaleString('en-IN')}`
-                                : `-₹${Math.abs(bal / 100).toLocaleString('en-IN')}`}
+                                ? `+${formatPaise(Math.abs(bal)).formatted}`
+                                : `-${formatPaise(Math.abs(bal)).formatted}`}
                             </span>
                           )}
                         </div>
