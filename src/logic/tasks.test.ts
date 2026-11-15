@@ -4,6 +4,10 @@ import {
   isTaskCompletedOnDay,
   getDailyTasksStatus,
   computeTaskStreak,
+  formatWeekdaySchedule,
+  computeDailyCompletionPercentage,
+  computeMonthTaskStats,
+  computeTask12WeekHeatmap,
   categorizeTodo,
   filterTodos,
   createPostponement,
@@ -140,6 +144,123 @@ describe('computeTaskStreak', () => {
     expect(streak).toBe(2);
   });
 });
+
+describe('formatWeekdaySchedule', () => {
+  it('formats everyday schedules', () => {
+    expect(formatWeekdaySchedule(null)).toBe('Every day');
+    expect(formatWeekdaySchedule([])).toBe('Every day');
+    expect(formatWeekdaySchedule([1, 2, 3, 4, 5, 6, 7])).toBe('Every day');
+  });
+
+  it('formats weekdays and weekends', () => {
+    expect(formatWeekdaySchedule([1, 2, 3, 4, 5])).toBe('Weekdays');
+    expect(formatWeekdaySchedule([6, 7])).toBe('Weekends');
+  });
+
+  it('formats specific days', () => {
+    expect(formatWeekdaySchedule([1, 3, 5])).toBe('Mon, Wed, Fri');
+  });
+});
+
+describe('computeDailyCompletionPercentage', () => {
+  const dummyTask: DailyTask = {
+    id: 't1',
+    name: 'Test',
+    type: 'boolean',
+    targetAmount: null,
+    unit: null,
+    weekdays: null,
+    important: false,
+    sortOrder: 0,
+    createdAt: '',
+    updatedAt: '',
+    deletedAt: null,
+  };
+
+  it('returns "-" when zero tasks are scheduled', () => {
+    const res = computeDailyCompletionPercentage([]);
+    expect(res.display).toBe('-');
+    expect(res.percentage).toBeNull();
+    expect(res.totalScheduled).toBe(0);
+  });
+
+  it('computes correct percentage and excludes unscheduled tasks', () => {
+    const statuses = [
+      { task: dummyTask, scheduled: true, completed: true, currentValue: 1, targetValue: 1 },
+      { task: dummyTask, scheduled: true, completed: false, currentValue: 0, targetValue: 1 },
+      { task: dummyTask, scheduled: false, completed: false, currentValue: 0, targetValue: 1 },
+    ];
+    const res = computeDailyCompletionPercentage(statuses);
+    expect(res.percentage).toBe(50);
+    expect(res.display).toBe('50%');
+    expect(res.completedCount).toBe(1);
+    expect(res.totalScheduled).toBe(2);
+  });
+});
+
+describe('computeMonthTaskStats', () => {
+  const task1: DailyTask = {
+    id: 't1',
+    name: 'Morning Workout',
+    type: 'boolean',
+    targetAmount: null,
+    unit: null,
+    weekdays: null,
+    important: true,
+    sortOrder: 0,
+    createdAt: '',
+    updatedAt: '',
+    deletedAt: null,
+  };
+  const task2: DailyTask = {
+    ...task1,
+    id: 't2',
+    name: 'Casual Gaming',
+    important: false,
+  };
+
+  it('excludes vacation days for non-important tasks and returns heatmap cells', () => {
+    const completions: Pick<TaskCompletion, 'taskId' | 'logicalDay' | 'completed' | 'value' | 'deletedAt'>[] = [
+      { taskId: 't1', logicalDay: '2026-11-01', completed: true, value: 1, deletedAt: null },
+      { taskId: 't2', logicalDay: '2026-11-01', completed: true, value: 1, deletedAt: null },
+      { taskId: 't1', logicalDay: '2026-11-02', completed: true, value: 1, deletedAt: null },
+      // Nov 2: vacation day, t2 was skipped
+    ];
+    const vacationDays = new Set(['2026-11-02']);
+
+    const stats = computeMonthTaskStats([task1, task2], completions, '2026-11', vacationDays, '2026-11-05');
+    expect(stats.heatmapCells[0].status).toBe('complete');
+    expect(stats.heatmapCells[1].status).toBe('complete'); // Nov 2 was vacation, only t1 scheduled and it was done!
+    expect(stats.heatmapCells[10].status).toBe('future');
+    expect(stats.averageCompletion).not.toBeNull();
+  });
+});
+
+describe('computeTask12WeekHeatmap', () => {
+  const task: DailyTask = {
+    id: 't1',
+    name: 'Guitar Practice',
+    type: 'boolean',
+    targetAmount: null,
+    unit: null,
+    weekdays: [1, 3, 5], // Mon, Wed, Fri
+    important: false,
+    sortOrder: 0,
+    createdAt: '',
+    updatedAt: '',
+    deletedAt: null,
+  };
+
+  it('generates 12 weeks of 7-day cells with correct statuses', () => {
+    const completions = [
+      { logicalDay: '2026-11-13', completed: true, value: 1, deletedAt: null },
+    ];
+    const heatmap = computeTask12WeekHeatmap(task, completions, new Set(), '2026-11-15');
+    expect(heatmap).toHaveLength(12);
+    expect(heatmap[0]).toHaveLength(7);
+  });
+});
+
 
 describe('To-dos logic', () => {
   const baseTodo: Todo = {

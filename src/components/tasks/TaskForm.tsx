@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { db, type DailyTask } from '../../db';
-import styles from '../../pages/ledger/ledger.module.css';
+import { TextField, Switch } from '../ui/Fields';
+import SegmentedTabs from '../ui/SegmentedTabs';
 
 interface TaskFormProps {
   task?: DailyTask | null;
@@ -10,49 +11,47 @@ interface TaskFormProps {
 }
 
 const WEEKDAYS = [
-  { val: 1, label: 'M' },
-  { val: 2, label: 'T' },
-  { val: 3, label: 'W' },
-  { val: 4, label: 'T' },
-  { val: 5, label: 'F' },
-  { val: 6, label: 'S' },
-  { val: 7, label: 'S' },
+  { val: 1, label: 'M', name: 'Mon' },
+  { val: 2, label: 'T', name: 'Tue' },
+  { val: 3, label: 'W', name: 'Wed' },
+  { val: 4, label: 'T', name: 'Thu' },
+  { val: 5, label: 'F', name: 'Fri' },
+  { val: 6, label: 'S', name: 'Sat' },
+  { val: 7, label: 'S', name: 'Sun' },
 ];
 
 export default function TaskForm({ task, onSave, onCancel }: TaskFormProps) {
-  const [name, setName] = useState('');
-  const [type, setType] = useState<'boolean' | 'amount'>('boolean');
-  const [targetAmount, setTargetAmount] = useState('');
-  const [unit, setUnit] = useState('');
-  const [selectedDays, setSelectedDays] = useState<number[]>([]);
-  const [everyday, setEveryday] = useState(true);
-  const [important, setImportant] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (task) {
-      setName(task.name);
-      setType(task.type);
-      setTargetAmount(task.targetAmount ? String(task.targetAmount) : '');
-      setUnit(task.unit ?? '');
-      setImportant(task.important);
-      if (task.weekdays && task.weekdays.length > 0) {
-        setSelectedDays(task.weekdays);
-        setEveryday(false);
-      } else {
-        setEveryday(true);
-        setSelectedDays([]);
-      }
+  const [name, setName] = useState(() => task?.name ?? '');
+  const [type, setType] = useState<'boolean' | 'amount'>(() => task?.type ?? 'boolean');
+  const [targetAmount, setTargetAmount] = useState(() => (task?.targetAmount ? String(task.targetAmount) : ''));
+  const [unit, setUnit] = useState(() => task?.unit ?? '');
+  const [selectedDays, setSelectedDays] = useState<number[]>(() => {
+    if (task?.weekdays && task.weekdays.length > 0) {
+      return task.weekdays;
     }
-  }, [task]);
+    return [1, 2, 3, 4, 5, 6, 7];
+  });
+  const [important, setImportant] = useState(() => task?.important ?? false);
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState('');
 
   const toggleDay = (day: number) => {
     if (selectedDays.includes(day)) {
-      setSelectedDays(selectedDays.filter(d => d !== day));
+      if (selectedDays.length === 1) {
+        setError('At least one day must be scheduled');
+        return;
+      }
+      setError('');
+      setSelectedDays(selectedDays.filter((d) => d !== day));
     } else {
+      setError('');
       setSelectedDays([...selectedDays, day].sort());
     }
   };
+
+  const handleSelectAll = () => setSelectedDays([1, 2, 3, 4, 5, 6, 7]);
+  const handleSelectWeekdays = () => setSelectedDays([1, 2, 3, 4, 5]);
+  const handleSelectWeekends = () => setSelectedDays([6, 7]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,12 +64,12 @@ export default function TaskForm({ task, onSave, onCancel }: TaskFormProps) {
     if (type === 'amount') {
       parsedTarget = parseFloat(targetAmount);
       if (isNaN(parsedTarget) || parsedTarget <= 0) {
-        setError('Please provide a valid target amount');
+        setError('Please provide a valid target amount (greater than 0)');
         return;
       }
     }
 
-    const weekdays = everyday ? null : (selectedDays.length > 0 ? selectedDays : null);
+    const weekdays = selectedDays.length === 7 ? null : selectedDays;
     const now = new Date().toISOString();
 
     if (task) {
@@ -92,7 +91,7 @@ export default function TaskForm({ task, onSave, onCancel }: TaskFormProps) {
         unit: type === 'amount' ? unit.trim() || null : null,
         weekdays,
         important,
-        sortOrder: 0,
+        sortOrder: Date.now(),
         createdAt: now,
         updatedAt: now,
         deletedAt: null,
@@ -103,158 +102,220 @@ export default function TaskForm({ task, onSave, onCancel }: TaskFormProps) {
     onSave();
   };
 
-  const handleDelete = async () => {
-    if (!task) return;
-    const now = new Date().toISOString();
-    await db.dailyTasks.update(task.id, { deletedAt: now, updatedAt: now });
-    onSave();
-  };
-
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <h3 className={styles.sectionTitle} style={{ marginBottom: 'var(--sp-4)' }}>
-        {task ? 'Edit Daily Task' : 'New Daily Task'}
-      </h3>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
+      {error && (
+        <div
+          style={{
+            padding: '8px 12px',
+            background: 'rgba(186, 50, 40, 0.08)',
+            border: '1px solid rgba(186, 50, 40, 0.2)',
+            borderRadius: 'var(--r-md)',
+            color: 'var(--color-red)',
+            fontSize: 12,
+            fontWeight: 500,
+          }}
+        >
+          {error}
+        </div>
+      )}
 
-      {error && <div style={{ color: 'var(--color-red)', marginBottom: 'var(--sp-3)', fontSize: 13 }}>{error}</div>}
+      {/* Task Name */}
+      <TextField
+        label="Task Name"
+        placeholder="e.g. Exercise, Read 20 pages, Deep work"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        autoFocus
+      />
 
-      <div className={styles.field}>
-        <label className={styles.label}>Task Name</label>
-        <input
-          className={styles.input}
-          placeholder="e.g. Read books, Morning jog, Code"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          autoFocus
+      {/* Type Selector */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Task Type</label>
+        <SegmentedTabs
+          tabs={[
+            { id: 'boolean', label: 'Done / Not done' },
+            { id: 'amount', label: 'Amount-based' },
+          ]}
+          activeId={type}
+          onChange={(id) => setType(id as 'boolean' | 'amount')}
         />
       </div>
 
-      <div className={styles.tabs} style={{ marginBottom: 'var(--sp-4)' }}>
-        <button
-          type="button"
-          className={`${styles.tab} ${type === 'boolean' ? styles.tabActive : ''}`}
-          onClick={() => setType('boolean')}
-        >
-          Done / Not Done
-        </button>
-        <button
-          type="button"
-          className={`${styles.tab} ${type === 'amount' ? styles.tabActive : ''}`}
-          onClick={() => setType('amount')}
-        >
-          Target Amount
-        </button>
-      </div>
-
+      {/* Amount-based Inputs */}
       {type === 'amount' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-3)', marginBottom: 'var(--sp-4)' }}>
-          <div>
-            <label className={styles.label}>Target Amount</label>
-            <input
-              className={styles.input}
-              placeholder="e.g. 30"
+        <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
+          <div style={{ flex: 1 }}>
+            <TextField
+              label="Target Goal"
+              placeholder="e.g. 45"
+              type="number"
               value={targetAmount}
-              onChange={e => setTargetAmount(e.target.value)}
-              inputMode="numeric"
+              onChange={(e) => setTargetAmount(e.target.value)}
             />
           </div>
-          <div>
-            <label className={styles.label}>Unit</label>
-            <input
-              className={styles.input}
+          <div style={{ flex: 1 }}>
+            <TextField
+              label="Unit of Measurement"
               placeholder="e.g. min, pages, km"
               value={unit}
-              onChange={e => setUnit(e.target.value)}
+              onChange={(e) => setUnit(e.target.value)}
             />
           </div>
         </div>
       )}
 
-      <div className={styles.field}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--sp-2)' }}>
-          <label className={styles.label} style={{ margin: 0 }}>Schedule</label>
-          <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+      {/* Weekday Schedule Chips */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>
+            Schedule
+          </label>
+          <div style={{ display: 'flex', gap: 6 }}>
             <button
               type="button"
-              className={`${styles.btn} ${styles.btnSmall} ${everyday ? styles.btnPrimary : styles.btnSecondary}`}
-              onClick={() => {
-                setEveryday(true);
-                setSelectedDays([]);
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: 11,
+                color: 'var(--color-text-muted)',
+                cursor: 'pointer',
               }}
+              onClick={handleSelectAll}
             >
               Everyday
             </button>
+            <span style={{ color: 'var(--color-text-muted)', fontSize: 11 }}>·</span>
             <button
               type="button"
-              className={`${styles.btn} ${styles.btnSmall} ${!everyday ? styles.btnPrimary : styles.btnSecondary}`}
-              onClick={() => setEveryday(false)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: 11,
+                color: 'var(--color-text-muted)',
+                cursor: 'pointer',
+              }}
+              onClick={handleSelectWeekdays}
             >
-              Pick days
+              Weekdays
+            </button>
+            <span style={{ color: 'var(--color-text-muted)', fontSize: 11 }}>·</span>
+            <button
+              type="button"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: 11,
+                color: 'var(--color-text-muted)',
+                cursor: 'pointer',
+              }}
+              onClick={handleSelectWeekends}
+            >
+              Weekends
             </button>
           </div>
         </div>
 
-        {!everyday && (
-          <div style={{ display: 'flex', gap: 'var(--sp-2)', marginTop: 'var(--sp-2)' }}>
-            {WEEKDAYS.map(day => {
-              const active = selectedDays.includes(day.val);
-              return (
-                <button
-                  key={day.val}
-                  type="button"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    background: active ? 'var(--color-charcoal)' : 'var(--color-cream)',
-                    color: active ? '#fff' : 'var(--color-text)',
-                    fontWeight: 600,
-                    fontSize: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  onClick={() => toggleDay(day.val)}
-                >
-                  {day.label}
-                </button>
-              );
-            })}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+          {WEEKDAYS.map((day) => {
+            const isSelected = selectedDays.includes(day.val);
+            return (
+              <button
+                key={day.val}
+                type="button"
+                onClick={() => toggleDay(day.val)}
+                title={day.name}
+                style={{
+                  flex: 1,
+                  height: 38,
+                  borderRadius: 'var(--r-lg)',
+                  border: isSelected ? '1px solid var(--color-charcoal)' : '1px solid rgba(42, 39, 36, 0.1)',
+                  background: isSelected ? 'var(--color-charcoal)' : '#ffffff',
+                  color: isSelected ? '#ffffff' : 'var(--color-charcoal)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 150ms ease',
+                }}
+              >
+                {day.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Important Switch */}
+      <div
+        style={{
+          padding: 'var(--space-16)',
+          background: 'rgba(233, 227, 216, 0.25)',
+          borderRadius: 'var(--r-lg)',
+          border: '1px solid rgba(42, 39, 36, 0.06)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-charcoal)' }}>Important Task</div>
+          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
+            Only important tasks count during vacation mode
           </div>
-        )}
+        </div>
+        <Switch checked={important} onChange={setImportant} />
       </div>
 
-      <div className={styles.checkRow} style={{ marginTop: 'var(--sp-4)' }}>
-        <input
-          type="checkbox"
-          id="important"
-          checked={important}
-          onChange={e => setImportant(e.target.checked)}
-        />
-        <label htmlFor="important" className={styles.checkLabel}>
-          Important task (counted during Vacation mode)
-        </label>
-      </div>
+      {/* Notes */}
+      <TextField
+        label="Notes (optional)"
+        placeholder="e.g. Best done before breakfast"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
 
-      <div className={styles.formActions}>
-        <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`}>
+      {/* Action Buttons */}
+      <div
+        style={{
+          display: 'flex',
+          gap: 'var(--space-8)',
+          marginTop: 'var(--space-8)',
+          paddingTop: 'var(--space-16)',
+          borderTop: '1px solid rgba(42, 39, 36, 0.08)',
+        }}
+      >
+        <button
+          type="submit"
+          style={{
+            flex: 1,
+            padding: '10px 16px',
+            background: 'var(--color-charcoal)',
+            color: '#ffffff',
+            borderRadius: 'var(--r-lg)',
+            fontSize: 13,
+            fontWeight: 500,
+            border: 'none',
+            cursor: 'pointer',
+          }}
+        >
           {task ? 'Save Changes' : 'Create Task'}
         </button>
-        <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={onCancel}>
+        <button
+          type="button"
+          onClick={onCancel}
+          style={{
+            padding: '10px 16px',
+            background: 'transparent',
+            color: 'var(--color-text-muted)',
+            borderRadius: 'var(--r-lg)',
+            fontSize: 13,
+            border: 'none',
+            cursor: 'pointer',
+          }}
+        >
           Cancel
         </button>
-        {task && (
-          <button
-            type="button"
-            className={`${styles.btn} ${styles.btnDanger}`}
-            style={{ marginLeft: 'auto' }}
-            onClick={handleDelete}
-          >
-            Delete
-          </button>
-        )}
       </div>
     </form>
   );
 }
-
