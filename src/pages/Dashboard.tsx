@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -90,6 +90,12 @@ const DEMO_PEOPLE = [
   { id: 'd-p-4', name: 'Siddharth V.', balance: 0 },
   { id: 'd-p-5', name: 'Rohan Gupta', balance: -75000 },
   { id: 'd-p-6', name: 'Kavita Menon', balance: 320000 },
+  { id: 'd-p-7', name: 'Ananya Roy', balance: -120000 },
+  { id: 'd-p-8', name: 'Vikram Mehta', balance: 450000 },
+  { id: 'd-p-9', name: 'Sneha Rao', balance: -50000 },
+  { id: 'd-p-10', name: 'Arjun Nair', balance: 210000 },
+  { id: 'd-p-11', name: 'Tanvi Kapoor', balance: -90000 },
+  { id: 'd-p-12', name: 'Devendra Joshi', balance: 0 },
 ];
 
 const DEMO_PEOPLE_LARGE = [
@@ -99,6 +105,12 @@ const DEMO_PEOPLE_LARGE = [
   { id: 'd-pl-4', name: 'Siddharth Venkatesh', balance: 0 },
   { id: 'd-pl-5', name: 'Rohan Chandrashekhar Gupta', balance: -7500000 },
   { id: 'd-pl-6', name: 'Kavita Narayanan Menon', balance: 32000000 },
+  { id: 'd-pl-7', name: 'Ananya Shrikant Roy', balance: -12000000 },
+  { id: 'd-pl-8', name: 'Vikramaditya Rao Mehta', balance: 45000000 },
+  { id: 'd-pl-9', name: 'Sneha Muralidhar Rao', balance: -5000000 },
+  { id: 'd-pl-10', name: 'Arjun Somasekhar Nair', balance: 21000000 },
+  { id: 'd-pl-11', name: 'Tanvi Rajesh Kapoor', balance: -9000000 },
+  { id: 'd-pl-12', name: 'Devendra Joshi', balance: 0 },
 ];
 
 function formatShortDate(dateStr?: string): string {
@@ -146,6 +158,39 @@ export default function DashboardPage() {
   const [isNarrowScreen, setIsNarrowScreen] = useState(() => {
     return typeof window !== 'undefined' ? window.innerWidth <= 768 : false;
   });
+
+  const peopleListRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  const checkPeopleScroll = useCallback(() => {
+    const el = peopleListRef.current;
+    if (!el) return;
+    const canScroll = el.scrollHeight > el.clientHeight + 1;
+    const isAtBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    setHasMoreBelow(canScroll && !isAtBottom);
+  }, []);
+
+  useEffect(() => {
+    const el = peopleListRef.current;
+    if (!el) return;
+    checkPeopleScroll();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        checkPeopleScroll();
+      });
+      ro.observe(el);
+    }
+
+    el.addEventListener('scroll', checkPeopleScroll, { passive: true });
+    window.addEventListener('resize', checkPeopleScroll);
+    return () => {
+      el.removeEventListener('scroll', checkPeopleScroll);
+      window.removeEventListener('resize', checkPeopleScroll);
+      if (ro) ro.disconnect();
+    };
+  }, [checkPeopleScroll]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -768,8 +813,14 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Active People List (20px between tiles and list, 56px rows in narrow, 52px in desktop, whole rows only) */}
-            <div className={styles.peopleList}>
+            {/* Active People List (Scrollable on desktop, 52px rows, tabindex 0) */}
+            <div
+              ref={peopleListRef}
+              className={`${styles.peopleList} ${hasMoreBelow ? styles.peopleListFadeBottom : ''}`}
+              tabIndex={0}
+              role="region"
+              aria-label="People & debts list"
+            >
               {(() => {
                 const list = peopleWithBalances.length > 0
                   ? peopleWithBalances
@@ -778,9 +829,9 @@ export default function DashboardPage() {
                   : isDemoMode
                   ? DEMO_PEOPLE
                   : [];
-                const MAX_PEOPLE = isNarrowScreen ? 5 : 2;
-                const visible = list.slice(0, MAX_PEOPLE);
-                const hasMore = list.length > MAX_PEOPLE;
+                // On desktop, show all people (no cap); on mobile/narrow screen cap at 5
+                const visible = isNarrowScreen ? list.slice(0, 5) : list;
+                const hasMore = isNarrowScreen && list.length > 5;
 
                 if (list.length === 0) {
                   return (
@@ -823,7 +874,7 @@ export default function DashboardPage() {
                     })}
                     {hasMore && (
                       <Link to="/ledger" className={styles.viewMoreRow}>
-                        + {list.length - MAX_PEOPLE} more · View all
+                        + {list.length - 5} more · View all
                       </Link>
                     )}
                   </>

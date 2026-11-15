@@ -488,25 +488,39 @@
 }
 
 /* ── 2. PEOPLE & DEBTS ── */
-/* 3 stat tiles in equal 3-column grid with 12px gaps, 12px 14px padding */
+.colPeople {
+  flex: 1 1 0;
+  min-height: 250px; /* Header + summary + at least 1.5 rows fit */
+  display: flex;
+  flex-direction: column;
+}
+
+.colPeople .cardHeader {
+  flex-shrink: 0;
+  margin-bottom: 16px; /* 16px below header to summary block */
+}
+
+/* 3 stat tiles in equal 3-column grid with 12px gaps, 10px 12px padding */
 .debtSummaryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-12); /* 12px gaps */
+  gap: 12px; /* 12px gaps */
   margin-top: 0;
   width: 100%;
+  flex-shrink: 0; /* fixed, never inside scroll area and never clipped */
 }
 
 .debtStatBox {
   background: var(--color-canvas);
   border-radius: var(--r-md);
-  padding: 12px 14px; /* 12px 14px padding */
+  padding: 10px 12px; /* padding 10px 12px */
   display: flex;
   flex-direction: column;
   align-items: flex-start; /* left-aligned */
   gap: var(--space-4); /* spaced 4px apart */
   border: 1px solid rgba(0, 0, 0, 0.03);
   box-sizing: border-box;
+  min-width: 0;
 }
 
 .debtStatLabel {
@@ -514,11 +528,14 @@
   font-size: 12px;
   color: var(--color-text-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
 }
 
 .debtStatValGreen {
   font-family: var(--font-digit);
-  font-size: clamp(14px, 1.15vw, 15px);
+  font-size: clamp(13px, 1.1vw, 15px);
   font-weight: 600;
   color: var(--color-green);
   font-variant-numeric: tabular-nums;
@@ -528,7 +545,7 @@
 
 .debtStatValRed {
   font-family: var(--font-digit);
-  font-size: clamp(14px, 1.15vw, 15px);
+  font-size: clamp(13px, 1.1vw, 15px);
   font-weight: 600;
   color: var(--color-red);
   font-variant-numeric: tabular-nums;
@@ -538,7 +555,7 @@
 
 .debtStatVal {
   font-family: var(--font-digit);
-  font-size: clamp(14px, 1.15vw, 15px);
+  font-size: clamp(13px, 1.1vw, 15px);
   font-weight: 600;
   color: var(--color-charcoal);
   font-variant-numeric: tabular-nums;
@@ -546,19 +563,56 @@
   white-space: nowrap;
 }
 
-/* 20px between tiles and person list; 52px row height; 8px between rows */
+/* Person list: flex 1 1 0, min-height 0, overflow-y auto, margin-top 16px */
 .peopleList {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  overflow-y: auto;
+  margin-top: 16px; /* 16px below summary block */
   display: flex;
   flex-direction: column;
   gap: var(--space-8); /* 8px between rows */
-  margin-top: var(--space-20); /* 20px between tiles and person list */
   width: 100%;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 150ms ease;
+  outline: none;
+}
+
+.peopleList:hover,
+.peopleList:focus,
+.peopleList:focus-within {
+  scrollbar-color: #C9C1B6 transparent;
+}
+
+.peopleList::-webkit-scrollbar {
+  width: 5px;
+}
+
+.peopleList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.peopleList::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 4px;
+  transition: background-color 150ms ease;
+}
+
+.peopleList:hover::-webkit-scrollbar-thumb,
+.peopleList:focus::-webkit-scrollbar-thumb,
+.peopleList:focus-within::-webkit-scrollbar-thumb {
+  background: #C9C1B6;
+}
+
+.peopleListFadeBottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent 100%);
 }
 
 .personRow {
-  height: 52px; /* Each person row is 52px tall */
+  height: 52px; /* Each person row is 52px tall on desktop */
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -566,6 +620,7 @@
   padding: 0; /* No extra horizontal padding: aligns with card title & tiles */
   border-radius: var(--r-md);
   transition: transform 150ms ease-out;
+  flex-shrink: 0;
 }
 
 .personAvatar {
@@ -1487,6 +1542,18 @@
     border-top: 1px solid rgba(0, 0, 0, 0.06);
   }
 
+  /* Week strip adjustments on narrow */
+  .weekStripRow {
+    gap: 4px;
+  }
+
+  .weekDayPill {
+    height: 58px;
+  }
+}
+
+/* ── Container Query: Stacked rows layout ONLY below 380px inner card width ── */
+@container (max-width: 380px) {
   /* 3. People & Debts tiles (narrow): stacked list inside one rounded container */
   .debtSummaryGrid {
     display: flex;
@@ -1562,17 +1629,6 @@
   }
 
   /* 4. Person rows (narrow) */
-  .peopleList {
-    flex: none;
-    height: auto;
-    min-height: auto;
-    max-height: none;
-    overflow: visible;
-    margin-top: 20px;
-    gap: 8px;
-    width: 100%;
-  }
-
   .personRow {
     height: 56px; /* Row height 56px */
     padding: 0; /* same inner left and right edges as stacked list */
@@ -1583,55 +1639,111 @@
     min-width: 0;
     box-sizing: border-box;
   }
+}
 
-  .personAvatar {
-    width: 36px; /* avatar 36px */
-    height: 36px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .personInfo {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .personName {
-    font-family: var(--font-title);
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--color-charcoal);
-    white-space: nowrap;
+/* ── Desktop Layout (>= 1100px): People & Debts NEVER shows stacked layout ── */
+@media (min-width: 1100px) {
+  .colPeople {
+    flex: 1 1 0;
+    min-height: 250px; /* Header + summary + at least 1.5 rows */
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    display: block;
   }
 
-  .personAmount {
-    font-family: var(--font-digit);
-    font-size: 15px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
-    white-space: nowrap;
-    margin-left: auto;
-    text-align: right;
+  .colPeople .cardHeader {
     flex-shrink: 0;
+    margin-bottom: 16px; /* 16px below header to summary block */
   }
 
-  .personSettled {
-    margin-left: auto;
-    flex-shrink: 0;
+  .colPeople .debtSummaryGrid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    flex-shrink: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
   }
 
-  /* Week strip adjustments on narrow */
-  .weekStripRow {
-    gap: 4px;
+  .colPeople .debtStatBox {
+    background: var(--color-canvas) !important;
+    border-radius: var(--r-md) !important;
+    padding: 10px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: var(--space-4) !important;
+    border: 1px solid rgba(0, 0, 0, 0.03) !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
   }
 
-  .weekDayPill {
-    height: 58px;
+  .colPeople .debtStatBox:not(:last-child) {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .colPeople .debtStatLabel {
+    font-family: var(--font-sub) !important;
+    font-size: 12px !important;
+    color: var(--color-text-muted) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    width: 100% !important;
+  }
+
+  .colPeople .debtStatValGreen {
+    font-family: var(--font-digit) !important;
+    font-size: clamp(13px, 1.1vw, 15px) !important;
+    font-weight: 600 !important;
+    color: var(--color-green) !important;
+    font-variant-numeric: tabular-nums !important;
+    font-feature-settings: "tnum" !important;
+    white-space: nowrap !important;
+    margin-left: 0 !important;
+    text-align: left !important;
+  }
+
+  .colPeople .debtStatValRed {
+    font-family: var(--font-digit) !important;
+    font-size: clamp(13px, 1.1vw, 15px) !important;
+    font-weight: 600 !important;
+    color: var(--color-red) !important;
+    font-variant-numeric: tabular-nums !important;
+    font-feature-settings: "tnum" !important;
+    white-space: nowrap !important;
+    margin-left: 0 !important;
+    text-align: left !important;
+  }
+
+  .colPeople .debtStatVal {
+    font-family: var(--font-digit) !important;
+    font-size: clamp(13px, 1.1vw, 15px) !important;
+    font-weight: 600 !important;
+    color: var(--color-charcoal) !important;
+    font-variant-numeric: tabular-nums !important;
+    font-feature-settings: "tnum" !important;
+    white-space: nowrap !important;
+    margin-left: 0 !important;
+    text-align: left !important;
+  }
+
+  .colPeople .peopleList {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    margin-top: 16px !important;
+    overscroll-behavior: contain !important;
+  }
+
+  .colPeople .personRow {
+    height: 52px !important;
   }
 }
 
