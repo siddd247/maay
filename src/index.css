@@ -1,4 +1,4 @@
-/* ── Fonts (self-hosted, offline) ── */
+/* ── Fonts (self-hosted, offline fallback for non-Apple OS) ── */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
@@ -22,18 +22,23 @@
   --color-red: #D43F33;
   --color-red-light: #FDF0EE;
 
-  /* Typography: ONE sans family everywhere: Inter (self-hosted) */
-  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  /* Typography: Apple System SF Pro first, self-hosted Inter fallback */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", sans-serif;
   --font-body: var(--font-ui);
   --font-display: var(--font-ui);
   --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
 
+  /* Letter Spacing Tokens (SF Pro / Inter metrics) */
+  --letter-spacing-hero: -0.03em;
+  --letter-spacing-title: -0.01em;
+  --letter-spacing-body: 0;
+
   /* Strict Typography Scale */
-  --text-hero: clamp(40px, 3.4vw, 48px);   /* Big balance 40-48px weight 400, letter-spacing -0.03em */
-  --text-title: 17px;                      /* Card titles 17px weight 500, letter-spacing -0.01em */
+  --text-hero: clamp(40px, 3.4vw, 48px);   /* Big balance 40-48px weight 400 */
+  --text-title: 17px;                      /* Card titles 17px weight 500 */
   --text-subtitle: 13px;                   /* Subtitles 13px weight 400 #8A8279 */
   --text-label: 12px;                      /* Labels 12px weight 500 */
-  --text-caption: 11px;                    /* Inter 400 */
+  --text-caption: 11px;                    /* Captions 11px weight 400 */
 
   /* Radius Scale */
   --r-sm: 8px;
@@ -104,32 +109,46 @@ body {
   overflow: hidden;
   box-sizing: border-box;
   background-color: var(--color-outer-bg);
-  -webkit-text-size-adjust: 100%;
+  font-family: var(--font-ui);
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  letter-spacing: var(--letter-spacing-body);
 }
 
 body {
-  font-family: var(--font-ui);
   font-size: 14px;
   color: var(--color-text);
 }
 
-/* Tabular Numerals for Currency & Counts */
-.tabular-nums,
-[data-tabular-nums="true"] {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Base button reset */
-button {
-  font-family: inherit;
+/* Apply --font-ui and smoothing to all inputs, buttons, and form controls */
+input,
+button,
+textarea,
+select {
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   border: none;
   background: transparent;
-  cursor: pointer;
   color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Tabular Numerals for Currency & Counts */
+.tabular-nums,
+[data-tabular-nums="true"],
+.money {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 /* Accessible focus ring */

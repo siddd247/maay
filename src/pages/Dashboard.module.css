@@ -150,7 +150,7 @@
   font-family: var(--font-ui);
   font-size: var(--text-title);
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--letter-spacing-title);
   color: var(--color-charcoal);
   white-space: nowrap;
   overflow: hidden;
@@ -161,6 +161,7 @@
   font-family: var(--font-ui);
   font-size: var(--text-subtitle);
   font-weight: 400;
+  letter-spacing: var(--letter-spacing-body);
   color: var(--color-text-muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -243,7 +244,7 @@
   font-family: var(--font-ui);
   font-size: var(--text-hero);
   font-weight: 400;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--letter-spacing-hero);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   color: #ffffff;
@@ -306,7 +307,7 @@
   font-family: var(--font-ui);
   font-size: clamp(17px, 1.6vw, 20px);
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--letter-spacing-title);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   color: var(--color-charcoal);

@@ -54,7 +54,15 @@ export default function MiniBarChart({
       },
     }));
 
+    const fontUi = typeof window !== 'undefined'
+      ? getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() ||
+        '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", sans-serif'
+      : '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", sans-serif';
+
     const options: echarts.EChartsCoreOption = {
+      textStyle: {
+        fontFamily: fontUi,
+      },
       animation: true,
       animationDuration: 280,
       animationEasing: 'cubicOut',
@@ -75,7 +83,7 @@ export default function MiniBarChart({
         textStyle: {
           color: '#ffffff',
           fontSize: 11,
-          fontFamily: 'Inter, sans-serif',
+          fontFamily: fontUi,
           fontWeight: 600,
         },
         formatter: (params: any) => {
@@ -91,7 +99,7 @@ export default function MiniBarChart({
         axisLabel: {
           color: '#8E8A83',
           fontSize: 11,
-          fontFamily: 'Inter, sans-serif',
+          fontFamily: fontUi,
           margin: 6,
         },
       },
@@ -120,7 +128,7 @@ export default function MiniBarChart({
                       color: '#ffffff',
                       fontSize: 10,
                       fontWeight: 600,
-                      fontFamily: 'Inter, sans-serif',
+                      fontFamily: fontUi,
                       formatter: peakTooltip,
                     },
                     itemStyle: {

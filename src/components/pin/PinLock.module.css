@@ -8,17 +8,26 @@
   justify-content: center;
   z-index: 1000;
   gap: var(--sp-5);
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 .title {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 28px;
   font-weight: 500;
+  letter-spacing: var(--letter-spacing-title);
   color: var(--color-charcoal);
 }
 
 .subtitle {
+  font-family: var(--font-ui);
   font-size: 14px;
+  font-weight: 400;
+  letter-spacing: var(--letter-spacing-body);
   color: var(--color-text-muted);
 }
 
@@ -52,30 +61,42 @@
   border-radius: 50%;
   background: var(--color-card);
   box-shadow: var(--shadow-card);
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 24px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.1s;
+  transition: background 0.15s ease-out, transform 0.15s ease-out;
   user-select: none;
+}
+
+.key:hover {
+  transform: translateY(-2px);
 }
 
 .key:active {
   background: var(--color-cream);
+  transform: scale(0.98);
 }
 
 .keyGhost {
   background: transparent;
   box-shadow: none;
   font-size: 14px;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   color: var(--color-text-muted);
+  font-weight: 500;
 }
 
 .error {
   color: var(--color-red);
   font-size: 13px;
   min-height: 20px;
+  font-family: var(--font-ui);
 }
-

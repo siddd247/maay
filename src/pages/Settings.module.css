@@ -3,9 +3,10 @@
 }
 
 .pageTitle {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 28px;
   font-weight: 500;
+  letter-spacing: var(--letter-spacing-title);
   margin-bottom: var(--sp-5);
 }
 
@@ -18,9 +19,10 @@
 }
 
 .sectionTitle {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 18px;
   font-weight: 500;
+  letter-spacing: var(--letter-spacing-title);
   margin-bottom: var(--sp-4);
 }
 
