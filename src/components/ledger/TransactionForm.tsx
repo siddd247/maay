@@ -8,6 +8,7 @@ import SegmentedTabs from '../ui/SegmentedTabs';
 
 interface TransactionFormProps {
   transaction?: Transaction | null;
+  initialDate?: string;
   onSave: () => void;
   onSaveAndAddAnother?: () => void;
   onCancel: () => void;
@@ -15,6 +16,7 @@ interface TransactionFormProps {
 
 export default function TransactionForm({
   transaction,
+  initialDate,
   onSave,
   onSaveAndAddAnother,
   onCancel,
@@ -25,7 +27,7 @@ export default function TransactionForm({
   const [toAccountId, setToAccountId] = useState(() => transaction?.toAccountId ?? '');
   const [categoryId, setCategoryId] = useState(() => transaction?.categoryId ?? '');
   const [note, setNote] = useState(() => transaction?.note ?? '');
-  const [date, setDate] = useState(() => transaction?.date ?? logicalDay());
+  const [date, setDate] = useState(() => transaction?.date ?? initialDate ?? logicalDay());
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCatName, setNewCatName] = useState('');

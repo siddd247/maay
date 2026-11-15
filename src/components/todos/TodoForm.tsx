@@ -7,6 +7,7 @@ import SegmentedTabs from '../ui/SegmentedTabs';
 
 interface TodoFormProps {
   todo?: Todo | null;
+  initialDueDate?: string;
   onSave: () => void;
   onCancel: () => void;
 }
@@ -19,10 +20,10 @@ const REMINDER_OPTIONS = [
   { value: '1d', label: '1 day before' },
 ];
 
-export default function TodoForm({ todo, onSave, onCancel }: TodoFormProps) {
+export default function TodoForm({ todo, initialDueDate, onSave, onCancel }: TodoFormProps) {
   const [title, setTitle] = useState(() => todo?.title ?? '');
   const [description, setDescription] = useState(() => todo?.description ?? '');
-  const [dueDate, setDueDate] = useState(() => todo?.dueDate ?? '');
+  const [dueDate, setDueDate] = useState(() => todo?.dueDate ?? initialDueDate ?? '');
   const [dueTime, setDueTime] = useState(() => todo?.dueTime ?? '');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>(() => todo?.priority ?? 'medium');
   const [reminder, setReminder] = useState(() => todo?.reminder ?? 'none');
