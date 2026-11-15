@@ -176,6 +176,7 @@ export default function DashboardPage() {
   const [showOverflowOverlay, setShowOverflowOverlay] = useState(false);
   const [overflowCount, setOverflowCount] = useState(0);
 
+  const peopleCardRef = useRef<HTMLDivElement>(null);
   const peopleListRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
@@ -208,6 +209,32 @@ export default function DashboardPage() {
       if (ro) ro.disconnect();
     };
   }, [checkPeopleScroll]);
+
+  useEffect(() => {
+    const cardEl = peopleCardRef.current;
+    const listEl = peopleListRef.current;
+    if (!cardEl || !listEl) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      // If the pointer is over the card but not over the list
+      const isOverList = listEl.contains(e.target as Node);
+      if (!isOverList) {
+        const canScrollUp = e.deltaY < 0 && listEl.scrollTop > 0;
+        const canScrollDown =
+          e.deltaY > 0 && listEl.scrollTop < listEl.scrollHeight - listEl.clientHeight - 1;
+
+        if (canScrollUp || canScrollDown) {
+          e.preventDefault();
+          listEl.scrollTop += e.deltaY;
+        }
+      }
+    };
+
+    cardEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      cardEl.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -602,9 +629,9 @@ export default function DashboardPage() {
     if (rawTransactions.length > 0) {
       const filtered = searchQuery
         ? rawTransactions.filter(t =>
-            (t.note || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (accountMap.get(t.accountId) || '').toLowerCase().includes(searchQuery.toLowerCase())
-          )
+          (t.note || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (accountMap.get(t.accountId) || '').toLowerCase().includes(searchQuery.toLowerCase())
+        )
         : rawTransactions;
       return filtered.slice(0, 5).map(t => ({
         id: t.id,
@@ -815,7 +842,7 @@ export default function DashboardPage() {
           </motion.div>
 
           {/* Card 2: People & Debts */}
-          <div className={`${styles.whiteCard} ${styles.colPeople}`}>
+          <div ref={peopleCardRef} className={`${styles.whiteCard} ${styles.colPeople}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>People & Debts</h2>
@@ -866,10 +893,10 @@ export default function DashboardPage() {
                 const list = peopleWithBalances.length > 0
                   ? peopleWithBalances
                   : isLargeAmounts
-                  ? DEMO_PEOPLE_LARGE
-                  : isDemoMode
-                  ? DEMO_PEOPLE
-                  : [];
+                    ? DEMO_PEOPLE_LARGE
+                    : isDemoMode
+                      ? DEMO_PEOPLE
+                      : [];
 
                 if (list.length === 0) {
                   return (
@@ -1144,8 +1171,8 @@ export default function DashboardPage() {
                   {isDemoMode && rawTodos.length === 0
                     ? '1 due today · 2 upcoming'
                     : overdueTodos.length > 0
-                    ? `${overdueTodos.length} overdue · ${dueTodayTodos.length} due today`
-                    : `${dueTodayTodos.length} due today`}
+                      ? `${overdueTodos.length} overdue · ${dueTodayTodos.length} due today`
+                      : `${dueTodayTodos.length} due today`}
                 </p>
               </div>
               <Link to="/todos" className={styles.cardActionIcon} aria-label="To-dos">
