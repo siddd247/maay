@@ -1,10 +1,31 @@
-/* ── Fonts (self-hosted, offline fallback for non-Apple OS) ── */
+/* ── Fonts (self-hosted via fontsource) ── */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 
-/* ── Design Tokens (AGENTS.md & Payflow Spec) ── */
+/* Font Comparison Candidates (weights 400, 500, 600) */
+@import '@fontsource/hanken-grotesk/400.css';
+@import '@fontsource/hanken-grotesk/500.css';
+@import '@fontsource/hanken-grotesk/600.css';
+
+@import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/500.css';
+@import '@fontsource/instrument-sans/600.css';
+
+@import '@fontsource/geist-sans/400.css';
+@import '@fontsource/geist-sans/500.css';
+@import '@fontsource/geist-sans/600.css';
+
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/500.css';
+@import '@fontsource/figtree/600.css';
+
+/* ── Design Tokens (AGENTS.md & Typography Roles Spec) ── */
 :root {
   /* Palette */
   --color-outer-bg: #141211;       /* Outer frame warm dark #141211 */
@@ -22,19 +43,38 @@
   --color-red: #D43F33;
   --color-red-light: #FDF0EE;
 
-  /* Typography: Apple System SF Pro first, self-hosted Inter fallback */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", sans-serif;
+  /* Typography: Base Family Stack */
+  --font-ui: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
   --font-body: var(--font-ui);
   --font-display: var(--font-ui);
   --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
 
-  /* Letter Spacing Tokens (SF Pro / Inter metrics) */
-  --letter-spacing-hero: -0.03em;
+  /* 1. Three Font Role Tokens (Consistent Initial Base) */
+  --font-digit: var(--font-ui);
+  --font-title: var(--font-ui);
+  --font-sub: var(--font-ui);
+
+  /* 2. Role Style Weights */
+  --weight-digit: 500;
+  --weight-title: 500;
+  --weight-sub: 400;
+  --weight-sub-emp: 600;
+
+  /* Role Style Letter Spacing */
+  --letter-spacing-digit: -0.03em;
   --letter-spacing-title: -0.01em;
-  --letter-spacing-body: 0;
+  --letter-spacing-sub: 0;
+
+  /* Backward Compatibility Aliases */
+  --letter-spacing-hero: var(--letter-spacing-digit);
+  --letter-spacing-body: var(--letter-spacing-sub);
+
+  /* Role Style Colors & Opacities */
+  --color-sub: #8A8279;
+  --opacity-decimal: 0.35;
 
   /* Strict Typography Scale */
-  --text-hero: clamp(40px, 3.4vw, 48px);   /* Big balance 40-48px weight 400 */
+  --text-hero: clamp(40px, 3.4vw, 48px);   /* Big balance 40-48px weight 500 */
   --text-title: 17px;                      /* Card titles 17px weight 500 */
   --text-subtitle: 13px;                   /* Subtitles 13px weight 400 #8A8279 */
   --text-label: 12px;                      /* Labels 12px weight 500 */
@@ -115,7 +155,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   -webkit-text-size-adjust: 100%;
-  letter-spacing: var(--letter-spacing-body);
+  letter-spacing: var(--letter-spacing-sub);
 }
 
 body {
@@ -123,7 +163,7 @@ body {
   color: var(--color-text);
 }
 
-/* Apply --font-ui and smoothing to all inputs, buttons, and form controls */
+/* Form controls & Buttons */
 input,
 button,
 textarea,
@@ -141,6 +181,38 @@ select {
 
 button {
   cursor: pointer;
+}
+
+/* Role Helper Classes */
+.role-digit {
+  font-family: var(--font-digit);
+  font-weight: var(--weight-digit);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  letter-spacing: var(--letter-spacing-digit);
+}
+
+.role-title {
+  font-family: var(--font-title);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+.role-sub {
+  font-family: var(--font-sub);
+  font-weight: var(--weight-sub);
+  color: var(--color-sub);
+  letter-spacing: var(--letter-spacing-sub);
+}
+
+.role-sub-emp {
+  font-family: var(--font-sub);
+  font-weight: var(--weight-sub-emp);
+  letter-spacing: var(--letter-spacing-sub);
+}
+
+.decimal-dim {
+  opacity: var(--opacity-decimal);
 }
 
 /* Tabular Numerals for Currency & Counts */

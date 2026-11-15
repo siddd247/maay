@@ -1,0 +1,244 @@
+.pageContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px 0 40px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pageTitle {
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: var(--weight-title);
+  letter-spacing: var(--letter-spacing-title);
+  color: var(--color-charcoal);
+  margin: 0;
+}
+
+.pageDesc {
+  font-family: var(--font-sub);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-sub);
+  color: var(--color-sub);
+  letter-spacing: var(--letter-spacing-sub);
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--color-card);
+  border-radius: var(--r-xl);
+  padding: 24px;
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 32px -10px rgba(60, 45, 30, 0.14),
+    0 1px 2px rgba(60, 45, 30, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 16px 36px -8px rgba(60, 45, 30, 0.18),
+    0 2px 4px rgba(60, 45, 30, 0.08);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-canvas);
+  padding-bottom: 12px;
+}
+
+.fontName {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: var(--weight-sub-emp);
+  color: var(--color-charcoal);
+}
+
+.fontBadge {
+  font-family: var(--font-sub);
+  font-size: 11px;
+  font-weight: var(--weight-sub-emp);
+  color: var(--color-sub);
+  background: var(--color-cream);
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+}
+
+.balanceBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--color-canvas);
+  padding: 16px;
+  border-radius: var(--r-lg);
+}
+
+.cardTitle {
+  font-family: var(--font-title);
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--letter-spacing-title);
+  color: var(--color-charcoal);
+  margin: 0;
+}
+
+.cardSubtitle {
+  font-family: var(--font-sub);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-sub);
+  color: var(--color-sub);
+  letter-spacing: var(--letter-spacing-sub);
+  margin: 0;
+}
+
+.balanceAmount {
+  font-family: var(--font-digit);
+  font-size: 36px;
+  font-weight: var(--weight-digit);
+  letter-spacing: var(--letter-spacing-digit);
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  margin-top: 4px;
+}
+
+.dimDecimals {
+  opacity: var(--opacity-decimal);
+}
+
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionTitle {
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: var(--weight-title);
+  letter-spacing: var(--letter-spacing-title);
+  color: var(--color-charcoal);
+  margin: 0;
+}
+
+.sectionSubtitle {
+  font-family: var(--font-sub);
+  font-size: 12px;
+  font-weight: var(--weight-sub);
+  color: var(--color-sub);
+  letter-spacing: var(--letter-spacing-sub);
+  margin: 0;
+}
+
+.amountTable {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #FAF8F5;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+}
+
+.amountTableRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.06);
+}
+
+.amountTableRow:last-child {
+  border-bottom: none;
+}
+
+.rowLabel {
+  font-family: var(--font-sub);
+  font-size: 12px;
+  font-weight: var(--weight-sub);
+  color: var(--color-sub);
+}
+
+.rowValue {
+  font-family: var(--font-digit);
+  font-size: 14px;
+  font-weight: var(--weight-digit);
+  letter-spacing: var(--letter-spacing-digit);
+  color: var(--color-charcoal);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  text-align: right;
+  min-width: 100px;
+}
+
+.sampleGlyphs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--color-canvas);
+  padding-top: 12px;
+}
+
+.glyphsLabel {
+  font-family: var(--font-sub);
+  font-size: 11px;
+  font-weight: var(--weight-sub-emp);
+  color: var(--color-sub);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.glyphsRow {
+  font-family: var(--font-digit);
+  font-size: 16px;
+  font-weight: var(--weight-digit);
+  letter-spacing: 0.08em;
+  color: var(--color-charcoal);
+  background: var(--color-canvas);
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  display: flex;
+  justify-content: space-between;
+}
+
+.specsList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-sub);
+  font-size: 11px;
+  color: var(--color-sub);
+  margin-top: 4px;
+}
+
+.specItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.specItem strong {
+  color: var(--color-charcoal);
+}

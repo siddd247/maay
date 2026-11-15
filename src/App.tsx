@@ -12,6 +12,7 @@ const TodosPage = lazy(() => import('./pages/Todos'));
 const SleepPage = lazy(() => import('./pages/Sleep'));
 const CalendarPage = lazy(() => import('./pages/Calendar'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
+const TypeTestPage = lazy(() => import('./pages/TypeTest'));
 
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -59,7 +60,7 @@ export default function App() {
   // Still checking if PIN exists
   if (hasPinSet === null) return null;
 
-  if (locked) {
+  if (locked && !window.location.pathname.includes('/type-test')) {
     return <PinLock onUnlock={handleUnlock} />;
   }
 
@@ -81,6 +82,7 @@ export default function App() {
             <Route path="sleep" element={<SleepPage />} />
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="type-test" element={<TypeTestPage />} />
           </Route>
         </Routes>
       </Suspense>
