@@ -1,0 +1,58 @@
+.money {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-digit);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  white-space: nowrap;
+}
+
+.whole {
+  font-weight: var(--weight-digit);
+}
+
+.decimal {
+  opacity: var(--opacity-decimal);
+  font-weight: var(--weight-digit);
+  margin-left: 1px;
+}
+
+/* Colors */
+.green {
+  color: var(--color-green);
+}
+
+.red {
+  color: var(--color-red);
+}
+
+.charcoal {
+  color: var(--color-charcoal);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+/* Sizes */
+.hero {
+  font-size: var(--text-hero);
+  line-height: 1.05;
+}
+
+.stat {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.title {
+  font-size: var(--text-title);
+}
+
+.body {
+  font-size: 14px;
+}
+
+.caption {
+  font-size: var(--text-caption);
+}

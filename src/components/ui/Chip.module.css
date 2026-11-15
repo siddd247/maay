@@ -1,0 +1,37 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-sub);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.neutral {
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.success {
+  background: var(--color-green-light);
+  color: var(--color-green);
+  border: 1px solid rgba(43, 128, 62, 0.12);
+}
+
+.warning {
+  background: #FEF3C7;
+  color: #D97706;
+  border: 1px solid rgba(217, 119, 6, 0.15);
+}
+
+.danger {
+  background: var(--color-red-light);
+  color: var(--color-red);
+  border: 1px solid rgba(212, 63, 51, 0.15);
+}

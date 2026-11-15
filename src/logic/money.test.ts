@@ -58,6 +58,17 @@ describe('parseToPaise', () => {
     expect(parseToPaise('₹500')).toBe(50000);
   });
 
+  it('handles negative inputs', () => {
+    expect(parseToPaise('-50.00')).toBe(-5000);
+    expect(parseToPaise('-₹1,234.50')).toBe(-123450);
+  });
+
+  it('rejects invalid inputs', () => {
+    expect(parseToPaise('')).toBeNull();
+    expect(parseToPaise('abc')).toBeNull();
+    expect(parseToPaise('12.345')).toBeNull();
+  });
+
   it('returns null for invalid input', () => {
     expect(parseToPaise('abc')).toBeNull();
     expect(parseToPaise('')).toBeNull();
