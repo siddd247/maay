@@ -3,20 +3,24 @@ import styles from './StatCard.module.css';
 
 export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
   label: string;
-  value: React.ReactNode;
+  value?: React.ReactNode;
+  valueTitle?: string;
   delta?: React.ReactNode;
   subLine?: React.ReactNode;
   variant?: 'light' | 'dark';
   className?: string;
+  children?: React.ReactNode;
 }
 
 export default function StatCard({
   label,
   value,
+  valueTitle,
   delta,
   subLine,
   variant = 'light',
   className = '',
+  children,
   ...rest
 }: StatCardProps) {
   return (
@@ -29,11 +33,14 @@ export default function StatCard({
         {delta && <div className={styles.delta}>{delta}</div>}
       </div>
 
-      <div className={styles.valueRow}>
-        <div className={styles.value}>{value}</div>
-      </div>
+      {value !== undefined && (
+        <div className={styles.valueRow}>
+          <div className={styles.value} title={valueTitle}>{value}</div>
+        </div>
+      )}
 
       {subLine && <div className={styles.subLine}>{subLine}</div>}
+      {children}
     </div>
   );
 }

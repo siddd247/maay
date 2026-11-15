@@ -13,6 +13,7 @@ export default function StatRow({ children, className = '', ...rest }: StatRowPr
   else if (count === 2) colClass = styles.cols2;
   else if (count === 3) colClass = styles.cols3;
   else if (count === 4) colClass = styles.cols4;
+  else if (count === 5) colClass = styles.cols5;
 
   return (
     <div className={`${styles.row} ${colClass} ${className}`} {...rest}>

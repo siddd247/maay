@@ -1,60 +1,364 @@
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Account, type Transaction } from '../db';
+import {
+  Plus,
+  ArrowRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Wallet,
+  Building2,
+  Smartphone,
+  TrendingUp,
+  Coins,
+  Gem,
+  Edit2,
+  Trash2,
+  Calendar,
+  X,
+  Search,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+} from 'lucide-react';
+import {
+  db,
+  type Account,
+  type Transaction,
+  type PersonEntry,
+  type AccountType,
+} from '../db';
 import {
   computeAccountBalance,
   computeReceivableBalance,
   computePayableBalance,
   computeTotals,
   computeGoalProgress,
+  computePersonSummary,
+  groupAccountsByClass,
+  computeNetWorthChange,
+  computeMonthStats,
+  filterTransactions,
   type AccountWithBalance,
 } from '../logic/ledger';
-import { formatPaise } from '../logic/money';
+import { formatPaise, formatPaiseCompact, parseToPaise } from '../logic/money';
+import { formatDateStandard, formatDateRelative, formatDateShort } from '../logic/formatDate';
+import { logicalDay } from '../logic/dates';
+import {
+  PageShell,
+  PageHeader,
+  StatCard,
+  StatRow,
+  SegmentedTabs,
+  Sheet,
+  EmptyState,
+  Chip,
+  Switch,
+  AmountField,
+} from '../components/ui';
+import MiniBarChart from '../components/charts/MiniBarChart';
+import NetWorthTrendChart, { type TrendDataPoint } from '../components/charts/NetWorthTrendChart';
 import AccountForm from '../components/ledger/AccountForm';
 import TransactionForm from '../components/ledger/TransactionForm';
 import PersonEntryForm from '../components/ledger/PersonEntryForm';
-import BottomSheet from '../components/sheet/BottomSheet';
 import styles from './ledger/ledger.module.css';
 
-type Tab = 'accounts' | 'transactions' | 'people';
+/* ── Fallback Demo Data (Matching Dashboard Exactly) ── */
+const DEMO_NET_WORTH_TREND: TrendDataPoint[] = [
+  { label: 'Jun', value: 180, formatted: '₹1,80,000' },
+  { label: 'Jul', value: 195, formatted: '₹1,95,000' },
+  { label: 'Aug', value: 210, formatted: '₹2,10,000' },
+  { label: 'Sep', value: 225, formatted: '₹2,25,000' },
+  { label: 'Oct', value: 238, formatted: '₹2,38,000' },
+  { label: 'Nov', value: 245, formatted: '₹2,45,000' },
+];
+
+const DEMO_ACCOUNTS: Account[] = [
+  {
+    id: 'd-acc-1',
+    name: 'Wallet Cash',
+    type: 'cash',
+    openingBalance: 850000, // ₹8,500 (in-hand)
+    liquid: true,
+    inHand: true,
+    goalTarget: null,
+    sortOrder: 1,
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+    deletedAt: null,
+  },
+  {
+    id: 'd-acc-2',
+    name: 'HDFC Savings',
+    type: 'bank',
+    openingBalance: 6000000, // ₹60,000 (online)
+    liquid: true,
+    inHand: false,
+    goalTarget: 10000000, // ₹1,00,000
+    sortOrder: 2,
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+    deletedAt: null,
+  },
+  {
+    id: 'd-acc-3',
+    name: 'Mutual Funds Portfolio',
+    type: 'invested',
+    openingBalance: 17350000, // ₹1,73,500 (invested)
+    liquid: false,
+    inHand: false,
+    goalTarget: 25000000,
+    sortOrder: 3,
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+    deletedAt: null,
+  },
+  {
+    id: 'd-p-1',
+    name: 'Rahul Sharma',
+    type: 'receivable',
+    openingBalance: 500000, // ₹5,000 (owed to me)
+    liquid: false,
+    inHand: false,
+    goalTarget: null,
+    sortOrder: 4,
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+    deletedAt: null,
+  },
+  {
+    id: 'd-p-2',
+    name: 'Aman Deep',
+    type: 'payable',
+    openingBalance: 200000, // ₹2,000 (I owe)
+    liquid: false,
+    inHand: false,
+    goalTarget: null,
+    sortOrder: 5,
+    createdAt: '2026-10-01',
+    updatedAt: '2026-10-01',
+    deletedAt: null,
+  },
+];
+
+const DEMO_TRANSACTIONS: Transaction[] = [
+  {
+    id: 'd-tx-1',
+    type: 'income',
+    accountId: 'd-acc-2',
+    toAccountId: null,
+    categoryId: 'salary',
+    amount: 6500000,
+    note: 'Monthly salary',
+    date: '2026-11-01',
+    createdAt: '2026-11-01',
+    updatedAt: '2026-11-01',
+    deletedAt: null,
+  },
+  {
+    id: 'd-tx-2',
+    type: 'expense',
+    accountId: 'd-acc-3',
+    toAccountId: null,
+    categoryId: 'groceries',
+    amount: 145000,
+    note: 'Grocery shopping',
+    date: '2026-11-10',
+    createdAt: '2026-11-10',
+    updatedAt: '2026-11-10',
+    deletedAt: null,
+  },
+  {
+    id: 'd-tx-3',
+    type: 'expense',
+    accountId: 'd-acc-1',
+    toAccountId: null,
+    categoryId: 'dining',
+    amount: 85000,
+    note: 'Dinner with Aman',
+    date: '2026-11-12',
+    createdAt: '2026-11-12',
+    updatedAt: '2026-11-12',
+    deletedAt: null,
+  },
+  {
+    id: 'd-tx-4',
+    type: 'expense',
+    accountId: 'd-acc-3',
+    toAccountId: null,
+    categoryId: 'shopping',
+    amount: 49900,
+    note: 'Book purchase',
+    date: '2026-11-13',
+    createdAt: '2026-11-13',
+    updatedAt: '2026-11-13',
+    deletedAt: null,
+  },
+  {
+    id: 'd-tx-5',
+    type: 'income',
+    accountId: 'd-acc-2',
+    toAccountId: null,
+    categoryId: 'freelance',
+    amount: 1200000,
+    note: 'Freelance gig',
+    date: '2026-11-14',
+    createdAt: '2026-11-14',
+    updatedAt: '2026-11-14',
+    deletedAt: null,
+  },
+  {
+    id: 'd-tx-6',
+    type: 'transfer',
+    accountId: 'd-acc-2',
+    toAccountId: 'd-acc-1',
+    categoryId: null,
+    amount: 500000,
+    note: 'ATM cash withdrawal',
+    date: '2026-11-08',
+    createdAt: '2026-11-08',
+    updatedAt: '2026-11-08',
+    deletedAt: null,
+  },
+];
+
+const DEMO_PERSON_ENTRIES: PersonEntry[] = [
+  {
+    id: 'd-pe-1',
+    personAccountId: 'd-p-1',
+    direction: 'out',
+    amount: 2500000,
+    note: 'Lent for travel emergency',
+    date: '2026-10-15',
+    dueDate: '2026-11-30',
+    interestRate: null,
+    interestType: null,
+    createdAt: '2026-10-15',
+    updatedAt: '2026-10-15',
+    deletedAt: null,
+  },
+  {
+    id: 'd-pe-2',
+    personAccountId: 'd-p-1',
+    direction: 'in',
+    amount: 500000,
+    note: 'First installment repaid',
+    date: '2026-11-05',
+    dueDate: null,
+    interestRate: null,
+    interestType: null,
+    createdAt: '2026-11-05',
+    updatedAt: '2026-11-05',
+    deletedAt: null,
+  },
+  {
+    id: 'd-pe-3',
+    personAccountId: 'd-p-2',
+    direction: 'in',
+    amount: 1898500,
+    note: 'Shared project expenses',
+    date: '2026-11-02',
+    dueDate: '2026-11-20',
+    interestRate: null,
+    interestType: null,
+    createdAt: '2026-11-02',
+    updatedAt: '2026-11-02',
+    deletedAt: null,
+  },
+];
 
 export default function LedgerPage() {
-  const [activeTab, setActiveTab] = useState<Tab>('accounts');
-  const [showAccountForm, setShowAccountForm] = useState(false);
-  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [searchParams] = useSearchParams();
+  const isDemoMode =
+    (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
+    searchParams?.get('demo') !== '0';
 
-  const [showTxnForm, setShowTxnForm] = useState(false);
+  // Navigation / Tabs
+  const [activeTab, setActiveTab] = useState<'accounts' | 'transactions' | 'people'>('accounts');
+
+  // Sheet States
+  const [showTxnSheet, setShowTxnSheet] = useState(false);
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null);
 
-  const [activePerson, setActivePerson] = useState<Account | null>(null);
-  const [showPersonEntryForm, setShowPersonEntryForm] = useState(false);
+  const [showAccountSheet, setShowAccountSheet] = useState(false);
+  const [accountSheetDefaultType, setAccountSheetDefaultType] = useState<AccountType>('bank');
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+
+  const [showPersonEntrySheet, setShowPersonEntrySheet] = useState(false);
+  const [personEntryDefaultDir, setPersonEntryDefaultDir] = useState<'in' | 'out'>('out');
+
+  const [showValuationSheet, setShowValuationSheet] = useState(false);
+  const [newValuationAmount, setNewValuationAmount] = useState('');
+
+  // Contextual Selection
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+
+  // Filters for Transactions
+  const [txnSearchQuery, setTxnSearchQuery] = useState('');
+  const [txnTypeFilter, setTxnTypeFilter] = useState<'all' | 'income' | 'expense' | 'transfer'>('all');
+  const [txnAccountFilter, setTxnAccountFilter] = useState('all');
+  const [txnMonthFilter, setTxnMonthFilter] = useState('all');
+  const [txnPagingLimit, setTxnPagingLimit] = useState(50);
+
+  // Undo Toast state
+  const [deletedTxn, setDeletedTxn] = useState<Transaction | null>(null);
 
   // Live DB queries
   const rawAccounts = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []) ?? [];
   const rawTransactions = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []) ?? [];
   const rawCategories = useLiveQuery(() => db.categories.filter(c => !c.deletedAt).toArray(), []) ?? [];
   const rawPersonEntries = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []) ?? [];
+  const rawSnapshots = useLiveQuery(() => db.netWorthSnapshots.toArray(), []) ?? [];
+  const rawValuations = useLiveQuery(() => db.valuationSnapshots.filter(v => !v.deletedAt).toArray(), []) ?? [];
+
+  // Effective Datasets (using demo fallback when empty and in demo mode)
+  const accounts: Account[] = useMemo(() => {
+    if (rawAccounts.length > 0) return rawAccounts;
+    if (isDemoMode) return DEMO_ACCOUNTS;
+    return [];
+  }, [rawAccounts, isDemoMode]);
+
+  const transactions: Transaction[] = useMemo(() => {
+    if (rawTransactions.length > 0) return rawTransactions;
+    if (isDemoMode) return DEMO_TRANSACTIONS;
+    return [];
+  }, [rawTransactions, isDemoMode]);
+
+  const personEntries: PersonEntry[] = useMemo(() => {
+    if (rawPersonEntries.length > 0) return rawPersonEntries;
+    if (isDemoMode) return DEMO_PERSON_ENTRIES;
+    return [];
+  }, [rawPersonEntries, isDemoMode]);
 
   const categoryMap = useMemo(() => {
-    return new Map(rawCategories.map(c => [c.id, c.name]));
-  }, [rawCategories]);
+    const map = new Map(rawCategories.map(c => [c.id, c.name]));
+    if (isDemoMode) {
+      map.set('salary', 'Salary');
+      map.set('groceries', 'Groceries');
+      map.set('dining', 'Dining & Food');
+      map.set('shopping', 'Shopping & Books');
+      map.set('freelance', 'Freelance');
+    }
+    return map;
+  }, [rawCategories, isDemoMode]);
 
   const accountMap = useMemo(() => {
-    return new Map(rawAccounts.map(a => [a.id, a.name]));
-  }, [rawAccounts]);
+    return new Map(accounts.map(a => [a.id, a.name]));
+  }, [accounts]);
 
-  // Derived account balances
+  // Derived Account Balances
   const accountsWithBalance: AccountWithBalance[] = useMemo(() => {
-    return rawAccounts.map(acc => {
+    return accounts.map(acc => {
       let balance = 0;
       if (acc.type === 'receivable') {
-        const entries = rawPersonEntries.filter(e => e.personAccountId === acc.id);
+        const entries = personEntries.filter(e => e.personAccountId === acc.id);
         balance = computeReceivableBalance(acc, entries);
       } else if (acc.type === 'payable') {
-        const entries = rawPersonEntries.filter(e => e.personAccountId === acc.id);
+        const entries = personEntries.filter(e => e.personAccountId === acc.id);
         balance = computePayableBalance(acc, entries);
       } else {
-        balance = computeAccountBalance(acc, rawTransactions);
+        balance = computeAccountBalance(acc, transactions);
       }
       return {
         id: acc.id,
@@ -65,7 +369,7 @@ export default function LedgerPage() {
         balance,
       };
     });
-  }, [rawAccounts, rawTransactions, rawPersonEntries]);
+  }, [accounts, transactions, personEntries]);
 
   const balanceLookup = useMemo(() => {
     return new Map(accountsWithBalance.map(a => [a.id, a.balance]));
@@ -75,384 +379,1426 @@ export default function LedgerPage() {
     return computeTotals(accountsWithBalance);
   }, [accountsWithBalance]);
 
-  const regularAccounts = rawAccounts.filter(a => a.type !== 'receivable' && a.type !== 'payable');
-  const peopleAccounts = rawAccounts.filter(a => a.type === 'receivable' || a.type === 'payable');
+  // Net Worth Change vs 30 days ago
+  const netWorthChange = useMemo(() => {
+    if (rawSnapshots.length > 0) {
+      return computeNetWorthChange(totals.netWorth, rawSnapshots);
+    }
+    if (isDemoMode) {
+      // Demo snapshot: +2.9% vs 30d
+      return {
+        changeAmount: 700000,
+        changePercent: 2.9,
+        isPositive: true,
+      };
+    }
+    return null;
+  }, [totals.netWorth, rawSnapshots]);
 
-  // Form close handlers
-  const handleAccountSaved = () => {
-    setShowAccountForm(false);
-    setEditingAccount(null);
+  // Trend Data for Line Chart
+  const trendData: TrendDataPoint[] = useMemo(() => {
+    if (rawSnapshots.length >= 2) {
+      return rawSnapshots
+        .slice(-12)
+        .map(s => ({
+          label: formatDateShort(s.date),
+          value: s.netWorth / 100,
+          formatted: formatPaise(s.netWorth).formatted,
+        }));
+    }
+    if (isDemoMode) {
+      return DEMO_NET_WORTH_TREND;
+    }
+    return [];
+  }, [rawSnapshots, isDemoMode]);
+
+  // Filtered & Grouped Accounts
+  const regularAccounts = useMemo(() => {
+    return accounts.filter(a => a.type !== 'receivable' && a.type !== 'payable');
+  }, [accounts]);
+
+  const accountGroups = useMemo(() => {
+    return groupAccountsByClass(regularAccounts, balanceLookup);
+  }, [regularAccounts, balanceLookup]);
+
+  // Filtered Transactions
+  const filteredTransactions = useMemo(() => {
+    return filterTransactions(
+      transactions,
+      {
+        query: txnSearchQuery,
+        type: txnTypeFilter,
+        accountId: txnAccountFilter === 'all' ? undefined : txnAccountFilter,
+        month: txnMonthFilter === 'all' ? undefined : txnMonthFilter,
+      },
+      accountMap,
+      categoryMap,
+    );
+  }, [transactions, txnSearchQuery, txnTypeFilter, txnAccountFilter, txnMonthFilter, accountMap, categoryMap]);
+
+  // Paged Transactions grouped by Date
+  const groupedTransactions = useMemo(() => {
+    const sliced = filteredTransactions.slice(0, txnPagingLimit);
+    const groups: { date: string; displayDate: string; items: Transaction[] }[] = [];
+    const map = new Map<string, Transaction[]>();
+
+    for (const t of sliced) {
+      if (!map.has(t.date)) {
+        map.set(t.date, []);
+      }
+      map.get(t.date)!.push(t);
+    }
+
+    const sortedDates = Array.from(map.keys()).sort((a, b) => b.localeCompare(a));
+    for (const d of sortedDates) {
+      groups.push({
+        date: d,
+        displayDate: formatDateRelative(d),
+        items: map.get(d)!,
+      });
+    }
+
+    return groups;
+  }, [filteredTransactions, txnPagingLimit]);
+
+  // People Accounts
+  const peopleAccounts = useMemo(() => {
+    return accounts.filter(a => a.type === 'receivable' || a.type === 'payable');
+  }, [accounts]);
+
+  // Contextual Selected Objects
+  const selectedAccount = useMemo(() => {
+    if (!selectedAccountId) return null;
+    return accounts.find(a => a.id === selectedAccountId) ?? null;
+  }, [accounts, selectedAccountId]);
+
+  const selectedPerson = useMemo(() => {
+    if (!selectedPersonId) return null;
+    return accounts.find(a => a.id === selectedPersonId) ?? null;
+  }, [accounts, selectedPersonId]);
+
+  // Month Stats for Contextual Aside "This Month"
+  const currentMonthStr = useMemo(() => {
+    return logicalDay().slice(0, 7);
+  }, []);
+
+  const monthStats = useMemo(() => {
+    return computeMonthStats(transactions, currentMonthStr);
+  }, [transactions, currentMonthStr]);
+
+  // Available Months for Filter
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of transactions) {
+      if (t.date) set.add(t.date.slice(0, 7));
+    }
+    return Array.from(set).sort().reverse();
+  }, [transactions]);
+
+  // Soft Delete Handler with Undo
+  const handleDeleteTxn = async (txn: Transaction) => {
+    const now = new Date().toISOString();
+    await db.transactions.update(txn.id, { deletedAt: now, updatedAt: now });
+    setDeletedTxn(txn);
+    setTimeout(() => {
+      setDeletedTxn((current) => (current?.id === txn.id ? null : current));
+    }, 5000);
   };
 
-  const handleTxnSaved = () => {
-    setShowTxnForm(false);
-    setEditingTxn(null);
+  const handleUndoDelete = async () => {
+    if (!deletedTxn) return;
+    const now = new Date().toISOString();
+    await db.transactions.update(deletedTxn.id, { deletedAt: null, updatedAt: now });
+    setDeletedTxn(null);
   };
 
-  const handlePersonEntrySaved = () => {
-    setShowPersonEntryForm(false);
+  // Switch Toggles in Contextual Aside
+  const handleToggleAccountFlag = async (account: Account, flag: 'liquid' | 'inHand', val: boolean) => {
+    await db.accounts.update(account.id, {
+      [flag]: val,
+      updatedAt: new Date().toISOString(),
+    });
   };
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Ledger</h1>
-        <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
-          {activeTab === 'accounts' && (
+  // Archive Account
+  const handleArchiveAccount = async (account: Account) => {
+    if (!window.confirm(`Archive account "${account.name}"?`)) return;
+    await db.accounts.update(account.id, {
+      deletedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    setSelectedAccountId(null);
+    setSelectedPersonId(null);
+  };
+
+  // Save Valuation Snapshot for Crypto/Asset
+  const handleSaveValuation = async () => {
+    if (!selectedAccount) return;
+    const paise = parseToPaise(newValuationAmount);
+    if (!paise) return;
+
+    const now = new Date().toISOString();
+    const today = logicalDay();
+
+    await db.valuationSnapshots.add({
+      id: crypto.randomUUID(),
+      accountId: selectedAccount.id,
+      value: paise,
+      date: today,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    });
+
+    // Also update opening balance to reflect latest recorded valuation
+    await db.accounts.update(selectedAccount.id, {
+      openingBalance: paise,
+      updatedAt: now,
+    });
+
+    setShowValuationSheet(false);
+    setNewValuationAmount('');
+  };
+
+  // Helper Icon for Account Type
+  const getAccountIcon = (type: AccountType) => {
+    switch (type) {
+      case 'cash':
+        return <Wallet size={16} strokeWidth={1.75} />;
+      case 'bank':
+        return <Building2 size={16} strokeWidth={1.75} />;
+      case 'wallet':
+        return <Smartphone size={16} strokeWidth={1.75} />;
+      case 'crypto':
+        return <Coins size={16} strokeWidth={1.75} />;
+      case 'invested':
+        return <TrendingUp size={16} strokeWidth={1.75} />;
+      default:
+        return <Gem size={16} strokeWidth={1.75} />;
+    }
+  };
+
+  /* ─────────────────────────────────────────────────────────────
+     RENDER CONTEXTUAL ASIDE CONTENT
+     ───────────────────────────────────────────────────────────── */
+  const renderAsideContent = () => {
+    // 1. Account Selected View
+    if (selectedAccount) {
+      const bal = balanceLookup.get(selectedAccount.id) ?? selectedAccount.openingBalance;
+      const formatted = formatPaise(bal);
+      const goal = computeGoalProgress(bal, selectedAccount.goalTarget);
+      const accTxns = transactions
+        .filter(t => t.accountId === selectedAccount.id || t.toAccountId === selectedAccount.id)
+        .slice(0, 5);
+      const isAssetValued = selectedAccount.type === 'crypto' || selectedAccount.type === 'other_asset' || selectedAccount.type === 'invested';
+      const valuations = rawValuations
+        .filter(v => v.accountId === selectedAccount.id)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 4);
+
+      return (
+        <div className={styles.asideCard}>
+          <div className={styles.asideHeader}>
             <button
-              className={`${styles.btn} ${styles.btnPrimary}`}
-              onClick={() => {
-                setEditingAccount(null);
-                setShowAccountForm(true);
-              }}
+              type="button"
+              className={styles.asideBackBtn}
+              onClick={() => setSelectedAccountId(null)}
             >
-              + Add Account
+              ← Back to overview
             </button>
-          )}
-          {activeTab === 'transactions' && (
-            <button
-              className={`${styles.btn} ${styles.btnPrimary}`}
-              onClick={() => {
-                setEditingTxn(null);
-                setShowTxnForm(true);
-              }}
-            >
-              + Add Transaction
-            </button>
-          )}
-          {activeTab === 'people' && (
-            <button
-              className={`${styles.btn} ${styles.btnPrimary}`}
-              onClick={() => {
-                setEditingAccount(null);
-                setShowAccountForm(true);
-              }}
-            >
-              + Add Person
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Top Summaries */}
-      <div className={styles.summaryRow}>
-        <div className={`${styles.summaryCard} ${styles.summaryCardDark}`}>
-          <div className={styles.summaryLabel}>Net Worth</div>
-          <div className={styles.summaryValue}>
-            {formatPaise(totals.netWorth).whole}
-            <span className={styles.summaryDim}>{formatPaise(totals.netWorth).decimal}</span>
-          </div>
-        </div>
-        <div className={styles.summaryCard}>
-          <div className={styles.summaryLabel}>Liquid Total</div>
-          <div className={styles.summaryValue}>
-            {formatPaise(totals.liquid).whole}
-            <span className={styles.summaryDim}>{formatPaise(totals.liquid).decimal}</span>
-          </div>
-        </div>
-        <div className={styles.summaryCard}>
-          <div className={styles.summaryLabel}>In Hand / Online</div>
-          <div style={{ fontSize: 13, marginTop: 4, fontWeight: 500 }}>
-            <span>{formatPaise(totals.cashInHand).formatted}</span>
-            <span style={{ color: 'var(--color-text-muted)', margin: '0 4px' }}>/</span>
-            <span>{formatPaise(totals.online).formatted}</span>
-          </div>
-        </div>
-        <div className={styles.summaryCard}>
-          <div className={styles.summaryLabel}>People (Net)</div>
-          <div className={`${styles.summaryValue} ${totals.netPeople >= 0 ? styles.positive : styles.negative}`}>
-            {formatPaise(totals.netPeople).whole}
-            <span className={styles.summaryDim}>{formatPaise(totals.netPeople).decimal}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* iOS Segmented Control */}
-      <div className={styles.tabs}>
-        <button
-          className={`${styles.tab} ${activeTab === 'accounts' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('accounts')}
-        >
-          Accounts ({regularAccounts.length})
-        </button>
-        <button
-          className={`${styles.tab} ${activeTab === 'transactions' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('transactions')}
-        >
-          Transactions ({rawTransactions.length})
-        </button>
-        <button
-          className={`${styles.tab} ${activeTab === 'people' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('people')}
-        >
-          People ({peopleAccounts.length})
-        </button>
-      </div>
-
-      {/* iOS Bottom Sheet Modals for Forms */}
-      <BottomSheet
-        open={showAccountForm}
-        onOpenChange={(open) => {
-          setShowAccountForm(open);
-          if (!open) setEditingAccount(null);
-        }}
-        title={editingAccount ? 'Edit Account' : 'New Account'}
-      >
-        <AccountForm
-          account={editingAccount}
-          onSave={handleAccountSaved}
-          onCancel={() => {
-            setShowAccountForm(false);
-            setEditingAccount(null);
-          }}
-        />
-      </BottomSheet>
-
-      <BottomSheet
-        open={showTxnForm}
-        onOpenChange={(open) => {
-          setShowTxnForm(open);
-          if (!open) setEditingTxn(null);
-        }}
-        title={editingTxn ? 'Edit Transaction' : 'New Transaction'}
-      >
-        <TransactionForm
-          transaction={editingTxn}
-          onSave={handleTxnSaved}
-          onCancel={() => {
-            setShowTxnForm(false);
-            setEditingTxn(null);
-          }}
-        />
-      </BottomSheet>
-
-      <BottomSheet
-        open={showPersonEntryForm && activePerson !== null}
-        onOpenChange={(open) => {
-          setShowPersonEntryForm(open);
-        }}
-        title={activePerson ? `Record Entry: ${activePerson.name}` : 'Record Entry'}
-      >
-        {activePerson && (
-          <PersonEntryForm
-            personAccount={activePerson}
-            onSave={handlePersonEntrySaved}
-            onCancel={() => setShowPersonEntryForm(false)}
-          />
-        )}
-      </BottomSheet>
-
-      {/* ACCOUNTS TAB - iOS Grouped Inset List */}
-      {activeTab === 'accounts' && (
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionTitle}>All Accounts</span>
-          </div>
-          {regularAccounts.length === 0 ? (
-            <div className={styles.empty}>
-              No accounts yet. Tap "+ Add Account" to get started.
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className={styles.iconBtnSmall}
+                title="Edit Account"
+                onClick={() => {
+                  setEditingAccount(selectedAccount);
+                  setShowAccountSheet(true);
+                }}
+              >
+                <Edit2 size={13} />
+              </button>
+              <button
+                type="button"
+                className={styles.iconBtnSmall}
+                title="Archive Account"
+                onClick={() => handleArchiveAccount(selectedAccount)}
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
-          ) : (
-            regularAccounts.map(account => {
-              const balance = balanceLookup.get(account.id) ?? account.openingBalance;
-              const formatted = formatPaise(balance);
-              const goal = computeGoalProgress(balance, account.goalTarget);
+          </div>
 
-              return (
-                <div
-                  key={account.id}
-                  className={styles.listItem}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <h3 className={styles.asideTitle}>{selectedAccount.name}</h3>
+              <Chip variant="neutral">{selectedAccount.type}</Chip>
+            </div>
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Current Balance
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 600, fontFamily: 'var(--font-ui)', fontFeatureSettings: "'tnum'" }}>
+                {formatted.whole}
+                <span style={{ opacity: 0.45, fontSize: '0.8em' }}>{formatted.decimal}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Flags Switches */}
+          <div
+            style={{
+              padding: '12px 14px',
+              background: 'rgba(233, 227, 216, 0.25)',
+              borderRadius: 'var(--r-lg)',
+              border: '1px solid rgba(42, 39, 36, 0.06)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Liquid Cash</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>Include in liquid cash total</div>
+              </div>
+              <Switch
+                checked={selectedAccount.liquid}
+                onChange={(val: boolean) => handleToggleAccountFlag(selectedAccount, 'liquid', val)}
+              />
+            </div>
+            <div style={{ height: 1, background: 'rgba(42, 39, 36, 0.06)' }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Physical Cash in Hand</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>Counts as physical currency</div>
+              </div>
+              <Switch
+                checked={selectedAccount.inHand}
+                onChange={(val: boolean) => handleToggleAccountFlag(selectedAccount, 'inHand', val)}
+              />
+            </div>
+          </div>
+
+          {/* Savings Goal */}
+          {goal && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                <span style={{ color: 'var(--color-text-muted)' }}>Savings Goal</span>
+                <span style={{ fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+                  {formatPaise(goal.current).whole} / {formatPaise(goal.target).whole} ({Math.round(goal.fraction * 100)}%)
+                </span>
+              </div>
+              <div className={styles.goalTrack} style={{ height: 6 }}>
+                <div className={styles.goalFill} style={{ width: `${goal.fraction * 100}%` }} />
+              </div>
+            </div>
+          )}
+
+          {/* Crypto / Asset Valuation Action */}
+          {isAssetValued && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: 12, fontWeight: 500 }}>Valuation Tracking</span>
+                <button
+                  type="button"
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 'var(--r-md)',
+                    background: 'var(--color-cream)',
+                    border: 'none',
+                    fontSize: 11,
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
                   onClick={() => {
-                    setEditingAccount(account);
-                    setShowAccountForm(true);
+                    setNewValuationAmount(String(bal / 100));
+                    setShowValuationSheet(true);
                   }}
                 >
-                  <div className={styles.listItemLeft}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
-                      <span className={styles.listItemName}>{account.name}</span>
-                      <span className={styles.chip}>{account.type}</span>
-                      {account.inHand && <span className={styles.chip}>in-hand</span>}
-                      {account.liquid && <span className={styles.chip}>liquid</span>}
-                    </div>
-                    {goal && (
-                      <div>
-                        <div className={styles.listItemSub}>
-                          Target: {formatPaise(goal.target).formatted} ({Math.round(goal.fraction * 100)}%)
-                        </div>
-                        <div className={styles.goalBar} style={{ width: 140 }}>
-                          <div
-                            className={styles.goalFill}
-                            style={{ width: `${goal.fraction * 100}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div className={styles.listItemRight}>
-                    <span className={styles.listItemAmount}>
-                      {formatted.whole}
-                      <span className={styles.listItemAmountDim}>{formatted.decimal}</span>
-                    </span>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {/* TRANSACTIONS TAB */}
-      {activeTab === 'transactions' && (
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionTitle}>Transactions History</span>
-          </div>
-          {rawTransactions.length === 0 ? (
-            <div className={styles.empty}>
-              No transactions yet. Tap "+ Add Transaction" to log income or expenses.
-            </div>
-          ) : (
-            rawTransactions.map(txn => {
-              const formatted = formatPaise(txn.amount);
-              const accName = accountMap.get(txn.accountId) ?? 'Unknown';
-              const toAccName = txn.toAccountId ? accountMap.get(txn.toAccountId) ?? 'Unknown' : '';
-              const catName = txn.categoryId ? categoryMap.get(txn.categoryId) : 'Uncategorized';
-
-              return (
-                <div
-                  key={txn.id}
-                  className={styles.listItem}
-                  onClick={() => {
-                    setEditingTxn(txn);
-                    setShowTxnForm(true);
-                  }}
-                >
-                  <div className={styles.listItemLeft}>
-                    <div className={styles.listItemName}>
-                      {txn.type === 'transfer' ? `Transfer: ${accName} → ${toAccName}` : txn.note || catName}
-                    </div>
-                    <div className={styles.listItemSub}>
-                      {txn.date} · {accName} {txn.type !== 'transfer' && catName ? `· ${catName}` : ''}
-                    </div>
-                  </div>
-                  <div className={styles.listItemRight}>
-                    <span
-                      className={`${styles.listItemAmount} ${
-                        txn.type === 'income'
-                          ? styles.positive
-                          : txn.type === 'expense'
-                          ? styles.negative
-                          : ''
-                      }`}
+                  + Update Value
+                </button>
+              </div>
+              {valuations.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {valuations.map(v => (
+                    <div
+                      key={v.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 11,
+                        padding: '4px 8px',
+                        borderRadius: 'var(--r-sm)',
+                        background: 'rgba(233, 227, 216, 0.2)',
+                      }}
                     >
-                      {txn.type === 'income' ? '+' : txn.type === 'expense' ? '-' : ''}
-                      {formatted.whole}
-                      <span className={styles.listItemAmountDim}>{formatted.decimal}</span>
-                    </span>
-                  </div>
+                      <span style={{ color: 'var(--color-text-muted)' }}>{formatDateShort(v.date)}</span>
+                      <span style={{ fontWeight: 500, fontFeatureSettings: "'tnum'" }}>
+                        {formatPaise(v.value).formatted}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {/* PEOPLE TAB */}
-      {activeTab === 'people' && (
-        <div>
-          <div className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <span className={styles.sectionTitle}>People & Entities</span>
+              )}
             </div>
-            {peopleAccounts.length === 0 ? (
-              <div className={styles.empty}>
-                No people/debts logged yet. Tap "+ Add Person" to track loans or money owed.
+          )}
+
+          {/* Recent 5 Transactions */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Recent Transactions
+            </div>
+            {accTxns.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '8px 0' }}>
+                No transactions for this account yet.
               </div>
             ) : (
-              peopleAccounts.map(account => {
-                const balance = balanceLookup.get(account.id) ?? account.openingBalance;
-                const formatted = formatPaise(balance);
-                const isReceivable = account.type === 'receivable';
-
+              accTxns.map(t => {
+                const amt = formatPaise(t.amount);
                 return (
-                  <div key={account.id} style={{ borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-                    <div className={styles.listItem}>
-                      <div className={styles.listItemLeft}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
-                          <span className={styles.listItemName}>{account.name}</span>
-                          <span className={styles.chip}>
-                            {isReceivable ? 'owed to me' : 'I owe'}
-                          </span>
-                        </div>
-                        <div className={styles.listItemSub}>
-                          {isReceivable ? 'Receivable balance' : 'Payable balance'}
-                        </div>
-                      </div>
-                      <div className={styles.listItemRight}>
-                        <div
-                          className={`${styles.listItemAmount} ${
-                            isReceivable ? styles.positive : styles.negative
-                          }`}
-                        >
-                          {formatted.whole}
-                          <span className={styles.listItemAmountDim}>{formatted.decimal}</span>
-                        </div>
-                        <div style={{ display: 'flex', gap: 'var(--sp-2)', marginTop: 4 }}>
-                          <button
-                            className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSmall}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActivePerson(account);
-                              setShowPersonEntryForm(true);
-                            }}
-                          >
-                            + Log Entry
-                          </button>
-                          <button
-                            className={`${styles.btn} ${styles.btnSmall}`}
-                            style={{ color: 'var(--color-text-muted)' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingAccount(account);
-                              setShowAccountForm(true);
-                            }}
-                          >
-                            Edit
-                          </button>
-                        </div>
-                      </div>
+                  <div
+                    key={t.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: 12,
+                      padding: '6px 0',
+                      borderBottom: '1px solid rgba(42, 39, 36, 0.04)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <span style={{ fontWeight: 500 }}>{t.note || 'Transaction'}</span>
+                      <span style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{formatDateShort(t.date)}</span>
                     </div>
-
-                    {/* Show recent entries for this person */}
-                    {rawPersonEntries
-                      .filter(e => e.personAccountId === account.id)
-                      .slice(0, 3)
-                      .map(e => (
-                        <div
-                          key={e.id}
-                          style={{
-                            padding: '8px 20px',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            fontSize: 12,
-                            color: 'var(--color-text-muted)',
-                            background: 'rgba(0,0,0,0.015)',
-                          }}
-                        >
-                          <span>
-                            {e.date} · {e.note || (e.direction === 'out' ? 'Lent / Paid' : 'Repaid / Received')}
-                            {e.dueDate ? ` (Due: ${e.dueDate})` : ''}
-                          </span>
-                          <span style={{ fontWeight: 500 }}>{formatPaise(e.amount).formatted}</span>
-                        </div>
-                      ))}
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        fontFeatureSettings: "'tnum'",
+                        color: t.type === 'income' ? '#2E7D32' : 'var(--color-charcoal)',
+                      }}
+                    >
+                      {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
+                      {amt.whole}
+                    </span>
                   </div>
                 );
               })
             )}
           </div>
         </div>
+      );
+    }
+
+    // 2. Person Selected View
+    if (selectedPerson) {
+      const isReceivable = selectedPerson.type === 'receivable';
+      const entries = personEntries.filter(e => e.personAccountId === selectedPerson.id);
+      const summary = computePersonSummary(entries, selectedPerson.type as 'receivable' | 'payable');
+      const formattedBal = formatPaise(summary.balance);
+      const isSettled = summary.balance === 0;
+      const repaymentFraction = summary.totalLent > 0
+        ? Math.min(Math.max(summary.totalRepaid / summary.totalLent, 0), 1)
+        : 0;
+
+      return (
+        <div className={styles.asideCard}>
+          <div className={styles.asideHeader}>
+            <button
+              type="button"
+              className={styles.asideBackBtn}
+              onClick={() => setSelectedPersonId(null)}
+            >
+              ← Back to overview
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtnSmall}
+              title="Edit Person"
+              onClick={() => {
+                setEditingAccount(selectedPerson);
+                setShowAccountSheet(true);
+              }}
+            >
+              <Edit2 size={13} />
+            </button>
+          </div>
+
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <h3 className={styles.asideTitle}>{selectedPerson.name}</h3>
+              <Chip variant={isSettled ? 'neutral' : isReceivable ? 'success' : 'danger'}>
+                {isSettled ? 'Settled' : isReceivable ? 'Owed to me' : 'I owe'}
+              </Chip>
+            </div>
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Running Balance
+              </div>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 600,
+                  fontFamily: 'var(--font-ui)',
+                  fontFeatureSettings: "'tnum'",
+                  color: isSettled ? 'var(--color-charcoal)' : isReceivable ? '#2E7D32' : '#C62828',
+                }}
+              >
+                {formattedBal.whole}
+                <span style={{ opacity: 0.45, fontSize: '0.8em' }}>{formattedBal.decimal}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Lent vs Repaid Breakdown */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 8,
+              padding: '10px 12px',
+              borderRadius: 'var(--r-lg)',
+              background: 'rgba(233, 227, 216, 0.25)',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                {isReceivable ? 'Total Lent' : 'Total Borrowed'}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+                {formatPaise(summary.totalLent).whole}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                Total Repaid
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+                {formatPaise(summary.totalRepaid).whole}
+              </div>
+            </div>
+          </div>
+
+          {/* Repayment Progress */}
+          {summary.totalLent > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+                <span style={{ color: 'var(--color-text-muted)' }}>Repayment Status</span>
+                <span style={{ fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+                  {Math.round(repaymentFraction * 100)}% settled
+                </span>
+              </div>
+              <div className={styles.goalTrack} style={{ height: 6 }}>
+                <div className={styles.goalFill} style={{ width: `${repaymentFraction * 100}%` }} />
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              style={{
+                flex: 1,
+                padding: '8px 12px',
+                borderRadius: 'var(--r-lg)',
+                background: 'var(--color-charcoal)',
+                color: '#ffffff',
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+              onClick={() => {
+                setPersonEntryDefaultDir(isReceivable ? 'in' : 'out');
+                setShowPersonEntrySheet(true);
+              }}
+            >
+              Record repayment
+            </button>
+            <button
+              type="button"
+              style={{
+                flex: 1,
+                padding: '8px 12px',
+                borderRadius: 'var(--r-lg)',
+                background: 'var(--color-cream)',
+                color: 'var(--color-charcoal)',
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+              onClick={() => {
+                setPersonEntryDefaultDir(isReceivable ? 'out' : 'in');
+                setShowPersonEntrySheet(true);
+              }}
+            >
+              + Add entry
+            </button>
+          </div>
+
+          {/* Timeline of Entries */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Entry History ({entries.length})
+            </div>
+            {entries.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '8px 0' }}>
+                No entries logged yet.
+              </div>
+            ) : (
+              <div className={styles.entriesTimeline}>
+                {entries.map(e => {
+                  const isRepayment = isReceivable ? e.direction === 'in' : e.direction === 'out';
+                  const isOverdue = e.dueDate && e.dueDate < logicalDay() && !isSettled;
+
+                  return (
+                    <div key={e.id} className={styles.timelineItem}>
+                      <div className={styles.timelineIcon}>
+                        {isRepayment ? (
+                          <CheckCircle2 size={15} color="#2E7D32" />
+                        ) : (
+                          <Clock size={15} color="#C62828" />
+                        )}
+                      </div>
+                      <div className={styles.timelineContent}>
+                        <div className={styles.timelineHeaderRow}>
+                          <span className={styles.timelineNote}>
+                            {e.note || (isRepayment ? 'Repayment' : 'Loan entry')}
+                          </span>
+                          <span className={styles.timelineAmount}>
+                            {formatPaise(e.amount).whole}
+                          </span>
+                        </div>
+                        <div className={styles.timelineDateSub}>
+                          <span>{formatDateShort(e.date)}</span>
+                          {e.dueDate && (
+                            <span className={`${styles.dueChip} ${isOverdue ? styles.dueChipOverdue : ''}`}>
+                              Due {formatDateShort(e.dueDate)} {isOverdue ? '· Overdue' : ''}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // 3. Default "This Month" Card
+    const weeklyData = monthStats.weeklyExpenses.map((w) => ({
+      label: w.weekLabel,
+      value: Math.round(w.expense / 100),
+      formatted: `${formatPaise(w.expense).whole} spent`,
+    }));
+
+    return (
+      <div className={styles.asideCard}>
+        <div className={styles.asideHeader}>
+          <div>
+            <h3 className={styles.asideTitle}>This Month</h3>
+            <p className={styles.asideSub}>Income, expenses & top categories</p>
+          </div>
+          <Calendar size={16} color="var(--color-text-muted)" />
+        </div>
+
+        {/* Income vs Expense Stats */}
+        <div className={styles.monthOverviewGrid}>
+          <div className={styles.monthStatBox}>
+            <span className={styles.monthStatLabel}>Income</span>
+            <span className={styles.monthStatValue} style={{ color: '#2E7D32' }}>
+              {formatPaise(monthStats.income).whole}
+            </span>
+          </div>
+          <div className={styles.monthStatBox}>
+            <span className={styles.monthStatLabel}>Expense</span>
+            <span className={styles.monthStatValue}>
+              {formatPaise(monthStats.expense).whole}
+            </span>
+          </div>
+        </div>
+
+        {/* Weekly Expense Bar Chart */}
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
+            Weekly Spending (W1 - W4)
+          </div>
+          <MiniBarChart
+            data={weeklyData}
+            height={70}
+            barWidth={18}
+            defaultBarColor="#E9E3D8"
+            peakBarColor="#2A2724"
+            tooltipBg="#2A2724"
+            tooltipTextColor="#F4F1EC"
+          />
+        </div>
+
+        {/* Top 3 Categories */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Top Expense Categories
+          </div>
+          {monthStats.topCategories.length === 0 ? (
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '6px 0' }}>
+              No categorized expenses this month.
+            </div>
+          ) : (
+            <div className={styles.topCategoriesList}>
+              {monthStats.topCategories.map(cat => {
+                const name = cat.categoryId ? (categoryMap.get(cat.categoryId) ?? 'Category') : 'Uncategorized';
+                return (
+                  <div key={cat.categoryId || 'uncat'} className={styles.topCatRow}>
+                    <div className={styles.topCatInfo}>
+                      <span className={styles.topCatName}>{name}</span>
+                      <span className={styles.topCatAmount}>
+                        {formatPaise(cat.amount).whole} ({cat.percentage}%)
+                      </span>
+                    </div>
+                    <div className={styles.goalTrack} style={{ height: 4 }}>
+                      <div className={styles.goalFill} style={{ width: `${cat.percentage}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  /* ─────────────────────────────────────────────────────────────
+     MAIN RENDER
+     ───────────────────────────────────────────────────────────── */
+  const nw = formatPaise(totals.netWorth);
+  const liq = formatPaise(totals.liquid);
+  const hand = formatPaise(totals.cashInHand);
+  const online = formatPaise(totals.online);
+
+  return (
+    <PageShell
+      header={
+        <PageHeader
+          title="Ledger"
+          subtitle={`As of ${formatDateStandard(new Date())}`}
+          actions={
+            <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 16px',
+                  borderRadius: 'var(--r-lg)',
+                  background: 'var(--color-charcoal)',
+                  color: '#ffffff',
+                  fontSize: 13,
+                  fontWeight: 500,
+                  border: 'none',
+                  cursor: 'pointer',
+                  transition: 'transform 150ms ease',
+                }}
+                onClick={() => {
+                  setEditingTxn(null);
+                  setShowTxnSheet(true);
+                }}
+              >
+                <Plus size={14} />
+                <span>+ Transaction</span>
+              </button>
+
+              <button
+                type="button"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 'var(--r-lg)',
+                  background: 'var(--color-cream)',
+                  color: 'var(--color-charcoal)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+                onClick={() => {
+                  setEditingAccount(null);
+                  setAccountSheetDefaultType('bank');
+                  setShowAccountSheet(true);
+                }}
+              >
+                <span>+ Account</span>
+              </button>
+
+              <button
+                type="button"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 'var(--r-lg)',
+                  background: 'var(--color-cream)',
+                  color: 'var(--color-charcoal)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+                onClick={() => {
+                  setEditingAccount(null);
+                  setAccountSheetDefaultType('receivable');
+                  setShowAccountSheet(true);
+                }}
+              >
+                <span>+ Person</span>
+              </button>
+            </div>
+          }
+        />
+      }
+      top={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)', width: '100%' }}>
+          {/* Top 2-Column Grid: Net Worth Hero + Net Worth Trend Line */}
+          <div className={styles.topGrid}>
+            {/* Dark Hero Card */}
+            <div className={styles.heroCard}>
+              <div className={styles.heroTopRow}>
+                <span className={styles.heroLabel}>Total Net Worth</span>
+                {netWorthChange && (
+                  <span
+                    className={`${styles.heroChangeChip} ${
+                      netWorthChange.isPositive ? styles.heroChangeChipPositive : styles.heroChangeChipNegative
+                    }`}
+                  >
+                    {netWorthChange.isPositive ? '+' : ''}
+                    {netWorthChange.changePercent}% vs 30d
+                  </span>
+                )}
+              </div>
+
+              <div className={styles.heroAmount}>
+                <span>{nw.whole}</span>
+                <span className={styles.heroAmountDim}>{nw.decimal}</span>
+              </div>
+
+              {/* Nested White Card for Liquid Cash */}
+              <div className={styles.nestedWhiteCard}>
+                <div className={styles.nestedTopRow}>
+                  <span className={styles.nestedLabel}>Available Liquid Cash</span>
+                  <span className={styles.nestedAmount}>
+                    {liq.whole}
+                    <span className={styles.nestedAmountDim}>{liq.decimal}</span>
+                  </span>
+                </div>
+
+                <div className={styles.nestedSplitsRow}>
+                  <div className={styles.splitItem}>
+                    <span className={styles.splitLabel}>
+                      <Wallet size={11} strokeWidth={1.5} /> In-hand
+                    </span>
+                    <span className={styles.splitVal}>{hand.formatted}</span>
+                  </div>
+                  <div className={styles.splitItem}>
+                    <span className={styles.splitLabel}>
+                      <Building2 size={11} strokeWidth={1.5} /> Online
+                    </span>
+                    <span className={styles.splitVal}>{online.formatted}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Net Worth Trend Card */}
+            <div className={styles.trendCard}>
+              <div className={styles.trendHeader}>
+                <div>
+                  <h4 className={styles.trendTitle}>Net Worth Trend</h4>
+                  <span className={styles.trendSub}>Historical daily snapshots</span>
+                </div>
+                <Sparkles size={15} color="var(--color-text-muted)" />
+              </div>
+              <NetWorthTrendChart
+                data={trendData}
+                height={140}
+                empty={trendData.length < 2}
+              />
+            </div>
+          </div>
+
+          {/* StatRow Beneath: 5 Stats */}
+          <div className={styles.statRowWrapper}>
+            <StatRow>
+              <StatCard
+                label="Invested"
+                value={formatPaiseCompact(totals.invested)}
+                valueTitle={formatPaise(totals.invested).formatted}
+              />
+              <StatCard
+                label="Assets"
+                value={formatPaiseCompact(totals.assets)}
+                valueTitle={formatPaise(totals.assets).formatted}
+              />
+              <StatCard
+                label="Owed to me"
+                value={formatPaiseCompact(totals.owedToMe)}
+                valueTitle={formatPaise(totals.owedToMe).formatted}
+              />
+              <StatCard
+                label="I owe"
+                value={formatPaiseCompact(totals.iOwe)}
+                valueTitle={formatPaise(totals.iOwe).formatted}
+              />
+              <StatCard
+                label="Net people"
+                value={formatPaiseCompact(totals.netPeople)}
+                valueTitle={formatPaise(totals.netPeople).formatted}
+              />
+            </StatRow>
+          </div>
+        </div>
+      }
+      aside={renderAsideContent()}
+    >
+      {/* ── MAIN AREA (8 COLS) ── */}
+      <div className={styles.mainCard}>
+        {/* SegmentedTabs */}
+        <SegmentedTabs
+          tabs={[
+            { id: 'accounts', label: 'Accounts', count: regularAccounts.length },
+            { id: 'transactions', label: 'Transactions', count: filteredTransactions.length },
+            { id: 'people', label: 'People', count: peopleAccounts.length },
+          ]}
+          activeId={activeTab}
+          onChange={(tab) => {
+            setActiveTab(tab as 'accounts' | 'transactions' | 'people');
+            if (tab === 'accounts') setSelectedPersonId(null);
+            if (tab === 'people') setSelectedAccountId(null);
+          }}
+        />
+
+        {/* 1. ACCOUNTS TAB */}
+        {activeTab === 'accounts' && (
+          <div className={styles.accountsList}>
+            {accountGroups.length === 0 ? (
+              <EmptyState
+                icon={<Building2 size={24} />}
+                title="No accounts created yet"
+                text="Add your bank accounts, physical cash, and investments to track your balance."
+                action={{
+                  label: '+ Add Account',
+                  onClick: () => {
+                    setEditingAccount(null);
+                    setAccountSheetDefaultType('bank');
+                    setShowAccountSheet(true);
+                  },
+                }}
+              />
+            ) : (
+              accountGroups.map(group => {
+                const grpTotal = formatPaise(group.totalBalance);
+                return (
+                  <div key={group.id} className={styles.accountGroup}>
+                    <div className={styles.groupHeader}>
+                      <span className={styles.groupTitle}>{group.label}</span>
+                      <span className={styles.groupTotal}>
+                        {grpTotal.whole}
+                        <span className={styles.groupTotalDim}>{grpTotal.decimal}</span>
+                      </span>
+                    </div>
+
+                    <div className={styles.groupRows}>
+                      {group.accounts.map(acc => {
+                        const bal = balanceLookup.get(acc.id) ?? acc.openingBalance;
+                        const formatted = formatPaise(bal);
+                        const goal = computeGoalProgress(bal, acc.goalTarget);
+                        const isSelected = selectedAccountId === acc.id;
+
+                        return (
+                          <div
+                            key={acc.id}
+                            className={`${styles.accountRow} ${isSelected ? styles.accountRowSelected : ''}`}
+                            onClick={() => {
+                              setSelectedAccountId(acc.id);
+                              setSelectedPersonId(null);
+                            }}
+                          >
+                            <div className={styles.accountLeft}>
+                              <div className={styles.iconDisc}>
+                                {getAccountIcon(acc.type)}
+                              </div>
+                              <div className={styles.accountInfo}>
+                                <div className={styles.accountNameRow}>
+                                  <span className={styles.accountName}>{acc.name}</span>
+                                  <Chip variant="neutral">{acc.type}</Chip>
+                                  {acc.liquid && <span className={styles.flagBadge}>liquid</span>}
+                                  {acc.inHand && <span className={styles.flagBadge}>in-hand</span>}
+                                </div>
+                                {goal && (
+                                  <div className={styles.goalProgressBar}>
+                                    <div className={styles.goalTrack}>
+                                      <div
+                                        className={styles.goalFill}
+                                        style={{ width: `${goal.fraction * 100}%` }}
+                                      />
+                                    </div>
+                                    <span className={styles.goalPercent}>
+                                      {Math.round(goal.fraction * 100)}%
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className={styles.accountRight}>
+                              <span className={styles.accountBalance}>
+                                {formatted.whole}
+                                <span className={styles.accountBalanceDim}>{formatted.decimal}</span>
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {/* 2. TRANSACTIONS TAB */}
+        {activeTab === 'transactions' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
+            {/* Filter Controls */}
+            <div className={styles.txnControls}>
+              <div className={styles.txnSearchRow}>
+                <div className={styles.searchBox}>
+                  <Search size={14} color="var(--color-text-muted)" />
+                  <input
+                    type="text"
+                    placeholder="Search by note, account or category..."
+                    value={txnSearchQuery}
+                    onChange={(e) => setTxnSearchQuery(e.target.value)}
+                  />
+                  {txnSearchQuery && (
+                    <button
+                      type="button"
+                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                      onClick={() => setTxnSearchQuery('')}
+                    >
+                      <X size={13} color="var(--color-text-muted)" />
+                    </button>
+                  )}
+                </div>
+
+                <div className={styles.filterChipsRow}>
+                  {(['all', 'income', 'expense', 'transfer'] as const).map(f => (
+                    <button
+                      key={f}
+                      type="button"
+                      className={`${styles.filterChip} ${txnTypeFilter === f ? styles.filterChipActive : ''}`}
+                      onClick={() => setTxnTypeFilter(f)}
+                    >
+                      {f.charAt(0).toUpperCase() + f.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Account & Month Selectors */}
+              <div className={styles.txnFiltersSecondary}>
+                <select
+                  value={txnAccountFilter}
+                  onChange={(e) => setTxnAccountFilter(e.target.value)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 'var(--r-md)',
+                    border: '1px solid rgba(42, 39, 36, 0.1)',
+                    background: '#ffffff',
+                    fontSize: 12,
+                    color: 'var(--color-charcoal)',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="all">All Accounts</option>
+                  {regularAccounts.map(a => (
+                    <option key={a.id} value={a.id}>{a.name}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={txnMonthFilter}
+                  onChange={(e) => setTxnMonthFilter(e.target.value)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 'var(--r-md)',
+                    border: '1px solid rgba(42, 39, 36, 0.1)',
+                    background: '#ffffff',
+                    fontSize: 12,
+                    color: 'var(--color-charcoal)',
+                    outline: 'none',
+                  }}
+                >
+                  <option value="all">All Months</option>
+                  {availableMonths.map(m => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Grouped Transactions Table */}
+            {groupedTransactions.length === 0 ? (
+              <EmptyState
+                icon={<Search size={22} />}
+                title="No transactions found"
+                text={
+                  txnSearchQuery || txnTypeFilter !== 'all' || txnAccountFilter !== 'all' || txnMonthFilter !== 'all'
+                    ? 'Try clearing your search query or filters to see past records.'
+                    : 'Start by logging your daily income, expenses or transfers.'
+                }
+                action={{
+                  label: '+ Log Transaction',
+                  onClick: () => {
+                    setEditingTxn(null);
+                    setShowTxnSheet(true);
+                  },
+                }}
+              />
+            ) : (
+              <div className={styles.txnTable}>
+                {groupedTransactions.map(group => (
+                  <div key={group.date} className={styles.dateGroup}>
+                    <div className={styles.dateHeader}>
+                      {group.displayDate}
+                    </div>
+                    {group.items.map(txn => {
+                      const formatted = formatPaise(txn.amount);
+                      const accName = accountMap.get(txn.accountId) ?? 'Unknown';
+                      const toAccName = txn.toAccountId ? accountMap.get(txn.toAccountId) ?? 'Unknown' : '';
+                      const catName = txn.categoryId ? categoryMap.get(txn.categoryId) : null;
+
+                      return (
+                        <div key={txn.id} className={styles.txnRow}>
+                          <div className={styles.txnLeft}>
+                            <div className={styles.iconDisc} style={{ width: 30, height: 30 }}>
+                              {txn.type === 'income' ? (
+                                <ArrowDownLeft size={14} color="#2E7D32" />
+                              ) : txn.type === 'expense' ? (
+                                <ArrowUpRight size={14} color="var(--color-charcoal)" />
+                              ) : (
+                                <ArrowRight size={14} color="var(--color-text-muted)" />
+                              )}
+                            </div>
+                            <div className={styles.txnInfo}>
+                              <span className={styles.txnNote}>
+                                {txn.type === 'transfer'
+                                  ? `Transfer: ${accName} → ${toAccName}`
+                                  : txn.note || catName || 'Transaction'}
+                              </span>
+                              <span className={styles.txnAccountSub}>
+                                {accName}
+                                {txn.type !== 'transfer' && catName && ` · ${catName}`}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={styles.txnRight}>
+                            <span
+                              className={`${styles.txnAmount} ${
+                                txn.type === 'income'
+                                  ? styles.txnAmountIncome
+                                  : txn.type === 'expense'
+                                  ? styles.txnAmountExpense
+                                  : styles.txnAmountTransfer
+                              }`}
+                            >
+                              {txn.type === 'income' ? '+' : txn.type === 'expense' ? '-' : ''}
+                              {formatted.whole}
+                              <span className={styles.txnAmountDim}>{formatted.decimal}</span>
+                            </span>
+
+                            <div className={styles.txnActions}>
+                              <button
+                                type="button"
+                                className={styles.iconBtnSmall}
+                                title="Edit Transaction"
+                                onClick={() => {
+                                  setEditingTxn(txn);
+                                  setShowTxnSheet(true);
+                                }}
+                              >
+                                <Edit2 size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.iconBtnSmall}
+                                title="Delete Transaction"
+                                onClick={() => handleDeleteTxn(txn)}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+
+                {filteredTransactions.length > txnPagingLimit && (
+                  <button
+                    type="button"
+                    className={styles.loadMoreBtn}
+                    onClick={() => setTxnPagingLimit((prev) => prev + 50)}
+                  >
+                    + Load more ({filteredTransactions.length - txnPagingLimit} remaining)
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 3. PEOPLE TAB */}
+        {activeTab === 'people' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
+            {peopleAccounts.length === 0 ? (
+              <EmptyState
+                icon={<Wallet size={24} />}
+                title="No people or loans logged"
+                text="Keep track of friends, colleagues, loans and partial repayments."
+                action={{
+                  label: '+ Add Person',
+                  onClick: () => {
+                    setEditingAccount(null);
+                    setAccountSheetDefaultType('receivable');
+                    setShowAccountSheet(true);
+                  },
+                }}
+              />
+            ) : (
+              <div className={styles.peopleList}>
+                {peopleAccounts.map(account => {
+                  const balance = balanceLookup.get(account.id) ?? account.openingBalance;
+                  const formatted = formatPaise(balance);
+                  const isReceivable = account.type === 'receivable';
+                  const isSettled = balance === 0;
+                  const isSelected = selectedPersonId === account.id;
+
+                  // Find latest activity date
+                  const personEntriesForAcc = personEntries.filter(e => e.personAccountId === account.id);
+                  const latestDate = personEntriesForAcc.length > 0
+                    ? personEntriesForAcc.sort((a, b) => b.date.localeCompare(a.date))[0].date
+                    : null;
+
+                  return (
+                    <div
+                      key={account.id}
+                      className={`${styles.personRow} ${isSelected ? styles.personRowSelected : ''}`}
+                      onClick={() => {
+                        setSelectedPersonId(account.id);
+                        setSelectedAccountId(null);
+                      }}
+                    >
+                      <div className={styles.accountLeft}>
+                        <div className={styles.personAvatar}>
+                          {account.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className={styles.personInfo}>
+                          <div className={styles.personNameRow}>
+                            <span className={styles.personName}>{account.name}</span>
+                            {isSettled ? (
+                              <Chip variant="neutral">Settled</Chip>
+                            ) : (
+                              <Chip variant={isReceivable ? 'success' : 'danger'}>
+                                {isReceivable ? 'owed to me' : 'I owe'}
+                              </Chip>
+                            )}
+                          </div>
+                          <span className={styles.personSub}>
+                            {latestDate ? `Last activity ${formatDateShort(latestDate)}` : 'No recorded activity'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className={styles.personBalanceBlock}>
+                        <span
+                          className={`${styles.personBalanceLabel} ${
+                            isSettled
+                              ? ''
+                              : isReceivable
+                              ? styles.personBalanceLabelGreen
+                              : styles.personBalanceLabelRed
+                          }`}
+                        >
+                          {isSettled ? 'Balance' : isReceivable ? 'owes you' : 'you owe'}
+                        </span>
+                        <span className={styles.personBalanceAmount}>
+                          {formatted.whole}
+                          <span className={styles.personBalanceAmountDim}>{formatted.decimal}</span>
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ── SHEETS (MODALS / DRAWERS) ── */}
+
+      {/* Transaction Sheet */}
+      <Sheet
+        open={showTxnSheet}
+        onOpenChange={(open) => {
+          setShowTxnSheet(open);
+          if (!open) setEditingTxn(null);
+        }}
+        title={editingTxn ? 'Edit Transaction' : 'New Transaction'}
+      >
+        <TransactionForm
+          transaction={editingTxn}
+          onSave={() => {
+            setShowTxnSheet(false);
+            setEditingTxn(null);
+          }}
+          onSaveAndAddAnother={() => {
+            // Sheet remains open for next entry
+          }}
+          onCancel={() => {
+            setShowTxnSheet(false);
+            setEditingTxn(null);
+          }}
+        />
+      </Sheet>
+
+      {/* Account Sheet */}
+      <Sheet
+        open={showAccountSheet}
+        onOpenChange={(open) => {
+          setShowAccountSheet(open);
+          if (!open) setEditingAccount(null);
+        }}
+        title={
+          editingAccount
+            ? `Edit ${editingAccount.name}`
+            : accountSheetDefaultType === 'receivable' || accountSheetDefaultType === 'payable'
+            ? 'Add Person / Debt'
+            : 'New Account'
+        }
+      >
+        <AccountForm
+          account={editingAccount}
+          defaultType={accountSheetDefaultType}
+          onSave={() => {
+            setShowAccountSheet(false);
+            setEditingAccount(null);
+          }}
+          onCancel={() => {
+            setShowAccountSheet(false);
+            setEditingAccount(null);
+          }}
+        />
+      </Sheet>
+
+      {/* Person Entry Sheet */}
+      {selectedPerson && (
+        <Sheet
+          open={showPersonEntrySheet}
+          onOpenChange={(open) => {
+            setShowPersonEntrySheet(open);
+          }}
+          title={`Record with ${selectedPerson.name}`}
+        >
+          <PersonEntryForm
+            personAccount={selectedPerson}
+            defaultDirection={personEntryDefaultDir}
+            onSave={() => {
+              setShowPersonEntrySheet(false);
+            }}
+            onCancel={() => {
+              setShowPersonEntrySheet(false);
+            }}
+          />
+        </Sheet>
       )}
-    </div>
+
+      {/* Valuation Update Sheet (Crypto / Asset) */}
+      {selectedAccount && (
+        <Sheet
+          open={showValuationSheet}
+          onOpenChange={setShowValuationSheet}
+          title={`Update Valuation: ${selectedAccount.name}`}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
+            <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
+              Enter the current market value of your holding. A snapshot will be saved with today&apos;s date.
+            </p>
+            <AmountField
+              label="New Valuation Amount"
+              placeholder="0.00"
+              value={newValuationAmount}
+              onChange={setNewValuationAmount}
+              autoFocus
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <button
+                type="button"
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  background: 'var(--color-charcoal)',
+                  color: '#ffffff',
+                  borderRadius: 'var(--r-lg)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+                onClick={handleSaveValuation}
+              >
+                Save Valuation
+              </button>
+              <button
+                type="button"
+                style={{
+                  padding: '10px 16px',
+                  background: 'transparent',
+                  color: 'var(--color-text-muted)',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+                onClick={() => setShowValuationSheet(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </Sheet>
+      )}
+
+      {/* Undo Toast */}
+      {deletedTxn && (
+        <div className={styles.toast}>
+          <span>Transaction deleted</span>
+          <button type="button" className={styles.toastUndoBtn} onClick={handleUndoDelete}>
+            Undo
+          </button>
+        </div>
+      )}
+    </PageShell>
   );
 }

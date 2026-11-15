@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Wallet,
   ArrowUpRight,
@@ -33,6 +33,7 @@ import styles from './UiKit.module.css';
 
 export default function UiKitPage() {
   const [activeTab, setActiveTab] = useState('all');
+  const today = useMemo(() => new Date(), []);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   // Field states
@@ -102,7 +103,7 @@ export default function UiKitPage() {
       {/* ── 1. Page Header ── */}
       <PageHeader
         title="UI Kit & Shared Components"
-        subtitle={formatDateFull(new Date(), true)}
+        subtitle={formatDateFull(today, true)}
         actions={
           <>
             <button

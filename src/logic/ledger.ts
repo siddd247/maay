@@ -5,7 +5,7 @@
  * All money values are INTEGER PAISE. Never floats.
  */
 
-import type { Account, AccountType, Transaction, PersonEntry, ValuationSnapshot } from '../db';
+import type { Account, AccountType, Transaction, PersonEntry, ValuationSnapshot, NetWorthSnapshot } from '../db';
 
 /* ── Account Balance ── */
 
@@ -266,5 +266,207 @@ export function computePersonSummary(
     balance,
     entries: count,
   };
+}
+
+/* ── Group Accounts by Class ── */
+
+export type AccountClassId =
+  | 'cash_in_hand'
+  | 'bank'
+  | 'wallet'
+  | 'crypto_invested'
+  | 'other_asset';
+
+export interface AccountGroup {
+  id: AccountClassId;
+  label: string;
+  accounts: Account[];
+  totalBalance: number;
+}
+
+export function groupAccountsByClass(
+  accounts: Account[],
+  balanceLookup: Map<string, number>,
+): AccountGroup[] {
+  const groups: Record<AccountClassId, { label: string; accounts: Account[]; totalBalance: number }> = {
+    cash_in_hand: { label: 'Cash & in-hand', accounts: [], totalBalance: 0 },
+    bank: { label: 'Banks', accounts: [], totalBalance: 0 },
+    wallet: { label: 'Wallets / UPI', accounts: [], totalBalance: 0 },
+    crypto_invested: { label: 'Crypto & invested', accounts: [], totalBalance: 0 },
+    other_asset: { label: 'Other assets', accounts: [], totalBalance: 0 },
+  };
+
+  for (const acc of accounts) {
+    if (acc.deletedAt || acc.type === 'receivable' || acc.type === 'payable') continue;
+    const bal = balanceLookup.get(acc.id) ?? acc.openingBalance;
+
+    let targetGroup: AccountClassId;
+    if (acc.type === 'cash' || (acc.inHand && acc.type !== 'bank' && acc.type !== 'wallet')) {
+      targetGroup = 'cash_in_hand';
+    } else if (acc.type === 'bank') {
+      targetGroup = 'bank';
+    } else if (acc.type === 'wallet') {
+      targetGroup = 'wallet';
+    } else if (acc.type === 'crypto' || acc.type === 'invested') {
+      targetGroup = 'crypto_invested';
+    } else {
+      targetGroup = 'other_asset';
+    }
+
+    groups[targetGroup].accounts.push(acc);
+    groups[targetGroup].totalBalance += bal;
+  }
+
+  const order: AccountClassId[] = ['cash_in_hand', 'bank', 'wallet', 'crypto_invested', 'other_asset'];
+  return order
+    .map(id => ({ id, ...groups[id] }))
+    .filter(g => g.accounts.length > 0);
+}
+
+/* ── 30-Day Net Worth Change ── */
+
+export interface NetWorthChange {
+  changeAmount: number;
+  changePercent: number;
+  isPositive: boolean;
+}
+
+export function computeNetWorthChange(
+  currentNetWorth: number,
+  snapshots: Pick<NetWorthSnapshot, 'date' | 'netWorth'>[],
+  referenceDateStr?: string,
+): NetWorthChange | null {
+  if (!snapshots || snapshots.length === 0) return null;
+
+  const refDate = referenceDateStr ? new Date(referenceDateStr) : new Date();
+  const target30d = new Date(refDate);
+  target30d.setDate(target30d.getDate() - 30);
+  const targetTime = target30d.getTime();
+
+  let closest: Pick<NetWorthSnapshot, 'date' | 'netWorth'> | null = null;
+  let minDiff = Infinity;
+
+  for (const s of snapshots) {
+    const sTime = new Date(s.date).getTime();
+    const diff = Math.abs(sTime - targetTime);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = s;
+    }
+  }
+
+  if (!closest) return null;
+
+  const changeAmount = currentNetWorth - closest.netWorth;
+  const changePercent = closest.netWorth !== 0
+    ? (changeAmount / Math.abs(closest.netWorth)) * 100
+    : 0;
+
+  return {
+    changeAmount,
+    changePercent: Math.round(changePercent * 10) / 10,
+    isPositive: changeAmount >= 0,
+  };
+}
+
+/* ── Month Stats (This Month Card) ── */
+
+export interface MonthStats {
+  income: number;
+  expense: number;
+  net: number;
+  weeklyExpenses: { weekLabel: string; income: number; expense: number }[];
+  topCategories: { categoryId: string | null; amount: number; percentage: number }[];
+}
+
+export function computeMonthStats(
+  transactions: Pick<Transaction, 'type' | 'amount' | 'date' | 'categoryId' | 'deletedAt'>[],
+  targetMonth?: string,
+): MonthStats {
+  const currentMonth = targetMonth || new Date().toISOString().slice(0, 7);
+  let income = 0;
+  let expense = 0;
+
+  const weekData = [
+    { weekLabel: 'W1', income: 0, expense: 0 },
+    { weekLabel: 'W2', income: 0, expense: 0 },
+    { weekLabel: 'W3', income: 0, expense: 0 },
+    { weekLabel: 'W4', income: 0, expense: 0 },
+  ];
+
+  const catMap = new Map<string | null, number>();
+
+  for (const t of transactions) {
+    if (t.deletedAt) continue;
+    if (!t.date.startsWith(currentMonth)) continue;
+
+    const dayNum = parseInt(t.date.slice(8, 10), 10) || 1;
+    const weekIdx = Math.min(Math.floor((dayNum - 1) / 7), 3);
+
+    if (t.type === 'income') {
+      income += t.amount;
+      weekData[weekIdx].income += t.amount;
+    } else if (t.type === 'expense') {
+      expense += t.amount;
+      weekData[weekIdx].expense += t.amount;
+      const catKey = t.categoryId || null;
+      catMap.set(catKey, (catMap.get(catKey) ?? 0) + t.amount);
+    }
+  }
+
+  const sortedCats = Array.from(catMap.entries())
+    .map(([categoryId, amount]) => ({
+      categoryId,
+      amount,
+      percentage: expense > 0 ? Math.round((amount / expense) * 100) : 0,
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3);
+
+  return {
+    income,
+    expense,
+    net: income - expense,
+    weeklyExpenses: weekData,
+    topCategories: sortedCats,
+  };
+}
+
+/* ── Filter Transactions ── */
+
+export interface TransactionFilters {
+  query?: string;
+  type?: 'all' | 'income' | 'expense' | 'transfer';
+  accountId?: string;
+  month?: string; // 'YYYY-MM' or 'all'
+}
+
+export function filterTransactions(
+  transactions: Transaction[],
+  filters: TransactionFilters,
+  accountMap?: Map<string, string>,
+  categoryMap?: Map<string, string>,
+): Transaction[] {
+  const { query, type = 'all', accountId, month } = filters;
+  const q = query?.toLowerCase().trim();
+
+  return transactions.filter(t => {
+    if (t.deletedAt) return false;
+    if (type !== 'all' && t.type !== type) return false;
+    if (accountId && t.accountId !== accountId && t.toAccountId !== accountId) return false;
+    if (month && month !== 'all' && !t.date.startsWith(month)) return false;
+
+    if (q) {
+      const note = t.note?.toLowerCase() ?? '';
+      const acc = accountMap?.get(t.accountId)?.toLowerCase() ?? '';
+      const toAcc = t.toAccountId ? (accountMap?.get(t.toAccountId)?.toLowerCase() ?? '') : '';
+      const cat = t.categoryId ? (categoryMap?.get(t.categoryId)?.toLowerCase() ?? '') : '';
+      if (!note.includes(q) && !acc.includes(q) && !toAcc.includes(q) && !cat.includes(q)) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 }
 

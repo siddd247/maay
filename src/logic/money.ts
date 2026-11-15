@@ -60,3 +60,31 @@ export function parseToPaise(input: string): number | null {
   return sign * (Math.abs(rupees) * 100 + p);
 }
 
+/**
+ * Compact Indian currency formatting for large numbers.
+ * Examples:
+ * 123400 (₹1,234) -> "₹1,234"
+ * 24500000 (₹2,45,000) -> "₹2.45L"
+ * 1500000000 (₹1,50,00,000) -> "₹1.5Cr"
+ * Negative numbers: -24500000 -> "-₹2.45L"
+ */
+export function formatPaiseCompact(paise: number): string {
+  const isNegative = paise < 0;
+  const absPaise = Math.abs(paise);
+  const rupees = absPaise / 100;
+  const sign = isNegative ? '-' : '';
+
+  if (rupees >= 10_000_000) {
+    // Crores
+    const cr = (rupees / 10_000_000).toFixed(2).replace(/\.?0+$/, '');
+    return `${sign}₹${cr}Cr`;
+  }
+  if (rupees >= 100_000) {
+    // Lakhs
+    const lk = (rupees / 100_000).toFixed(2).replace(/\.?0+$/, '');
+    return `${sign}₹${lk}L`;
+  }
+  // Under 1 lakh
+  return `${sign}₹${indianGrouping(Math.round(rupees))}`;
+}
+

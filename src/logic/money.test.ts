@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatPaise, parseToPaise } from './money';
+import { formatPaise, parseToPaise, formatPaiseCompact } from './money';
 
 describe('formatPaise', () => {
   it('formats zero', () => {
@@ -75,4 +75,31 @@ describe('parseToPaise', () => {
     expect(parseToPaise('12.345')).toBeNull();
   });
 });
+
+describe('formatPaiseCompact', () => {
+  it('formats small amounts with standard Indian grouping', () => {
+    expect(formatPaiseCompact(123400)).toBe('₹1,234');
+    expect(formatPaiseCompact(9999900)).toBe('₹99,999');
+    expect(formatPaiseCompact(0)).toBe('₹0');
+  });
+
+  it('formats lakhs compact', () => {
+    expect(formatPaiseCompact(10000000)).toBe('₹1L');
+    expect(formatPaiseCompact(24500000)).toBe('₹2.45L');
+    expect(formatPaiseCompact(12500000)).toBe('₹1.25L');
+  });
+
+  it('formats crores compact', () => {
+    expect(formatPaiseCompact(1000000000)).toBe('₹1Cr');
+    expect(formatPaiseCompact(1500000000)).toBe('₹1.5Cr');
+    expect(formatPaiseCompact(1234000000)).toBe('₹1.23Cr');
+  });
+
+  it('handles negative values', () => {
+    expect(formatPaiseCompact(-24500000)).toBe('-₹2.45L');
+    expect(formatPaiseCompact(-1500000000)).toBe('-₹1.5Cr');
+    expect(formatPaiseCompact(-50000)).toBe('-₹500');
+  });
+});
+
 

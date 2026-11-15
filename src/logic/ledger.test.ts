@@ -9,6 +9,10 @@ import {
   computePeriodSummary,
   groupByCategory,
   computePersonSummary,
+  groupAccountsByClass,
+  computeNetWorthChange,
+  computeMonthStats,
+  filterTransactions,
 } from './ledger';
 
 /* ── Helpers for building test data ── */
@@ -361,4 +365,110 @@ describe('computePersonSummary', () => {
     expect(r.entries).toBe(0);
   });
 });
+
+describe('groupAccountsByClass', () => {
+  const accounts: any[] = [
+    { id: 'a1', name: 'Wallet Cash', type: 'cash', inHand: true, liquid: true, openingBalance: 50000 },
+    { id: 'a2', name: 'HDFC Bank', type: 'bank', inHand: false, liquid: true, openingBalance: 1200000 },
+    { id: 'a3', name: 'Paytm', type: 'wallet', inHand: false, liquid: true, openingBalance: 15000 },
+    { id: 'a4', name: 'Bitcoin', type: 'crypto', inHand: false, liquid: false, openingBalance: 300000 },
+    { id: 'a5', name: 'Mutual Funds', type: 'invested', inHand: false, liquid: false, openingBalance: 500000 },
+    { id: 'a6', name: 'Gold Coin', type: 'other_asset', inHand: false, liquid: false, openingBalance: 80000 },
+    { id: 'a7', name: 'Rahul (Lent)', type: 'receivable', inHand: false, liquid: false, openingBalance: 20000 },
+  ];
+
+  const balances = new Map([
+    ['a1', 50000],
+    ['a2', 1200000],
+    ['a3', 15000],
+    ['a4', 300000],
+    ['a5', 500000],
+    ['a6', 80000],
+    ['a7', 20000],
+  ]);
+
+  it('groups regular accounts into classes and excludes receivable/payable', () => {
+    const groups = groupAccountsByClass(accounts, balances);
+    const groupIds = groups.map(g => g.id);
+    expect(groupIds).toEqual(['cash_in_hand', 'bank', 'wallet', 'crypto_invested', 'other_asset']);
+
+    const cryptoInvested = groups.find(g => g.id === 'crypto_invested')!;
+    expect(cryptoInvested.accounts.length).toBe(2);
+    expect(cryptoInvested.totalBalance).toBe(800000);
+
+    const bank = groups.find(g => g.id === 'bank')!;
+    expect(bank.accounts.length).toBe(1);
+    expect(bank.totalBalance).toBe(1200000);
+  });
+});
+
+describe('computeNetWorthChange', () => {
+  it('returns null if no snapshots exist', () => {
+    expect(computeNetWorthChange(100000, [])).toBeNull();
+  });
+
+  it('computes change amount and percentage vs 30 days ago', () => {
+    const snapshots = [
+      { date: '2026-10-15', netWorth: 20000000 }, // exactly 30 days prior to Nov 14/15
+      { date: '2026-11-01', netWorth: 22000000 },
+    ];
+    const change = computeNetWorthChange(24000000, snapshots, '2026-11-15');
+    expect(change).not.toBeNull();
+    expect(change!.changeAmount).toBe(4000000);
+    expect(change!.changePercent).toBe(20);
+    expect(change!.isPositive).toBe(true);
+  });
+});
+
+describe('computeMonthStats', () => {
+  const txns: any[] = [
+    { type: 'income', amount: 5000000, date: '2026-11-02', categoryId: 'salary' },
+    { type: 'expense', amount: 100000, date: '2026-11-05', categoryId: 'groceries' },
+    { type: 'expense', amount: 200000, date: '2026-11-12', categoryId: 'groceries' },
+    { type: 'expense', amount: 150000, date: '2026-11-18', categoryId: 'dining' },
+    { type: 'transfer', amount: 50000, date: '2026-11-20' }, // ignored in income/expense
+    { type: 'expense', amount: 50000, date: '2026-10-31', categoryId: 'dining' }, // prior month
+  ];
+
+  it('computes month income, expense, and weekly distribution', () => {
+    const stats = computeMonthStats(txns, '2026-11');
+    expect(stats.income).toBe(5000000);
+    expect(stats.expense).toBe(450000);
+    expect(stats.net).toBe(4550000);
+    expect(stats.topCategories[0]).toEqual({
+      categoryId: 'groceries',
+      amount: 300000,
+      percentage: 67, // 300000 / 450000 = 66.6% -> 67%
+    });
+  });
+});
+
+describe('filterTransactions', () => {
+  const txns: any[] = [
+    { id: 't1', type: 'income', amount: 100, accountId: 'acc1', note: 'Freelance client A', date: '2026-11-01' },
+    { id: 't2', type: 'expense', amount: 50, accountId: 'acc1', note: 'Coffee shop', date: '2026-11-02' },
+    { id: 't3', type: 'transfer', amount: 20, accountId: 'acc1', toAccountId: 'acc2', note: 'Move to cash', date: '2026-10-15' },
+  ];
+
+  it('filters by type', () => {
+    const expenses = filterTransactions(txns, { type: 'expense' });
+    expect(expenses.map(t => t.id)).toEqual(['t2']);
+  });
+
+  it('filters by account', () => {
+    const forAcc2 = filterTransactions(txns, { accountId: 'acc2' });
+    expect(forAcc2.map(t => t.id)).toEqual(['t3']);
+  });
+
+  it('filters by month', () => {
+    const oct = filterTransactions(txns, { month: '2026-10' });
+    expect(oct.map(t => t.id)).toEqual(['t3']);
+  });
+
+  it('searches by note query', () => {
+    const search = filterTransactions(txns, { query: 'coffee' });
+    expect(search.map(t => t.id)).toEqual(['t2']);
+  });
+});
+
 
