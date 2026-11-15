@@ -130,7 +130,9 @@
   min-width: 0;
 }
 
-.column1 {
+.column1,
+.column2,
+.column3 {
   height: 100%;
   min-height: 0;
   min-width: 0;
@@ -156,28 +158,47 @@
 
 /* Column 2 stretch rules: equal height */
 .colRoutine {
-  flex: 1;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .colSleep {
-  flex: 1;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Column 3 stretch rules */
 .colActivity {
-  flex: 1;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .colTodo {
-  flex: 1;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .colWeek {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 /* ── Base White Card ── */
@@ -864,6 +885,39 @@
   flex-direction: column;
   gap: var(--space-8);
   width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 150ms ease;
+  outline: none;
+}
+
+.todayTasksList:hover,
+.todayTasksList:focus,
+.todayTasksList:focus-within {
+  scrollbar-color: #C9C1B6 transparent;
+}
+
+.todayTasksList::-webkit-scrollbar {
+  width: 5px;
+}
+
+.todayTasksList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.todayTasksList::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 4px;
+}
+
+.todayTasksList:hover::-webkit-scrollbar-thumb,
+.todayTasksList:focus::-webkit-scrollbar-thumb,
+.todayTasksList:focus-within::-webkit-scrollbar-thumb {
+  background: #C9C1B6;
 }
 
 .miniTaskRow {
@@ -1037,6 +1091,39 @@
   flex-direction: column;
   gap: var(--space-8);
   width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 150ms ease;
+  outline: none;
+}
+
+.recentTxnList:hover,
+.recentTxnList:focus,
+.recentTxnList:focus-within {
+  scrollbar-color: #C9C1B6 transparent;
+}
+
+.recentTxnList::-webkit-scrollbar {
+  width: 5px;
+}
+
+.recentTxnList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.recentTxnList::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 4px;
+}
+
+.recentTxnList:hover::-webkit-scrollbar-thumb,
+.recentTxnList:focus::-webkit-scrollbar-thumb,
+.recentTxnList:focus-within::-webkit-scrollbar-thumb {
+  background: #C9C1B6;
 }
 
 .recentTxnRow {
@@ -1126,6 +1213,39 @@
   flex-direction: column;
   gap: var(--space-8);
   width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 150ms ease;
+  outline: none;
+}
+
+.todoListContainer:hover,
+.todoListContainer:focus,
+.todoListContainer:focus-within {
+  scrollbar-color: #C9C1B6 transparent;
+}
+
+.todoListContainer::-webkit-scrollbar {
+  width: 5px;
+}
+
+.todoListContainer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.todoListContainer::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 4px;
+}
+
+.todoListContainer:hover::-webkit-scrollbar-thumb,
+.todoListContainer:focus::-webkit-scrollbar-thumb,
+.todoListContainer:focus-within::-webkit-scrollbar-thumb {
+  background: #C9C1B6;
 }
 
 .todoItemRow {
@@ -1606,7 +1726,7 @@
   }
 }
 
-/* ── Desktop Layout (>= 1100px): People & Debts card fills column height, list scrolls in remaining space ── */
+/* ── Desktop Layout (>= 1100px): All cards fill column height and inner lists scroll ── */
 @media (min-width: 1100px) {
   .colPeople {
     flex: 1 1 0;
@@ -1628,11 +1748,88 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+
+  .colRoutine {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .colRoutine .cardHeader,
+  .colRoutine .taskOverviewRow {
+    flex-shrink: 0;
+  }
+
+  .colRoutine .todayTasksList {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .colSleep {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .colSleep .cardHeader,
+  .colSleep .sleepHeroRow,
+  .colSleep .cycleBarWrapper,
+  .colSleep .sleepFooter {
+    flex-shrink: 0;
+  }
+
+  .colActivity {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .colActivity .cardHeader {
+    flex-shrink: 0;
+  }
+
+  .colActivity .recentTxnList {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .colTodo {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .colTodo .cardHeader,
+  .colTodo .todoFooterRow {
+    flex-shrink: 0;
+  }
+
+  .colTodo .todoListContainer {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
-/* At viewport heights under 860px on desktop, hide heroChartContainer so Hero is shorter and People & Debts gets room */
+/* At viewport heights under 860px on desktop, hide secondary charts so core sections have room */
 @media (min-width: 1100px) and (max-height: 860px) {
-  .heroChartContainer {
+  .heroChartContainer,
+  .weekChartContainer {
     display: none !important;
   }
 }
@@ -1673,6 +1870,27 @@
   .colPeople .peopleList {
     flex: none;
     max-height: 260px; /* about 4 rows */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .colRoutine .todayTasksList {
+    flex: none;
+    max-height: 220px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .colActivity .recentTxnList {
+    flex: none;
+    max-height: 260px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .colTodo .todoListContainer {
+    flex: none;
+    max-height: 220px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
