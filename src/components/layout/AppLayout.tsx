@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -10,6 +11,7 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react';
+import PageSkeletonFallback from '../ui/PageSkeletonFallback';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
@@ -78,16 +80,21 @@ export default function AppLayout() {
 
       {/* ── Main Content Shell fills rest with min-width: 0 ── */}
       <main className={styles.contentShell}>
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.15, ease: [0.19, 1, 0.22, 1] }}
+            transition={{
+              duration: 0.18,
+              ease: [0.25, 1, 0.5, 1],
+            }}
             className={styles.pageMotionWrapper}
           >
-            <Outlet />
+            <Suspense fallback={<PageSkeletonFallback />}>
+              <Outlet />
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </main>

@@ -39,6 +39,7 @@ import {
   SegmentedTabs,
   Sheet,
   EmptyState,
+  PageSkeletonFallback,
 } from '../components/ui';
 import TodoForm from '../components/todos/TodoForm';
 import styles from './todos/todos.module.css';
@@ -287,11 +288,17 @@ export default function TodosPage() {
   const undoTimerRef = useRef<number | null>(null);
 
   // Live DB Queries
-  const rawTodos = useLiveQuery(() => db.todos.filter((t) => !t.deletedAt).toArray(), []) ?? [];
-  const rawPostponements = useLiveQuery(() => db.todoPostponements.filter((p) => !p.deletedAt).toArray(), []) ?? [];
+  const rawTodosQuery = useLiveQuery(() => db.todos.filter((t) => !t.deletedAt).toArray(), []);
+  const rawPostponementsQuery = useLiveQuery(() => db.todoPostponements.filter((p) => !p.deletedAt).toArray(), []);
+
+  const isLoaded = rawTodosQuery !== undefined;
+
+  const rawTodos = rawTodosQuery ?? [];
+  const rawPostponements = rawPostponementsQuery ?? [];
 
   // Demo mode check
   const isDemoMode =
+    isLoaded &&
     (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
     rawTodos.length === 0;
 
@@ -960,6 +967,10 @@ export default function TodosPage() {
       </div>
     );
   };
+
+  if (!isLoaded) {
+    return <PageSkeletonFallback title="To-do" />;
+  }
 
   return (
     <PageShell

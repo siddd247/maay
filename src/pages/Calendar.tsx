@@ -46,6 +46,7 @@ import {
   SegmentedTabs,
   Sheet,
   EmptyState,
+  PageSkeletonFallback,
 } from '../components/ui';
 import TodoForm from '../components/todos/TodoForm';
 import TransactionForm from '../components/ledger/TransactionForm';
@@ -438,20 +439,35 @@ export default function CalendarPage() {
   const [showTxnSheet, setShowTxnSheet] = useState(false);
 
   // Live DB Queries
-  const rawTodos = useLiveQuery(() => db.todos.filter((t) => !t.deletedAt).toArray(), []) ?? [];
-  const rawTasks = useLiveQuery(() => db.dailyTasks.filter((t) => !t.deletedAt).toArray(), []) ?? [];
-  const rawCompletions = useLiveQuery(() => db.taskCompletions.filter((c) => !c.deletedAt).toArray(), []) ?? [];
-  const rawTransactions = useLiveQuery(() => db.transactions.filter((t) => !t.deletedAt).toArray(), []) ?? [];
-  const rawSleep = useLiveQuery(() => db.sleepSessions.filter((s) => !s.deletedAt).toArray(), []) ?? [];
-  const rawPersonEntries = useLiveQuery(() => db.personEntries.filter((e) => !e.deletedAt).toArray(), []) ?? [];
-  const rawAccounts = useLiveQuery(() => db.accounts.filter((a) => !a.deletedAt).toArray(), []) ?? [];
-  const rawCategories = useLiveQuery(() => db.categories.filter((c) => !c.deletedAt).toArray(), []) ?? [];
-  const rawSnapshots = useLiveQuery(() => db.netWorthSnapshots.toArray(), []) ?? [];
-  const rawPostponements = useLiveQuery(() => db.todoPostponements.filter((p) => !p.deletedAt).toArray(), []) ?? [];
-  const rawVacation = useLiveQuery(() => db.vacationDays.toArray(), []) ?? [];
+  const rawTodosQuery = useLiveQuery(() => db.todos.filter((t) => !t.deletedAt).toArray(), []);
+  const rawTasksQuery = useLiveQuery(() => db.dailyTasks.filter((t) => !t.deletedAt).toArray(), []);
+  const rawCompletionsQuery = useLiveQuery(() => db.taskCompletions.filter((c) => !c.deletedAt).toArray(), []);
+  const rawTransactionsQuery = useLiveQuery(() => db.transactions.filter((t) => !t.deletedAt).toArray(), []);
+  const rawSleepQuery = useLiveQuery(() => db.sleepSessions.filter((s) => !s.deletedAt).toArray(), []);
+  const rawPersonEntriesQuery = useLiveQuery(() => db.personEntries.filter((e) => !e.deletedAt).toArray(), []);
+  const rawAccountsQuery = useLiveQuery(() => db.accounts.filter((a) => !a.deletedAt).toArray(), []);
+  const rawCategoriesQuery = useLiveQuery(() => db.categories.filter((c) => !c.deletedAt).toArray(), []);
+  const rawSnapshotsQuery = useLiveQuery(() => db.netWorthSnapshots.toArray(), []);
+  const rawPostponementsQuery = useLiveQuery(() => db.todoPostponements.filter((p) => !p.deletedAt).toArray(), []);
+  const rawVacationQuery = useLiveQuery(() => db.vacationDays.toArray(), []);
+
+  const isLoaded = rawTodosQuery !== undefined && rawTransactionsQuery !== undefined;
+
+  const rawTodos = rawTodosQuery ?? [];
+  const rawTasks = rawTasksQuery ?? [];
+  const rawCompletions = rawCompletionsQuery ?? [];
+  const rawTransactions = rawTransactionsQuery ?? [];
+  const rawSleep = rawSleepQuery ?? [];
+  const rawPersonEntries = rawPersonEntriesQuery ?? [];
+  const rawAccounts = rawAccountsQuery ?? [];
+  const rawCategories = rawCategoriesQuery ?? [];
+  const rawSnapshots = rawSnapshotsQuery ?? [];
+  const rawPostponements = rawPostponementsQuery ?? [];
+  const rawVacation = rawVacationQuery ?? [];
 
   // Demo mode check
   const isDemoMode =
+    isLoaded &&
     (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
     rawTodos.length === 0 &&
     rawTransactions.length === 0;
@@ -657,6 +673,10 @@ export default function CalendarPage() {
       updatedAt: now,
     });
   };
+
+  if (!isLoaded) {
+    return <PageSkeletonFallback title="Calendar" />;
+  }
 
   return (
     <PageShell>

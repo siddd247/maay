@@ -55,6 +55,7 @@ import {
   Chip,
   Switch,
   AmountField,
+  PageSkeletonFallback,
 } from '../components/ui';
 import MiniBarChart from '../components/charts/MiniBarChart';
 import NetWorthTrendChart, { type TrendDataPoint } from '../components/charts/NetWorthTrendChart';
@@ -269,9 +270,6 @@ const DEMO_PERSON_ENTRIES: PersonEntry[] = [
 
 export default function LedgerPage() {
   const [searchParams] = useSearchParams();
-  const isDemoMode =
-    (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
-    searchParams?.get('demo') !== '0';
 
   // Navigation / Tabs
   const [activeTab, setActiveTab] = useState<'accounts' | 'transactions' | 'people'>('accounts');
@@ -305,12 +303,28 @@ export default function LedgerPage() {
   const [deletedTxn, setDeletedTxn] = useState<Transaction | null>(null);
 
   // Live DB queries
-  const rawAccounts = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []) ?? [];
-  const rawTransactions = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []) ?? [];
-  const rawCategories = useLiveQuery(() => db.categories.filter(c => !c.deletedAt).toArray(), []) ?? [];
-  const rawPersonEntries = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []) ?? [];
-  const rawSnapshots = useLiveQuery(() => db.netWorthSnapshots.toArray(), []) ?? [];
-  const rawValuations = useLiveQuery(() => db.valuationSnapshots.filter(v => !v.deletedAt).toArray(), []) ?? [];
+  const rawAccountsQuery = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []);
+  const rawTransactionsQuery = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []);
+  const rawCategoriesQuery = useLiveQuery(() => db.categories.filter(c => !c.deletedAt).toArray(), []);
+  const rawPersonEntriesQuery = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []);
+  const rawSnapshotsQuery = useLiveQuery(() => db.netWorthSnapshots.toArray(), []);
+  const rawValuationsQuery = useLiveQuery(() => db.valuationSnapshots.filter(v => !v.deletedAt).toArray(), []);
+
+  const isLoaded = rawAccountsQuery !== undefined && rawTransactionsQuery !== undefined;
+
+  const rawAccounts = rawAccountsQuery ?? [];
+  const rawTransactions = rawTransactionsQuery ?? [];
+  const rawCategories = rawCategoriesQuery ?? [];
+  const rawPersonEntries = rawPersonEntriesQuery ?? [];
+  const rawSnapshots = rawSnapshotsQuery ?? [];
+  const rawValuations = rawValuationsQuery ?? [];
+
+  const isDemoMode =
+    isLoaded &&
+    (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
+    searchParams?.get('demo') !== '0' &&
+    rawAccounts.length === 0 &&
+    rawTransactions.length === 0;
 
   // Effective Datasets (using demo fallback when empty and in demo mode)
   const accounts: Account[] = useMemo(() => {
@@ -1081,6 +1095,10 @@ export default function LedgerPage() {
   const liq = formatPaise(totals.liquid);
   const hand = formatPaise(totals.cashInHand);
   const online = formatPaise(totals.online);
+
+  if (!isLoaded) {
+    return <PageSkeletonFallback title="Ledger" hasHero />;
+  }
 
   return (
     <PageShell

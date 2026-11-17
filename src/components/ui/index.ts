@@ -9,4 +9,5 @@ export { default as Chip } from './Chip';
 export { default as ListRow } from './ListRow';
 export { default as SectionCard } from './SectionCard';
 export { default as Money } from './Money';
+export { default as PageSkeletonFallback } from './PageSkeletonFallback';
 export * from './Fields';

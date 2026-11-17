@@ -35,6 +35,7 @@ import {
   SegmentedTabs,
   Sheet,
   EmptyState,
+  PageSkeletonFallback,
 } from '../components/ui';
 import SleepForm from '../components/sleep/SleepForm';
 import SleepDurationChart, {
@@ -129,14 +130,17 @@ export default function SleepPage() {
   const undoTimerRef = useRef<number | null>(null);
 
   // Live Query from DB
-  const rawSessions =
-    useLiveQuery(
-      () => db.sleepSessions.filter((s) => !s.deletedAt).reverse().toArray(),
-      [],
-    ) ?? [];
+  const rawSessionsQuery = useLiveQuery(
+    () => db.sleepSessions.filter((s) => !s.deletedAt).reverse().toArray(),
+    [],
+  );
+
+  const isLoaded = rawSessionsQuery !== undefined;
+  const rawSessions = rawSessionsQuery ?? [];
 
   // Demo Mode Check
   const isDemoMode =
+    isLoaded &&
     (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
     rawSessions.length === 0;
 
@@ -433,6 +437,10 @@ export default function SleepPage() {
       isFilled: idx < fullFilled,
     }));
   }, [heroSummary]);
+
+  if (!isLoaded) {
+    return <PageSkeletonFallback title="Sleep" hasHero />;
+  }
 
   return (
     <PageShell>

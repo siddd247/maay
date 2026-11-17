@@ -32,6 +32,7 @@ import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
 import { computeDailySleepSummary } from '../logic/sleep';
 import LazyMiniBarChart from '../components/charts/LazyMiniBarChart';
 import NotificationsPopover, { type NotificationItem } from '../components/notifications/NotificationsPopover';
+import { PageSkeletonFallback } from '../components/ui';
 import styles from './Dashboard.module.css';
 
 // ── Generic Maay Demo Datasets (VITE_DEMO=1 only) ──
@@ -156,15 +157,31 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   // Live DB Queries
-  const rawAccounts = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []) ?? [];
-  const rawTransactions = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []) ?? [];
-  const rawPersonEntries = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []) ?? [];
-  const rawTasks = useLiveQuery(() => db.dailyTasks.filter(t => !t.deletedAt).toArray(), []) ?? [];
-  const rawCompletions = useLiveQuery(() => db.taskCompletions.filter(c => !c.deletedAt).toArray(), []) ?? [];
-  const rawTodos = useLiveQuery(() => db.todos.filter(t => !t.deletedAt).toArray(), []) ?? [];
-  const rawSleep = useLiveQuery(() => db.sleepSessions.filter(s => !s.deletedAt).toArray(), []) ?? [];
-  const rawVacation = useLiveQuery(() => db.vacationDays.toArray(), []) ?? [];
-  const rawSettings = useLiveQuery(() => db.appSettings.toArray(), []) ?? [];
+  const rawAccountsQuery = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []);
+  const rawTransactionsQuery = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []);
+  const rawPersonEntriesQuery = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []);
+  const rawTasksQuery = useLiveQuery(() => db.dailyTasks.filter(t => !t.deletedAt).toArray(), []);
+  const rawCompletionsQuery = useLiveQuery(() => db.taskCompletions.filter(c => !c.deletedAt).toArray(), []);
+  const rawTodosQuery = useLiveQuery(() => db.todos.filter(t => !t.deletedAt).toArray(), []);
+  const rawSleepQuery = useLiveQuery(() => db.sleepSessions.filter(s => !s.deletedAt).toArray(), []);
+  const rawVacationQuery = useLiveQuery(() => db.vacationDays.toArray(), []);
+  const rawSettingsQuery = useLiveQuery(() => db.appSettings.toArray(), []);
+
+  const isLoaded =
+    rawAccountsQuery !== undefined &&
+    rawTransactionsQuery !== undefined &&
+    rawTasksQuery !== undefined &&
+    rawTodosQuery !== undefined;
+
+  const rawAccounts = rawAccountsQuery ?? [];
+  const rawTransactions = rawTransactionsQuery ?? [];
+  const rawPersonEntries = rawPersonEntriesQuery ?? [];
+  const rawTasks = rawTasksQuery ?? [];
+  const rawCompletions = rawCompletionsQuery ?? [];
+  const rawTodos = rawTodosQuery ?? [];
+  const rawSleep = rawSleepQuery ?? [];
+  const rawVacation = rawVacationQuery ?? [];
+  const rawSettings = rawSettingsQuery ?? [];
 
   const vacationSet = useMemo(() => new Set(rawVacation.map(v => v.logicalDay)), [rawVacation]);
   const isVacation = vacationSet.has(todayStr);
@@ -317,6 +334,7 @@ export default function DashboardPage() {
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const isLargeAmounts = searchParams?.get('large') === '1';
   const isDemoMode =
+    isLoaded &&
     (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1' || isLargeAmounts) &&
     searchParams?.get('demo') !== '0' &&
     rawAccounts.length === 0 &&
@@ -692,6 +710,10 @@ export default function DashboardPage() {
       });
     }
   };
+
+  if (!isLoaded) {
+    return <PageSkeletonFallback hasHero />;
+  }
 
   return (
     <div className={`${styles.dashboardContainer} ${showGridOverlay ? styles.gridOverlayActive : ''}`}>

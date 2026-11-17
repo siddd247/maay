@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { db } from './db';
 import PinLock from './components/pin/PinLock';
@@ -58,6 +58,19 @@ export default function App() {
     setHasPinSet(true);
   }, []);
 
+  // Pre-warm lazy route chunks in background after unlocking so tab switching is instantaneous
+  useEffect(() => {
+    if (!locked) {
+      import('./pages/Dashboard');
+      import('./pages/Ledger');
+      import('./pages/Tasks');
+      import('./pages/Todos');
+      import('./pages/Sleep');
+      import('./pages/Calendar');
+      import('./pages/Settings');
+    }
+  }, [locked]);
+
   // Still checking if PIN exists
   if (hasPinSet === null) return null;
 
@@ -67,27 +80,19 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Suspense
-        fallback={
-          <div style={{ padding: 'var(--card-padding)', color: 'var(--color-text-muted)' }}>
-            Loading...
-          </div>
-        }
-      >
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="ledger" element={<LedgerPage />} />
-            <Route path="tasks" element={<TasksPage />} />
-            <Route path="todos" element={<TodosPage />} />
-            <Route path="sleep" element={<SleepPage />} />
-            <Route path="calendar" element={<CalendarPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="type-test" element={<TypeTestPage />} />
-            <Route path="ui-kit" element={<UiKitPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="ledger" element={<LedgerPage />} />
+          <Route path="tasks" element={<TasksPage />} />
+          <Route path="todos" element={<TodosPage />} />
+          <Route path="sleep" element={<SleepPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="type-test" element={<TypeTestPage />} />
+          <Route path="ui-kit" element={<UiKitPage />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }

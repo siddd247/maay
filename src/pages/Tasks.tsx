@@ -34,6 +34,7 @@ import {
   EmptyState,
   Chip,
   Switch,
+  PageSkeletonFallback,
 } from '../components/ui';
 import MiniBarChart from '../components/charts/MiniBarChart';
 import CompletionTrendChart, { type TrendDataPoint } from '../components/charts/CompletionTrendChart';
@@ -218,12 +219,19 @@ export default function TasksPage() {
   const [selectedProgressTaskId, setSelectedProgressTaskId] = useState<string>('');
 
   // Live DB Queries
-  const rawTasks = useLiveQuery(() => db.dailyTasks.filter((t) => !t.deletedAt).toArray(), []) ?? [];
-  const rawCompletions = useLiveQuery(() => db.taskCompletions.filter((c) => !c.deletedAt).toArray(), []) ?? [];
-  const rawVacationDays = useLiveQuery(() => db.vacationDays.toArray(), []) ?? [];
+  const rawTasksQuery = useLiveQuery(() => db.dailyTasks.filter((t) => !t.deletedAt).toArray(), []);
+  const rawCompletionsQuery = useLiveQuery(() => db.taskCompletions.filter((c) => !c.deletedAt).toArray(), []);
+  const rawVacationDaysQuery = useLiveQuery(() => db.vacationDays.toArray(), []);
+
+  const isLoaded = rawTasksQuery !== undefined && rawCompletionsQuery !== undefined;
+
+  const rawTasks = rawTasksQuery ?? [];
+  const rawCompletions = rawCompletionsQuery ?? [];
+  const rawVacationDays = rawVacationDaysQuery ?? [];
 
   // Demo mode check
   const isDemoMode =
+    isLoaded &&
     (import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') &&
     rawTasks.length === 0;
 
@@ -581,6 +589,10 @@ export default function TasksPage() {
       </div>
     </div>
   );
+
+  if (!isLoaded) {
+    return <PageSkeletonFallback title="Daily Tasks" hasHero />;
+  }
 
   return (
     <PageShell
