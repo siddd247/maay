@@ -13,6 +13,7 @@ import {
   computeNetWorthChange,
   computeMonthStats,
   filterTransactions,
+  getAccountHistory,
 } from './ledger';
 
 /* ── Helpers for building test data ── */
@@ -534,6 +535,278 @@ describe('filterTransactions', () => {
   it('searches by note query', () => {
     const search = filterTransactions(txns, { query: 'coffee' });
     expect(search.map(t => t.id)).toEqual(['t2']);
+  });
+});
+
+describe('getAccountHistory', () => {
+  const account = {
+    id: 'acc-1',
+    openingBalance: 10000_00,
+    createdAt: '2026-10-01T00:00:00Z',
+  };
+
+  it('opening balance only when no transactions', () => {
+    const history = getAccountHistory(account, []);
+    expect(history).toHaveLength(1);
+    expect(history[0]).toEqual({
+      id: undefined,
+      date: '2026-10-01',
+      note: 'Opening balance',
+      categoryId: null,
+      type: 'opening',
+      signedAmount: 10000_00,
+      counterpartyAccountId: null,
+      runningBalance: 10000_00,
+    });
+  });
+
+  it('mixed income, expense, and transfer in/out with running balance newest first', () => {
+    const txns = [
+      {
+        id: 'tx-1',
+        type: 'income' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 5000_00,
+        note: 'Salary bonus',
+        categoryId: 'cat-sal',
+        date: '2026-10-02',
+        createdAt: '2026-10-02T10:00:00Z',
+        deletedAt: null,
+      },
+      {
+        id: 'tx-2',
+        type: 'expense' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 2000_00,
+        note: 'Groceries',
+        categoryId: 'cat-groc',
+        date: '2026-10-03',
+        createdAt: '2026-10-03T10:00:00Z',
+        deletedAt: null,
+      },
+      {
+        id: 'tx-3',
+        type: 'transfer' as const,
+        accountId: 'acc-2',
+        toAccountId: 'acc-1',
+        amount: 3000_00,
+        note: 'Transfer from cash',
+        categoryId: null,
+        date: '2026-10-04',
+        createdAt: '2026-10-04T10:00:00Z',
+        deletedAt: null,
+      },
+      {
+        id: 'tx-4',
+        type: 'transfer' as const,
+        accountId: 'acc-1',
+        toAccountId: 'acc-3',
+        amount: 4000_00,
+        note: 'Transfer to investment',
+        categoryId: null,
+        date: '2026-10-05',
+        createdAt: '2026-10-05T10:00:00Z',
+        deletedAt: null,
+      },
+    ];
+
+    const history = getAccountHistory(account, txns);
+    // Newest first: tx-4, tx-3, tx-2, tx-1, opening
+    expect(history).toHaveLength(5);
+
+    // Row 0: newest (tx-4, transfer out)
+    expect(history[0].id).toBe('tx-4');
+    expect(history[0].signedAmount).toBe(-4000_00);
+    expect(history[0].counterpartyAccountId).toBe('acc-3');
+    expect(history[0].runningBalance).toBe(12000_00);
+
+    // Row 1: tx-3 (transfer in)
+    expect(history[1].id).toBe('tx-3');
+    expect(history[1].signedAmount).toBe(3000_00);
+    expect(history[1].counterpartyAccountId).toBe('acc-2');
+    expect(history[1].runningBalance).toBe(16000_00);
+
+    // Row 2: tx-2 (expense)
+    expect(history[2].id).toBe('tx-2');
+    expect(history[2].signedAmount).toBe(-2000_00);
+    expect(history[2].counterpartyAccountId).toBeNull();
+    expect(history[2].runningBalance).toBe(13000_00);
+
+    // Row 3: tx-1 (income)
+    expect(history[3].id).toBe('tx-1');
+    expect(history[3].signedAmount).toBe(5000_00);
+    expect(history[3].counterpartyAccountId).toBeNull();
+    expect(history[3].runningBalance).toBe(15000_00);
+
+    // Row 4: oldest (synthetic opening balance)
+    expect(history[4].id).toBeUndefined();
+    expect(history[4].type).toBe('opening');
+    expect(history[4].signedAmount).toBe(10000_00);
+    expect(history[4].runningBalance).toBe(10000_00);
+  });
+
+  it('transfer in vs transfer out signed amounts and counterparties', () => {
+    const txns = [
+      {
+        id: 't-in',
+        type: 'transfer' as const,
+        accountId: 'acc-other',
+        toAccountId: 'acc-1',
+        amount: 2500_00,
+        note: 'Deposit',
+        categoryId: null,
+        date: '2026-10-02',
+        deletedAt: null,
+      },
+      {
+        id: 't-out',
+        type: 'transfer' as const,
+        accountId: 'acc-1',
+        toAccountId: 'acc-other',
+        amount: 1500_00,
+        note: 'Withdrawal',
+        categoryId: null,
+        date: '2026-10-03',
+        deletedAt: null,
+      },
+    ];
+
+    const history = getAccountHistory(account, txns);
+    const tOutRow = history.find(r => r.id === 't-out')!;
+    const tInRow = history.find(r => r.id === 't-in')!;
+
+    expect(tOutRow.signedAmount).toBe(-1500_00);
+    expect(tOutRow.counterpartyAccountId).toBe('acc-other');
+    expect(tInRow.signedAmount).toBe(2500_00);
+    expect(tInRow.counterpartyAccountId).toBe('acc-other');
+  });
+
+  it('excludes soft-deleted transactions', () => {
+    const txns = [
+      {
+        id: 't-live',
+        type: 'income' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 5000_00,
+        note: 'Valid income',
+        categoryId: null,
+        date: '2026-10-02',
+        deletedAt: null,
+      },
+      {
+        id: 't-deleted',
+        type: 'expense' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 9999_00,
+        note: 'Deleted expense',
+        categoryId: null,
+        date: '2026-10-03',
+        deletedAt: '2026-10-03T12:00:00Z',
+      },
+    ];
+
+    const history = getAccountHistory(account, txns);
+    expect(history.map(r => r.id)).toEqual(['t-live', undefined]);
+    expect(history[0].runningBalance).toBe(15000_00);
+  });
+
+  it('maintains stable ordering for same-date rows tiebroken by createdAt', () => {
+    const txns = [
+      {
+        id: 't-second',
+        type: 'expense' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 1000_00,
+        note: 'Afternoon coffee',
+        categoryId: null,
+        date: '2026-10-02',
+        createdAt: '2026-10-02T15:00:00Z',
+        deletedAt: null,
+      },
+      {
+        id: 't-first',
+        type: 'income' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 2000_00,
+        note: 'Morning payment',
+        categoryId: null,
+        date: '2026-10-02',
+        createdAt: '2026-10-02T09:00:00Z',
+        deletedAt: null,
+      },
+    ];
+
+    const history = getAccountHistory(account, txns);
+    // Newest first: t-second (15:00), then t-first (09:00), then opening
+    expect(history[0].id).toBe('t-second');
+    expect(history[1].id).toBe('t-first');
+    expect(history[2].id).toBeUndefined();
+
+    // Opening: 10000_00 -> t-first (+2000_00) = 12000_00 -> t-second (-1000_00) = 11000_00
+    expect(history[1].runningBalance).toBe(12000_00);
+    expect(history[0].runningBalance).toBe(11000_00);
+  });
+
+  it('final running balance equals computeAccountBalance for the same input', () => {
+    const txns = [
+      {
+        id: 't1',
+        type: 'income' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 4500_00,
+        note: 'Client work',
+        categoryId: null,
+        date: '2026-10-02',
+        deletedAt: null,
+      },
+      {
+        id: 't2',
+        type: 'expense' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 1200_00,
+        note: 'Subscription',
+        categoryId: null,
+        date: '2026-10-03',
+        deletedAt: null,
+      },
+      {
+        id: 't3',
+        type: 'transfer' as const,
+        accountId: 'acc-1',
+        toAccountId: 'other',
+        amount: 2000_00,
+        note: 'Transfer',
+        categoryId: null,
+        date: '2026-10-04',
+        deletedAt: null,
+      },
+      {
+        id: 't-deleted',
+        type: 'income' as const,
+        accountId: 'acc-1',
+        toAccountId: null,
+        amount: 10000_00,
+        note: 'Mistake',
+        categoryId: null,
+        date: '2026-10-04',
+        deletedAt: '2026-10-05',
+      },
+    ];
+
+    const history = getAccountHistory(account, txns);
+    const derivedBalance = computeAccountBalance({ id: account.id, openingBalance: account.openingBalance, type: 'bank' }, txns);
+
+    // Newest row's runningBalance must equal computeAccountBalance
+    expect(history[0].runningBalance).toBe(derivedBalance);
+    expect(history[0].runningBalance).toBe(10000_00 + 4500_00 - 1200_00 - 2000_00); // 11300_00
   });
 });
 

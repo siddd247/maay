@@ -479,3 +479,97 @@ export function filterTransactions(
   });
 }
 
+/* ── Account Full History with Running Balance ── */
+
+export interface AccountHistoryRow {
+  id?: string;
+  date: string;
+  note: string;
+  categoryId: string | null;
+  type: 'opening' | 'income' | 'expense' | 'transfer';
+  signedAmount: number;
+  counterpartyAccountId: string | null;
+  runningBalance: number;
+}
+
+export function getAccountHistory(
+  account: Pick<Account, 'id' | 'openingBalance'> & { createdAt?: string },
+  transactions: (Pick<Transaction, 'id' | 'type' | 'accountId' | 'toAccountId' | 'amount' | 'note' | 'categoryId' | 'date' | 'deletedAt'> & { createdAt?: string })[],
+): AccountHistoryRow[] {
+  // 1. Filter transactions relevant to this account and exclude soft-deleted
+  const relevant = transactions.filter(
+    t => !t.deletedAt && (t.accountId === account.id || t.toAccountId === account.id),
+  );
+
+  // 2. Sort oldest to newest (by date, tiebreaker createdAt, then id)
+  const sorted = [...relevant].sort((a, b) => {
+    const dComp = a.date.localeCompare(b.date);
+    if (dComp !== 0) return dComp;
+    const cComp = (a.createdAt || '').localeCompare(b.createdAt || '');
+    if (cComp !== 0) return cComp;
+    return (a.id || '').localeCompare(b.id || '');
+  });
+
+  // 3. Compute running balance oldest to newest starting from opening balance
+  let currentBalance = account.openingBalance;
+
+  const openingDate = account.createdAt
+    ? account.createdAt.slice(0, 10)
+    : sorted.length > 0
+      ? sorted[0].date
+      : '';
+
+  const openingRow: AccountHistoryRow = {
+    id: undefined,
+    date: openingDate,
+    note: 'Opening balance',
+    categoryId: null,
+    type: 'opening',
+    signedAmount: account.openingBalance,
+    counterpartyAccountId: null,
+    runningBalance: account.openingBalance,
+  };
+
+  const rows: AccountHistoryRow[] = [openingRow];
+
+  for (const t of sorted) {
+    let signedAmount = 0;
+    let counterpartyAccountId: string | null = null;
+
+    if (t.type === 'income' && t.accountId === account.id) {
+      signedAmount = t.amount;
+      currentBalance += t.amount;
+    } else if (t.type === 'expense' && t.accountId === account.id) {
+      signedAmount = -t.amount;
+      currentBalance -= t.amount;
+    } else if (t.type === 'transfer') {
+      if (t.accountId === account.id && t.toAccountId === account.id) {
+        signedAmount = 0;
+        counterpartyAccountId = account.id;
+      } else if (t.accountId === account.id) {
+        signedAmount = -t.amount;
+        currentBalance -= t.amount;
+        counterpartyAccountId = t.toAccountId;
+      } else if (t.toAccountId === account.id) {
+        signedAmount = t.amount;
+        currentBalance += t.amount;
+        counterpartyAccountId = t.accountId;
+      }
+    }
+
+    rows.push({
+      id: t.id,
+      date: t.date,
+      note: t.note,
+      categoryId: t.categoryId ?? null,
+      type: t.type,
+      signedAmount,
+      counterpartyAccountId,
+      runningBalance: currentBalance,
+    });
+  }
+
+  // 4. Return newest first (opening row at the very end)
+  return rows.reverse();
+}
+
