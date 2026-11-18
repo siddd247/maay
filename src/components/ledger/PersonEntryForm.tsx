@@ -10,6 +10,7 @@ interface PersonEntryFormProps {
   personAccount: Account;
   entry?: PersonEntry | null;
   defaultDirection?: 'in' | 'out';
+  defaultAmount?: string;
   onSave: () => void;
   onCancel: () => void;
 }
@@ -18,6 +19,7 @@ export default function PersonEntryForm({
   personAccount,
   entry,
   defaultDirection,
+  defaultAmount,
   onSave,
   onCancel,
 }: PersonEntryFormProps) {
@@ -28,7 +30,7 @@ export default function PersonEntryForm({
   const initialDir = defaultDirection ?? (isReceivable ? 'out' : 'in');
 
   const [direction, setDirection] = useState<'in' | 'out'>(() => entry?.direction ?? initialDir);
-  const [amount, setAmount] = useState(() => (entry ? String(entry.amount / 100) : ''));
+  const [amount, setAmount] = useState(() => (entry ? String(entry.amount / 100) : defaultAmount ?? ''));
   const [note, setNote] = useState(() => entry?.note ?? '');
   const [date, setDate] = useState(() => entry?.date ?? logicalDay());
   const [dueDate, setDueDate] = useState(() => entry?.dueDate ?? '');

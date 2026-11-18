@@ -17,8 +17,6 @@ import {
   Calendar,
   X,
   Search,
-  CheckCircle2,
-  Clock,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -34,7 +32,8 @@ import {
   computePayableBalance,
   computeTotals,
   getGoalStatus,
-  computePersonSummary,
+  getPersonHistory,
+  getPersonSummary,
   groupAccountsByClass,
   computeNetWorthChange,
   computeMonthStats,
@@ -307,6 +306,15 @@ export default function LedgerPage() {
   const [accountHistoryLimit, setAccountHistoryLimit] = useState(50);
   const [confirmDeleteTxnId, setConfirmDeleteTxnId] = useState<string | null>(null);
 
+  // Person Detail history limit, inline delete confirm and editing
+  const [personHistoryLimit, setPersonHistoryLimit] = useState(50);
+  const [confirmDeletePersonEntryId, setConfirmDeletePersonEntryId] = useState<string | null>(null);
+  const [editingPersonEntry, setEditingPersonEntry] = useState<PersonEntry | null>(null);
+  const [personEntryDefaultAmount, setPersonEntryDefaultAmount] = useState<string | undefined>(undefined);
+  const [deletedPersonEntry, setDeletedPersonEntry] = useState<PersonEntry | null>(null);
+
+  const todayStr = useMemo(() => logicalDay(), []);
+
   // Responsive mobile detector (< 1100px)
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 1100 : false));
 
@@ -322,6 +330,8 @@ export default function LedgerPage() {
       if (e.key === 'Escape') {
         if (confirmDeleteTxnId) {
           setConfirmDeleteTxnId(null);
+        } else if (confirmDeletePersonEntryId) {
+          setConfirmDeletePersonEntryId(null);
         } else if (selectedAccountId) {
           setSelectedAccountId(null);
         } else if (selectedPersonId) {
@@ -331,7 +341,7 @@ export default function LedgerPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedAccountId, selectedPersonId, confirmDeleteTxnId]);
+  }, [selectedAccountId, selectedPersonId, confirmDeleteTxnId, confirmDeletePersonEntryId]);
 
   // Live DB queries
   const rawAccountsQuery = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []);
@@ -511,6 +521,40 @@ export default function LedgerPage() {
     return accounts.filter(a => a.type === 'receivable' || a.type === 'payable');
   }, [accounts]);
 
+  // Sorted Owes Me and I Owe lists
+  // Sorted: overdue first, largest remaining, settled last (dimmed)
+  const sortPeopleList = (list: Account[]) => {
+    return [...list].sort((a, b) => {
+      const entriesA = personEntries.filter(e => e.personAccountId === a.id && !e.deletedAt);
+      const entriesB = personEntries.filter(e => e.personAccountId === b.id && !e.deletedAt);
+      const summaryA = getPersonSummary(a, entriesA, todayStr);
+      const summaryB = getPersonSummary(b, entriesB, todayStr);
+
+      const rankA = summaryA.status === 'overdue' ? 0 : summaryA.status === 'pending' ? 1 : 2;
+      const rankB = summaryB.status === 'overdue' ? 0 : summaryB.status === 'pending' ? 1 : 2;
+
+      if (rankA !== rankB) {
+        return rankA - rankB;
+      }
+
+      if (summaryB.remaining !== summaryA.remaining) {
+        return summaryB.remaining - summaryA.remaining;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
+  };
+
+  const owesMePeople = useMemo(() => {
+    const list = peopleAccounts.filter(a => a.type === 'receivable');
+    return sortPeopleList(list);
+  }, [peopleAccounts, personEntries, todayStr]);
+
+  const iOwePeople = useMemo(() => {
+    const list = peopleAccounts.filter(a => a.type === 'payable');
+    return sortPeopleList(list);
+  }, [peopleAccounts, personEntries, todayStr]);
+
   // Contextual Selected Objects
   const selectedAccount = useMemo(() => {
     if (!selectedAccountId) return null;
@@ -575,6 +619,30 @@ export default function LedgerPage() {
       await db.transactions.update(txnId, { deletedAt: now, updatedAt: now });
     }
     setConfirmDeleteTxnId(null);
+  };
+
+  // Soft-delete person entry from history
+  const handleDeletePersonEntry = async (entry: PersonEntry) => {
+    const now = new Date().toISOString();
+    await db.personEntries.update(entry.id, {
+      deletedAt: now,
+      updatedAt: now,
+    });
+    setDeletedPersonEntry(entry);
+    setConfirmDeletePersonEntryId(null);
+    setTimeout(() => {
+      setDeletedPersonEntry(null);
+    }, 5000);
+  };
+
+  const handleUndoDeletePersonEntry = async () => {
+    if (!deletedPersonEntry) return;
+    const now = new Date().toISOString();
+    await db.personEntries.update(deletedPersonEntry.id, {
+      deletedAt: null,
+      updatedAt: now,
+    });
+    setDeletedPersonEntry(null);
   };
 
   // Archive Account
@@ -969,125 +1037,269 @@ export default function LedgerPage() {
   };
 
   /* ─────────────────────────────────────────────────────────────
-     RENDER CONTEXTUAL ASIDE CONTENT
+     RENDER PERSON ROW (IN PEOPLE LIST)
      ───────────────────────────────────────────────────────────── */
-  const renderAsideContent = () => {
-    // 1. Account Selected View (desktop)
-    if (selectedAccount) {
-      if (isMobile) return null;
-      return (
-        <div className={styles.asideCard}>
-          {renderAccountDetailContent(selectedAccount, false)}
-        </div>
+  const renderPersonRow = (account: Account) => {
+    const isReceivable = account.type === 'receivable';
+    const personEntriesForAcc = personEntries.filter(e => e.personAccountId === account.id && !e.deletedAt);
+    const summary = getPersonSummary(account, personEntriesForAcc, todayStr);
+    const formatted = formatPaise(Math.abs(summary.remaining));
+    const isSettled = summary.status === 'settled' && !summary.overpaid;
+    const isOverdue = summary.status === 'overdue';
+    const isOverpaid = Boolean(summary.overpaid);
+    const isSelected = selectedPersonId === account.id;
+
+    let subtitle = 'Opening balance only';
+    if (personEntriesForAcc.length > 0) {
+      const latestDate = personEntriesForAcc.reduce(
+        (max, e) => (e.date > max ? e.date : max),
+        personEntriesForAcc[0].date
       );
+      const countLabel = personEntriesForAcc.length === 1 ? '1 entry' : `${personEntriesForAcc.length} entries`;
+      subtitle = `${countLabel} · Last ${formatDateShort(latestDate)}`;
     }
 
-    // 2. Person Selected View
-    if (selectedPerson) {
-      const isReceivable = selectedPerson.type === 'receivable';
-      const entries = personEntries.filter(e => e.personAccountId === selectedPerson.id);
-      const summary = computePersonSummary(entries, selectedPerson.type as 'receivable' | 'payable');
-      const formattedBal = formatPaise(summary.balance);
-      const isSettled = summary.balance === 0;
-      const repaymentFraction = summary.totalLent > 0
-        ? Math.min(Math.max(summary.totalRepaid / summary.totalLent, 0), 1)
-        : 0;
+    return (
+      <div
+        key={account.id}
+        className={`${styles.personRow} ${isSelected ? styles.personRowSelected : ''}`}
+        style={{
+          opacity: isSettled ? 0.6 : 1,
+          cursor: 'pointer',
+        }}
+        onClick={() => {
+          setSelectedPersonId(account.id);
+          setSelectedAccountId(null);
+          setPersonHistoryLimit(50);
+          setConfirmDeletePersonEntryId(null);
+        }}
+      >
+        <div className={styles.accountLeft}>
+          <div className={styles.personAvatar}>
+            {account.name.charAt(0).toUpperCase()}
+          </div>
+          <div className={styles.personInfo}>
+            <div className={styles.personNameRow}>
+              <span className={styles.personName}>{account.name}</span>
+              {isOverdue ? (
+                <Chip variant="danger">Overdue</Chip>
+              ) : isOverpaid ? (
+                <Chip variant="neutral" style={{ fontWeight: 600 }}>Overpaid</Chip>
+              ) : isSettled ? (
+                <Chip variant="neutral">Settled</Chip>
+              ) : null}
+            </div>
+            <span className={styles.personSub}>{subtitle}</span>
+          </div>
+        </div>
 
-      return (
-        <div className={styles.asideCard}>
+        <div className={styles.personBalanceBlock}>
+          <span
+            className={`${styles.personBalanceLabel} ${
+              isSettled
+                ? ''
+                : isOverpaid
+                ? ''
+                : isReceivable
+                ? styles.personBalanceLabelGreen
+                : styles.personBalanceLabelRed
+            }`}
+          >
+            {isOverpaid ? 'overpaid by' : isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe'}
+          </span>
+          <span className={styles.personBalanceAmount}>
+            {formatted.whole}
+            <span className={styles.personBalanceAmountDim}>{formatted.decimal}</span>
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  /* ─────────────────────────────────────────────────────────────
+     RENDER PERSON DETAIL CONTENT (SHARED BETWEEN ASIDE & MOBILE SHEET)
+     ───────────────────────────────────────────────────────────── */
+  const renderPersonDetailContent = (person: Account, isSheetMode: boolean = false) => {
+    const isReceivable = person.type === 'receivable';
+    const personEntriesForAcc = personEntries.filter(e => e.personAccountId === person.id && !e.deletedAt);
+    const summary = getPersonSummary(person, personEntriesForAcc, todayStr);
+    const history = getPersonHistory(person, personEntriesForAcc);
+    const visibleHistory = history.slice(0, personHistoryLimit);
+    const formattedBal = formatPaise(Math.abs(summary.remaining));
+    const isSettled = summary.status === 'settled' && !summary.overpaid;
+    const isOverdue = summary.status === 'overdue';
+    const isOverpaid = Boolean(summary.overpaid);
+
+    const balanceLabel = isOverpaid
+      ? 'Overpaid by'
+      : isSettled
+      ? 'Settled'
+      : isReceivable
+      ? 'Owes you'
+      : 'You owe';
+
+    const balanceColor = isSettled
+      ? 'var(--color-charcoal)'
+      : isReceivable
+      ? 'var(--color-green)'
+      : 'var(--color-red)';
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)', width: '100%' }}>
+        {/* Header navigation & actions (desktop aside) */}
+        {!isSheetMode && (
           <div className={styles.asideHeader}>
             <button
               type="button"
               className={styles.asideBackBtn}
-              onClick={() => setSelectedPersonId(null)}
+              onClick={() => {
+                setSelectedPersonId(null);
+                setConfirmDeletePersonEntryId(null);
+              }}
             >
               ← Back to overview
             </button>
-            <button
-              type="button"
-              className={styles.iconBtnSmall}
-              title="Edit Person"
-              onClick={() => {
-                setEditingAccount(selectedPerson);
-                setShowAccountSheet(true);
-              }}
-            >
-              <Edit2 size={13} />
-            </button>
-          </div>
-
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <h3 className={styles.asideTitle}>{selectedPerson.name}</h3>
-              <Chip variant={isSettled ? 'neutral' : isReceivable ? 'success' : 'danger'}>
-                {isSettled ? 'Settled' : isReceivable ? 'Owed to me' : 'I owe'}
-              </Chip>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Running Balance
-              </div>
-              <div
-                style={{
-                  fontSize: 24,
-                  fontWeight: 600,
-                  fontFamily: 'var(--font-ui)',
-                  fontFeatureSettings: "'tnum'",
-                  color: isSettled ? 'var(--color-charcoal)' : isReceivable ? '#2E7D32' : '#C62828',
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className={styles.iconBtnSmall}
+                title="Edit Person"
+                onClick={() => {
+                  setEditingAccount(person);
+                  setShowAccountSheet(true);
                 }}
               >
-                {formattedBal.whole}
-                <span style={{ opacity: 0.45, fontSize: '0.8em' }}>{formattedBal.decimal}</span>
-              </div>
+                <Edit2 size={13} />
+              </button>
+              <button
+                type="button"
+                className={styles.iconBtnSmall}
+                title="Archive Person"
+                onClick={() => handleArchiveAccount(person)}
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
           </div>
+        )}
 
-          {/* Lent vs Repaid Breakdown */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 8,
-              padding: '10px 12px',
-              borderRadius: 'var(--r-lg)',
-              background: 'rgba(233, 227, 216, 0.25)',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-                {isReceivable ? 'Total Lent' : 'Total Borrowed'}
+        {/* Person Name & Derived Balance */}
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <h3 className={styles.asideTitle}>{person.name}</h3>
+            {isOverdue ? (
+              <Chip variant="danger">Overdue</Chip>
+            ) : isOverpaid ? (
+              <Chip variant="neutral" style={{ fontWeight: 600 }}>Overpaid</Chip>
+            ) : isSettled ? (
+              <Chip variant="neutral">Settled</Chip>
+            ) : (
+              <Chip variant={isReceivable ? 'success' : 'danger'}>
+                {isReceivable ? 'Owed to me' : 'I owe'}
+              </Chip>
+            )}
+
+            {isSheetMode && (
+              <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className={styles.iconBtnSmall}
+                  title="Edit Person"
+                  onClick={() => {
+                    setEditingAccount(person);
+                    setShowAccountSheet(true);
+                  }}
+                >
+                  <Edit2 size={13} />
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtnSmall}
+                  title="Archive Person"
+                  onClick={() => handleArchiveAccount(person)}
+                >
+                  <Trash2 size={13} />
+                </button>
               </div>
-              <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
-                {formatPaise(summary.totalLent).whole}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
-                Total Repaid
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
-                {formatPaise(summary.totalRepaid).whole}
-              </div>
-            </div>
+            )}
           </div>
 
-          {/* Repayment Progress */}
-          {summary.totalLent > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
-                <span style={{ color: 'var(--color-text-muted)' }}>Repayment Status</span>
-                <span style={{ fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
-                  {Math.round(repaymentFraction * 100)}% settled
-                </span>
-              </div>
-              <div className={styles.goalTrack} style={{ height: 6 }}>
-                <div className={styles.goalFill} style={{ width: `${repaymentFraction * 100}%` }} />
-              </div>
+          <div style={{ marginTop: 8 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {balanceLabel}
+            </div>
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 600,
+                fontFamily: 'var(--font-ui)',
+                fontFeatureSettings: "'tnum'",
+                color: balanceColor,
+              }}
+            >
+              {formattedBal.whole}
+              <span style={{ opacity: 0.45, fontSize: '0.8em' }}>{formattedBal.decimal}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Summary Block */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, 1fr)',
+            gap: 10,
+            padding: '12px 14px',
+            borderRadius: 'var(--r-lg)',
+            background: 'rgba(233, 227, 216, 0.25)',
+            border: '1px solid rgba(42, 39, 36, 0.06)',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Opening
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+              {formatPaise(summary.opening).formatted}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {isReceivable ? 'Total Lent' : 'Total Borrowed'}
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+              {formatPaise(summary.totalLentOrBorrowed).formatted}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Total Repaid
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'", color: 'var(--color-green)' }}>
+              {formatPaise(summary.totalRepaid).formatted}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Remaining
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 600, fontFeatureSettings: "'tnum'", color: balanceColor }}>
+              {formatPaise(summary.remaining).formatted}
+            </div>
+          </div>
+          {summary.nextDueDate && (
+            <div style={{ gridColumn: 'span 2', paddingTop: 6, borderTop: '1px solid rgba(42, 39, 36, 0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Next Due Date</span>
+              <span style={{ fontSize: 11, fontWeight: 600, color: summary.nextDueDate < logicalDay() ? 'var(--color-red)' : 'var(--color-charcoal)' }}>
+                Due {formatDateShort(summary.nextDueDate)} {summary.nextDueDate < logicalDay() ? '· Overdue' : ''}
+              </span>
             </div>
           )}
+        </div>
 
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: 8 }}>
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', gap: 8 }}>
+          {summary.remaining > 0 && (
             <button
               type="button"
               style={{
@@ -1102,82 +1314,217 @@ export default function LedgerPage() {
                 cursor: 'pointer',
               }}
               onClick={() => {
+                setEditingPersonEntry(null);
                 setPersonEntryDefaultDir(isReceivable ? 'in' : 'out');
+                setPersonEntryDefaultAmount(String(summary.remaining / 100));
                 setShowPersonEntrySheet(true);
               }}
             >
               Record repayment
             </button>
-            <button
-              type="button"
-              style={{
-                flex: 1,
-                padding: '8px 12px',
-                borderRadius: 'var(--r-lg)',
-                background: 'var(--color-cream)',
-                color: 'var(--color-charcoal)',
-                border: 'none',
-                fontSize: 12,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-              onClick={() => {
-                setPersonEntryDefaultDir(isReceivable ? 'out' : 'in');
-                setShowPersonEntrySheet(true);
-              }}
-            >
-              + Add entry
-            </button>
+          )}
+          <button
+            type="button"
+            style={{
+              flex: 1,
+              padding: '8px 12px',
+              borderRadius: 'var(--r-lg)',
+              background: 'var(--color-cream)',
+              color: 'var(--color-charcoal)',
+              border: 'none',
+              fontSize: 12,
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+            onClick={() => {
+              setEditingPersonEntry(null);
+              setPersonEntryDefaultDir(isReceivable ? 'out' : 'in');
+              setPersonEntryDefaultAmount(undefined);
+              setShowPersonEntrySheet(true);
+            }}
+          >
+            + Add entry
+          </button>
+        </div>
+
+        {/* History Section */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Entry History ({history.length})
+            </span>
           </div>
 
-          {/* Timeline of Entries */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Entry History ({entries.length})
+          {/* Empty state: Mukul case (only opening balance row exists) */}
+          {history.length <= 1 && (
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '4px 0' }}>
+              No entries yet
             </div>
-            {entries.length === 0 ? (
-              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '8px 0' }}>
-                No entries logged yet.
-              </div>
-            ) : (
-              <div className={styles.entriesTimeline}>
-                {entries.map(e => {
-                  const isRepayment = isReceivable ? e.direction === 'in' : e.direction === 'out';
-                  const isOverdue = e.dueDate && e.dueDate < logicalDay() && !isSettled;
+          )}
 
-                  return (
-                    <div key={e.id} className={styles.timelineItem}>
-                      <div className={styles.timelineIcon}>
-                        {isRepayment ? (
-                          <CheckCircle2 size={15} color="#2E7D32" />
+          <div className={styles.accountHistoryList}>
+            {visibleHistory.map((row) => {
+              const isOpening = row.kind === 'opening';
+              const isRepayment = row.kind === 'repaid';
+              const amtFormatted = formatPaise(row.amount);
+              const runningFormatted = formatPaise(row.runningBalance);
+
+              let noteText = row.note || 'No note';
+              if (isOpening) {
+                noteText = 'Opening balance';
+              }
+
+              const kindLabel =
+                row.kind === 'lent'
+                  ? 'Lent'
+                  : row.kind === 'borrowed'
+                  ? 'Borrowed'
+                  : row.kind === 'repaid'
+                  ? 'Repaid'
+                  : 'Opening';
+
+              const isPastDue = row.dueDate && row.dueDate < logicalDay();
+
+              return (
+                <div key={row.id || 'opening-row'} className={styles.historyRowItem}>
+                  <div className={styles.historyRowLeft}>
+                    <div className={styles.historyRowMain}>
+                      <span className={styles.historyNote}>{noteText}</span>
+                      <span
+                        className={styles.historyCategoryChip}
+                        style={{
+                          color: isRepayment ? 'var(--color-green)' : 'var(--color-charcoal)',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {kindLabel}
+                      </span>
+                    </div>
+                    <div className={styles.historyRowSub}>
+                      <span>{row.date ? formatDateShort(row.date) : 'Start'}</span>
+                      {row.dueDate && (
+                        <>
+                          <span>·</span>
+                          <span style={{ color: isPastDue ? 'var(--color-red)' : 'var(--color-text-muted)' }}>
+                            Due {formatDateShort(row.dueDate)} {isPastDue ? '· Overdue' : ''}
+                          </span>
+                        </>
+                      )}
+                      <span>·</span>
+                      <span style={{ fontFeatureSettings: "'tnum'" }}>
+                        Bal: {runningFormatted.whole}
+                        <span style={{ opacity: 0.5, fontSize: '0.85em' }}>{runningFormatted.decimal}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.historyRowRight}>
+                    <div
+                      className={styles.historyAmount}
+                      style={{
+                        color: isOpening
+                          ? 'var(--color-charcoal)'
+                          : isRepayment
+                          ? 'var(--color-green)'
+                          : 'var(--color-charcoal)',
+                      }}
+                    >
+                      {isRepayment ? '-' : isOpening ? '' : '+'}
+                      {amtFormatted.whole}
+                      <span style={{ opacity: 0.5, fontSize: '0.85em' }}>{amtFormatted.decimal}</span>
+                    </div>
+
+                    {!isOpening && row.id && (
+                      <div className={styles.historyRowActions}>
+                        {confirmDeletePersonEntryId === row.id ? (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ fontSize: 10, color: 'var(--color-red)', fontWeight: 500 }}>Delete?</span>
+                            <button
+                              type="button"
+                              className={styles.confirmYesBtn}
+                              onClick={() => {
+                                const realEntry = personEntries.find(e => e.id === row.id);
+                                if (realEntry) handleDeletePersonEntry(realEntry);
+                              }}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.confirmCancelBtn}
+                              onClick={() => setConfirmDeletePersonEntryId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
                         ) : (
-                          <Clock size={15} color="#C62828" />
+                          <div style={{ display: 'inline-flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className={styles.iconBtnSmall}
+                              title="Edit Entry"
+                              onClick={() => {
+                                const realEntry = personEntries.find(e => e.id === row.id);
+                                if (realEntry) {
+                                  setEditingPersonEntry(realEntry);
+                                  setShowPersonEntrySheet(true);
+                                }
+                              }}
+                            >
+                              <Edit2 size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.iconBtnSmall}
+                              title="Delete Entry"
+                              onClick={() => setConfirmDeletePersonEntryId(row.id!)}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
                         )}
                       </div>
-                      <div className={styles.timelineContent}>
-                        <div className={styles.timelineHeaderRow}>
-                          <span className={styles.timelineNote}>
-                            {e.note || (isRepayment ? 'Repayment' : 'Loan entry')}
-                          </span>
-                          <span className={styles.timelineAmount}>
-                            {formatPaise(e.amount).whole}
-                          </span>
-                        </div>
-                        <div className={styles.timelineDateSub}>
-                          <span>{formatDateShort(e.date)}</span>
-                          {e.dueDate && (
-                            <span className={`${styles.dueChip} ${isOverdue ? styles.dueChipOverdue : ''}`}>
-                              Due {formatDateShort(e.dueDate)} {isOverdue ? '· Overdue' : ''}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
+
+          {history.length > personHistoryLimit && (
+            <button
+              type="button"
+              className={styles.loadMoreHistoryBtn}
+              onClick={() => setPersonHistoryLimit(prev => prev + 50)}
+            >
+              Show more ({history.length - personHistoryLimit} remaining)
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  /* ─────────────────────────────────────────────────────────────
+     RENDER CONTEXTUAL ASIDE CONTENT
+     ───────────────────────────────────────────────────────────── */
+  const renderAsideContent = () => {
+    // 1. Account Selected View (desktop)
+    if (selectedAccount) {
+      if (isMobile) return null;
+      return (
+        <div className={styles.asideCard}>
+          {renderAccountDetailContent(selectedAccount, false)}
+        </div>
+      );
+    }
+
+    // 2. Person Selected View (desktop)
+    if (selectedPerson) {
+      if (isMobile) return null;
+      return (
+        <div className={styles.asideCard}>
+          {renderPersonDetailContent(selectedPerson, false)}
         </div>
       );
     }
@@ -1782,70 +2129,48 @@ export default function LedgerPage() {
                 }}
               />
             ) : (
-              <div className={styles.peopleList}>
-                {peopleAccounts.map(account => {
-                  const balance = balanceLookup.get(account.id) ?? account.openingBalance;
-                  const formatted = formatPaise(balance);
-                  const isReceivable = account.type === 'receivable';
-                  const isSettled = balance === 0;
-                  const isSelected = selectedPersonId === account.id;
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
+                {/* Owes me section */}
+                <div className={styles.accountGroup}>
+                  <div className={styles.groupHeader}>
+                    <span className={styles.groupTitle}>Owes me</span>
+                    <span className={styles.groupTotal}>
+                      {formatPaise(totals.owedToMe).whole}
+                      <span className={styles.groupTotalDim}>{formatPaise(totals.owedToMe).decimal}</span>
+                    </span>
+                  </div>
 
-                  // Find latest activity date
-                  const personEntriesForAcc = personEntries.filter(e => e.personAccountId === account.id);
-                  const latestDate = personEntriesForAcc.length > 0
-                    ? personEntriesForAcc.sort((a, b) => b.date.localeCompare(a.date))[0].date
-                    : null;
-
-                  return (
-                    <div
-                      key={account.id}
-                      className={`${styles.personRow} ${isSelected ? styles.personRowSelected : ''}`}
-                      onClick={() => {
-                        setSelectedPersonId(account.id);
-                        setSelectedAccountId(null);
-                      }}
-                    >
-                      <div className={styles.accountLeft}>
-                        <div className={styles.personAvatar}>
-                          {account.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div className={styles.personInfo}>
-                          <div className={styles.personNameRow}>
-                            <span className={styles.personName}>{account.name}</span>
-                            {isSettled ? (
-                              <Chip variant="neutral">Settled</Chip>
-                            ) : (
-                              <Chip variant={isReceivable ? 'success' : 'danger'}>
-                                {isReceivable ? 'owed to me' : 'I owe'}
-                              </Chip>
-                            )}
-                          </div>
-                          <span className={styles.personSub}>
-                            {latestDate ? `Last activity ${formatDateShort(latestDate)}` : 'No recorded activity'}
-                          </span>
-                        </div>
+                  <div className={styles.groupRows}>
+                    {owesMePeople.length === 0 ? (
+                      <div style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>
+                        No one owes you
                       </div>
+                    ) : (
+                      owesMePeople.map(account => renderPersonRow(account))
+                    )}
+                  </div>
+                </div>
 
-                      <div className={styles.personBalanceBlock}>
-                        <span
-                          className={`${styles.personBalanceLabel} ${
-                            isSettled
-                              ? ''
-                              : isReceivable
-                              ? styles.personBalanceLabelGreen
-                              : styles.personBalanceLabelRed
-                          }`}
-                        >
-                          {isSettled ? 'Balance' : isReceivable ? 'owes you' : 'you owe'}
-                        </span>
-                        <span className={styles.personBalanceAmount}>
-                          {formatted.whole}
-                          <span className={styles.personBalanceAmountDim}>{formatted.decimal}</span>
-                        </span>
+                {/* I owe section */}
+                <div className={styles.accountGroup}>
+                  <div className={styles.groupHeader}>
+                    <span className={styles.groupTitle}>I owe</span>
+                    <span className={styles.groupTotal}>
+                      {formatPaise(totals.iOwe).whole}
+                      <span className={styles.groupTotalDim}>{formatPaise(totals.iOwe).decimal}</span>
+                    </span>
+                  </div>
+
+                  <div className={styles.groupRows}>
+                    {iOwePeople.length === 0 ? (
+                      <div style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>
+                        You don&apos;t owe anyone
                       </div>
-                    </div>
-                  );
-                })}
+                    ) : (
+                      iOwePeople.map(account => renderPersonRow(account))
+                    )}
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -1868,6 +2193,24 @@ export default function LedgerPage() {
         >
           <div className={styles.mobileAccountDetailSheet}>
             {renderAccountDetailContent(selectedAccount, true)}
+          </div>
+        </Sheet>
+      )}
+
+      {/* Mobile Person Detail Bottom Sheet */}
+      {selectedPerson && isMobile && (
+        <Sheet
+          open={Boolean(selectedPerson)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedPersonId(null);
+              setConfirmDeletePersonEntryId(null);
+            }
+          }}
+          title={selectedPerson.name}
+        >
+          <div className={styles.mobileAccountDetailSheet}>
+            {renderPersonDetailContent(selectedPerson, true)}
           </div>
         </Sheet>
       )}
@@ -1932,17 +2275,32 @@ export default function LedgerPage() {
           open={showPersonEntrySheet}
           onOpenChange={(open) => {
             setShowPersonEntrySheet(open);
+            if (!open) {
+              setEditingPersonEntry(null);
+              setPersonEntryDefaultAmount(undefined);
+            }
           }}
-          title={`Record with ${selectedPerson.name}`}
+          title={
+            editingPersonEntry
+              ? `Edit Entry: ${selectedPerson.name}`
+              : `Record with ${selectedPerson.name}`
+          }
         >
           <PersonEntryForm
+            key={editingPersonEntry ? editingPersonEntry.id : (personEntryDefaultAmount ? 'repay' : 'add')}
             personAccount={selectedPerson}
+            entry={editingPersonEntry}
             defaultDirection={personEntryDefaultDir}
+            defaultAmount={personEntryDefaultAmount}
             onSave={() => {
               setShowPersonEntrySheet(false);
+              setEditingPersonEntry(null);
+              setPersonEntryDefaultAmount(undefined);
             }}
             onCancel={() => {
               setShowPersonEntrySheet(false);
+              setEditingPersonEntry(null);
+              setPersonEntryDefaultAmount(undefined);
             }}
           />
         </Sheet>
@@ -2007,6 +2365,14 @@ export default function LedgerPage() {
         <div className={styles.toast}>
           <span>Transaction deleted</span>
           <button type="button" className={styles.toastUndoBtn} onClick={handleUndoDelete}>
+            Undo
+          </button>
+        </div>
+      )}
+      {deletedPersonEntry && (
+        <div className={styles.toast}>
+          <span>Entry deleted</span>
+          <button type="button" className={styles.toastUndoBtn} onClick={handleUndoDeletePersonEntry}>
             Undo
           </button>
         </div>

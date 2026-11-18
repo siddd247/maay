@@ -1054,16 +1054,16 @@ describe('getPersonHistory', () => {
 
   it('guarantees final running balance === computed balance for both types', () => {
     const recEntries = [
-      { id: '1', date: '2026-10-02', note: null, direction: 'out' as const, amount: 2000_00, dueDate: null, createdAt: '1', deletedAt: null },
-      { id: '2', date: '2026-10-04', note: null, direction: 'in' as const, amount: 1500_00, dueDate: null, createdAt: '2', deletedAt: null },
+      { id: '1', date: '2026-10-02', note: '', direction: 'out' as const, amount: 2000_00, dueDate: null, createdAt: '1', deletedAt: null },
+      { id: '2', date: '2026-10-04', note: '', direction: 'in' as const, amount: 1500_00, dueDate: null, createdAt: '2', deletedAt: null },
     ];
     const recHistory = getPersonHistory(pAccount, recEntries);
     expect(recHistory[0].runningBalance).toBe(computeReceivableBalance(pAccount, recEntries));
 
     const payAcc = { type: 'payable' as const, openingBalance: 4000_00, createdAt: '2026-10-01' };
     const payEntries = [
-      { id: '1', date: '2026-10-02', note: null, direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '1', deletedAt: null },
-      { id: '2', date: '2026-10-05', note: null, direction: 'out' as const, amount: 2500_00, dueDate: null, createdAt: '2', deletedAt: null },
+      { id: '1', date: '2026-10-02', note: '', direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '1', deletedAt: null },
+      { id: '2', date: '2026-10-05', note: '', direction: 'out' as const, amount: 2500_00, dueDate: null, createdAt: '2', deletedAt: null },
     ];
     const payHistory = getPersonHistory(payAcc, payEntries);
     expect(payHistory[0].runningBalance).toBe(computePayableBalance(payAcc, payEntries));
