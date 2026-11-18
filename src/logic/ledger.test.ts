@@ -6,6 +6,7 @@ import {
   latestValuation,
   computeTotals,
   computeGoalProgress,
+  getGoalStatus,
   computePeriodSummary,
   groupByCategory,
   computePersonSummary,
@@ -316,6 +317,66 @@ describe('computeGoalProgress', () => {
     const result = computeGoalProgress(1000_00, 1000_00)!;
     expect(result.reached).toBe(true);
     expect(result.fraction).toBe(1);
+  });
+});
+
+describe('getGoalStatus', () => {
+  it('returns null when target is null', () => {
+    expect(getGoalStatus(500_00, null)).toBeNull();
+  });
+
+  it('returns null when target is 0 or negative', () => {
+    expect(getGoalStatus(500_00, 0)).toBeNull();
+    expect(getGoalStatus(500_00, -1000)).toBeNull();
+  });
+
+  it('computes 1% and remaining 9900 for goal 10000 with balance 100', () => {
+    const result = getGoalStatus(100, 10000)!;
+    expect(result.percent).toBe(1);
+    expect(result.remaining).toBe(9900);
+    expect(result.reached).toBe(false);
+  });
+
+  it('handles balance 0', () => {
+    const result = getGoalStatus(0, 10000)!;
+    expect(result.percent).toBe(0);
+    expect(result.remaining).toBe(10000);
+    expect(result.reached).toBe(false);
+  });
+
+  it('handles negative balance: percent 0, remaining greater than target', () => {
+    const result = getGoalStatus(-500, 10000)!;
+    expect(result.percent).toBe(0);
+    expect(result.remaining).toBe(10500);
+    expect(result.reached).toBe(false);
+  });
+
+  it('handles balance exactly equal to goal', () => {
+    const result = getGoalStatus(10000, 10000)!;
+    expect(result.percent).toBe(100);
+    expect(result.remaining).toBe(0);
+    expect(result.reached).toBe(true);
+  });
+
+  it('handles balance above goal: percent 100, remaining 0, reached true', () => {
+    const result = getGoalStatus(15000, 10000)!;
+    expect(result.percent).toBe(100);
+    expect(result.remaining).toBe(0);
+    expect(result.reached).toBe(true);
+  });
+
+  it('handles 99.9% case: floors to 99, not reached', () => {
+    // 999 * 100 / 1000 = 99.9%
+    const result = getGoalStatus(999, 1000)!;
+    expect(result.percent).toBe(99);
+    expect(result.remaining).toBe(1);
+    expect(result.reached).toBe(false);
+
+    // Another example: 99990 of 100000 = 99.99%
+    const result2 = getGoalStatus(99990, 100000)!;
+    expect(result2.percent).toBe(99);
+    expect(result2.remaining).toBe(10);
+    expect(result2.reached).toBe(false);
   });
 });
 

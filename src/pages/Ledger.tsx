@@ -33,7 +33,7 @@ import {
   computeReceivableBalance,
   computePayableBalance,
   computeTotals,
-  computeGoalProgress,
+  getGoalStatus,
   computePersonSummary,
   groupAccountsByClass,
   computeNetWorthChange,
@@ -641,7 +641,7 @@ export default function LedgerPage() {
   const renderAccountDetailContent = (acc: Account, isSheetMode: boolean = false) => {
     const bal = computeAccountBalance(acc, transactions);
     const formatted = formatPaise(bal);
-    const goal = computeGoalProgress(bal, acc.goalTarget);
+    const goal = getGoalStatus(bal, acc.goalTarget);
     const isAssetValued = acc.type === 'crypto' || acc.type === 'other_asset' || acc.type === 'invested';
     const valuations = rawValuations
       .filter(v => v.accountId === acc.id)
@@ -772,11 +772,13 @@ export default function LedgerPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Savings Goal</span>
               <span style={{ fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
-                {formatPaise(goal.current).whole} / {formatPaise(goal.target).whole} ({Math.round(goal.fraction * 100)}%)
+                {goal.reached
+                  ? 'Goal reached'
+                  : `${goal.percent}% · ${formatPaise(goal.remaining).formatted} remaining`}
               </span>
             </div>
             <div className={styles.goalTrack} style={{ height: 6 }}>
-              <div className={styles.goalFill} style={{ width: `${goal.fraction * 100}%` }} />
+              <div className={styles.goalFill} style={{ width: `${goal.percent}%` }} />
             </div>
           </div>
         )}
@@ -1508,7 +1510,7 @@ export default function LedgerPage() {
                       {group.accounts.map(acc => {
                         const bal = balanceLookup.get(acc.id) ?? acc.openingBalance;
                         const formatted = formatPaise(bal);
-                        const goal = computeGoalProgress(bal, acc.goalTarget);
+                        const goal = getGoalStatus(bal, acc.goalTarget);
                         const isSelected = selectedAccountId === acc.id;
 
                         return (
@@ -1538,11 +1540,13 @@ export default function LedgerPage() {
                                     <div className={styles.goalTrack}>
                                       <div
                                         className={styles.goalFill}
-                                        style={{ width: `${goal.fraction * 100}%` }}
+                                        style={{ width: `${goal.percent}%` }}
                                       />
                                     </div>
                                     <span className={styles.goalPercent}>
-                                      {Math.round(goal.fraction * 100)}%
+                                      {goal.reached
+                                        ? 'Goal reached'
+                                        : `${goal.percent}% · ${formatPaise(goal.remaining).formatted} remaining`}
                                     </span>
                                   </div>
                                 )}

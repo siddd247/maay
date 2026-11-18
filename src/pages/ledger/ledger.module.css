@@ -392,7 +392,8 @@
   align-items: center;
   gap: 8px;
   margin-top: 2px;
-  max-width: 220px;
+  max-width: 260px;
+  width: 100%;
 }
 
 .goalTrack {
@@ -401,6 +402,7 @@
   border-radius: 2px;
   background: rgba(42, 39, 36, 0.08);
   overflow: hidden;
+  min-width: 32px;
 }
 
 .goalFill {
@@ -416,6 +418,7 @@
   font-feature-settings: 'tnum';
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .accountRight {

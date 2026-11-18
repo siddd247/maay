@@ -191,6 +191,32 @@ export function computeGoalProgress(balance: number, target: number | null): Goa
   };
 }
 
+export interface GoalStatus {
+  percent: number;
+  remaining: number; // in paise
+  reached: boolean;
+}
+
+/**
+ * Computes savings goal status using integer math.
+ * percent is clamped to 0..100 and floored so 99.9% never shows as 100%.
+ * remaining is max(goalTarget - balance, 0) in paise.
+ * reached is balance >= goalTarget.
+ * Returns null if goalTarget is null or <= 0.
+ */
+export function getGoalStatus(balance: number, goalTarget: number | null): GoalStatus | null {
+  if (goalTarget === null || goalTarget <= 0) return null;
+  const rawPercent = Math.floor((balance * 100) / goalTarget);
+  const percent = Math.min(Math.max(rawPercent, 0), 100);
+  const remaining = Math.max(goalTarget - balance, 0);
+  const reached = balance >= goalTarget;
+  return {
+    percent,
+    remaining,
+    reached,
+  };
+}
+
 /* ── Transaction Summaries ── */
 
 export interface PeriodSummary {
