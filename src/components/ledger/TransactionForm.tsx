@@ -151,7 +151,19 @@ export default function TransactionForm({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSave(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}
+    >
       {/* Type Selector */}
       <div>
         <SegmentedTabs
@@ -306,8 +318,7 @@ export default function TransactionForm({
         }}
       >
         <button
-          type="button"
-          onClick={() => handleSave(false)}
+          type="submit"
           style={{
             flex: '1 1 120px',
             padding: '10px 16px',
@@ -359,6 +370,6 @@ export default function TransactionForm({
           Cancel
         </button>
       </div>
-    </div>
+    </form>
   );
 }

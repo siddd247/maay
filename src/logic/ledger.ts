@@ -583,11 +583,11 @@ export function groupAccountsByClass(
   balanceLookup: Map<string, number>,
 ): AccountGroup[] {
   const groups: Record<AccountClassId, { label: string; accounts: Account[]; totalBalance: number }> = {
-    cash_in_hand: { label: 'Cash & in-hand', accounts: [], totalBalance: 0 },
+    cash_in_hand: { label: 'Cash & In-hand', accounts: [], totalBalance: 0 },
     bank: { label: 'Banks', accounts: [], totalBalance: 0 },
-    wallet: { label: 'Wallets / UPI', accounts: [], totalBalance: 0 },
-    crypto_invested: { label: 'Crypto & invested', accounts: [], totalBalance: 0 },
-    other_asset: { label: 'Other assets', accounts: [], totalBalance: 0 },
+    wallet: { label: 'Wallets/UPI', accounts: [], totalBalance: 0 },
+    crypto_invested: { label: 'Crypto & Invested', accounts: [], totalBalance: 0 },
+    other_asset: { label: 'Other', accounts: [], totalBalance: 0 },
   };
 
   for (const acc of accounts) {

@@ -93,7 +93,16 @@ export default function PersonEntryForm({
       ];
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}
+    >
       {/* Direction selector */}
       <div>
         <SegmentedTabs

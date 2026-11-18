@@ -297,6 +297,7 @@ export default function LedgerPage() {
   const [txnTypeFilter, setTxnTypeFilter] = useState<'all' | 'income' | 'expense' | 'transfer'>('all');
   const [txnAccountFilter, setTxnAccountFilter] = useState('all');
   const [txnMonthFilter, setTxnMonthFilter] = useState('all');
+  const [txnDateRange, setTxnDateRange] = useState<'this_month' | 'last_month' | 'all'>('this_month');
   const [txnPagingLimit, setTxnPagingLimit] = useState(50);
 
   // Undo Toast state
@@ -476,6 +477,25 @@ export default function LedgerPage() {
     return groupAccountsByClass(regularAccounts, balanceLookup);
   }, [regularAccounts, balanceLookup]);
 
+  // Current & Last Month strings for date range filters
+  const currentMonthStr = useMemo(() => {
+    return logicalDay().slice(0, 7);
+  }, []);
+
+  const lastMonthStr = useMemo(() => {
+    const [y, m] = logicalDay().split('-').map(Number);
+    const prevDate = new Date(y, m - 2, 1);
+    const py = prevDate.getFullYear();
+    const pm = String(prevDate.getMonth() + 1).padStart(2, '0');
+    return `${py}-${pm}`;
+  }, []);
+
+  const effectiveMonth = useMemo(() => {
+    if (txnDateRange === 'this_month') return currentMonthStr;
+    if (txnDateRange === 'last_month') return lastMonthStr;
+    return txnMonthFilter === 'all' ? undefined : txnMonthFilter;
+  }, [txnDateRange, currentMonthStr, lastMonthStr, txnMonthFilter]);
+
   // Filtered Transactions
   const filteredTransactions = useMemo(() => {
     return filterTransactions(
@@ -484,12 +504,23 @@ export default function LedgerPage() {
         query: txnSearchQuery,
         type: txnTypeFilter,
         accountId: txnAccountFilter === 'all' ? undefined : txnAccountFilter,
-        month: txnMonthFilter === 'all' ? undefined : txnMonthFilter,
+        month: effectiveMonth,
       },
       accountMap,
       categoryMap,
     );
-  }, [transactions, txnSearchQuery, txnTypeFilter, txnAccountFilter, txnMonthFilter, accountMap, categoryMap]);
+  }, [transactions, txnSearchQuery, txnTypeFilter, txnAccountFilter, effectiveMonth, accountMap, categoryMap]);
+
+  // Total-in / Total-out for filtered transactions
+  const filteredTotals = useMemo(() => {
+    let totalIn = 0;
+    let totalOut = 0;
+    for (const t of filteredTransactions) {
+      if (t.type === 'income') totalIn += t.amount;
+      else if (t.type === 'expense') totalOut += t.amount;
+    }
+    return { totalIn, totalOut };
+  }, [filteredTransactions]);
 
   // Paged Transactions grouped by Date
   const groupedTransactions = useMemo(() => {
@@ -567,10 +598,6 @@ export default function LedgerPage() {
   }, [accounts, selectedPersonId]);
 
   // Month Stats for Contextual Aside "This Month"
-  const currentMonthStr = useMemo(() => {
-    return logicalDay().slice(0, 7);
-  }, []);
-
   const monthStats = useMemo(() => {
     return computeMonthStats(transactions, currentMonthStr);
   }, [transactions, currentMonthStr]);
@@ -1567,15 +1594,21 @@ export default function LedgerPage() {
           <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
             Weekly Spending (W1 - W4)
           </div>
-          <MiniBarChart
-            data={weeklyData}
-            height={70}
-            barWidth={18}
-            defaultBarColor="#E9E3D8"
-            peakBarColor="#2A2724"
-            tooltipBg="#2A2724"
-            tooltipTextColor="#F4F1EC"
-          />
+          {monthStats.expense === 0 || weeklyData.every(w => w.value === 0) ? (
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '6px 0' }}>
+              No spending recorded yet this month.
+            </div>
+          ) : (
+            <MiniBarChart
+              data={weeklyData}
+              height={70}
+              barWidth={18}
+              defaultBarColor="#E9E3D8"
+              peakBarColor="#2A2724"
+              tooltipBg="#2A2724"
+              tooltipTextColor="#F4F1EC"
+            />
+          )}
         </div>
 
         {/* Top 3 Categories */}
@@ -1879,8 +1912,8 @@ export default function LedgerPage() {
                                 <div className={styles.accountNameRow}>
                                   <span className={styles.accountName}>{acc.name}</span>
                                   <Chip variant="neutral">{acc.type}</Chip>
-                                  {acc.liquid && <span className={styles.flagBadge}>liquid</span>}
-                                  {acc.inHand && <span className={styles.flagBadge}>in-hand</span>}
+                                  {acc.liquid && <span className={styles.flagBadge}>Liquid</span>}
+                                  {acc.inHand && <span className={styles.flagBadge}>In-hand</span>}
                                 </div>
                                 {goal && (
                                   <div className={styles.goalProgressBar}>
@@ -1942,6 +1975,7 @@ export default function LedgerPage() {
                   )}
                 </div>
 
+                {/* Type Filter Pills */}
                 <div className={styles.filterChipsRow}>
                   {(['all', 'income', 'expense', 'transfer'] as const).map(f => (
                     <button
@@ -1954,9 +1988,30 @@ export default function LedgerPage() {
                     </button>
                   ))}
                 </div>
+
+                {/* Date-Range Filter Pills */}
+                <div className={styles.filterChipsRow}>
+                  {[
+                    { id: 'this_month', label: 'This month' },
+                    { id: 'last_month', label: 'Last month' },
+                    { id: 'all', label: 'All' },
+                  ].map(r => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`${styles.filterChip} ${txnDateRange === r.id ? styles.filterChipActive : ''}`}
+                      onClick={() => {
+                        setTxnDateRange(r.id as any);
+                        if (r.id !== 'all') setTxnMonthFilter('all');
+                      }}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Account & Month Selectors */}
+              {/* Account & Month Selectors & Total In/Out Line */}
               <div className={styles.txnFiltersSecondary}>
                 <select
                   value={txnAccountFilter}
@@ -1977,24 +2032,37 @@ export default function LedgerPage() {
                   ))}
                 </select>
 
-                <select
-                  value={txnMonthFilter}
-                  onChange={(e) => setTxnMonthFilter(e.target.value)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 'var(--r-md)',
-                    border: '1px solid rgba(42, 39, 36, 0.1)',
-                    background: '#ffffff',
-                    fontSize: 12,
-                    color: 'var(--color-charcoal)',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="all">All Months</option>
-                  {availableMonths.map(m => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+                {txnDateRange === 'all' && (
+                  <select
+                    value={txnMonthFilter}
+                    onChange={(e) => setTxnMonthFilter(e.target.value)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 'var(--r-md)',
+                      border: '1px solid rgba(42, 39, 36, 0.1)',
+                      background: '#ffffff',
+                      fontSize: 12,
+                      color: 'var(--color-charcoal)',
+                      outline: 'none',
+                    }}
+                  >
+                    <option value="all">All Months</option>
+                    {availableMonths.map(m => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                  </select>
+                )}
+
+                {/* Total-in / Total-out for filtered results */}
+                <div className={styles.filteredTotalsRow}>
+                  <span className={styles.filteredTotalIn}>
+                    Total in: <span className={styles.filteredTotalNum}>+{formatPaise(filteredTotals.totalIn).formatted}</span>
+                  </span>
+                  <span className={styles.filteredTotalDivider}>·</span>
+                  <span className={styles.filteredTotalOut}>
+                    Total out: <span className={styles.filteredTotalNum}>-{formatPaise(filteredTotals.totalOut).formatted}</span>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -2004,7 +2072,7 @@ export default function LedgerPage() {
                 icon={<Search size={22} />}
                 title="No transactions found"
                 text={
-                  txnSearchQuery || txnTypeFilter !== 'all' || txnAccountFilter !== 'all' || txnMonthFilter !== 'all'
+                  txnSearchQuery || txnTypeFilter !== 'all' || txnAccountFilter !== 'all' || txnDateRange !== 'all' || txnMonthFilter !== 'all'
                     ? 'Try clearing your search query or filters to see past records.'
                     : 'Start by logging your daily income, expenses or transfers.'
                 }

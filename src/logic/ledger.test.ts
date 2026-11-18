@@ -530,6 +530,16 @@ describe('groupAccountsByClass', () => {
     const bank = groups.find(g => g.id === 'bank')!;
     expect(bank.accounts.length).toBe(1);
     expect(bank.totalBalance).toBe(1200000);
+
+    const labels = groups.map(g => g.label);
+    expect(labels).toEqual(['Cash & In-hand', 'Banks', 'Wallets/UPI', 'Crypto & Invested', 'Other']);
+  });
+
+  it('omits groups that have no accounts', () => {
+    const onlyBank = [{ id: 'b1', name: 'HDFC', type: 'bank', inHand: false, liquid: true, openingBalance: 1000 }];
+    const groups = groupAccountsByClass(onlyBank as any, new Map([['b1', 1000]]));
+    expect(groups.length).toBe(1);
+    expect(groups[0].label).toBe('Banks');
   });
 });
 

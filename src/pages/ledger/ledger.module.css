@@ -521,6 +521,38 @@
   display: flex;
   gap: var(--space-8);
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.filteredTotalsRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  padding: 4px 0 2px 0;
+  font-feature-settings: 'tnum';
+  flex-wrap: wrap;
+}
+
+.filteredTotalIn {
+  color: #2E7D32;
+  font-weight: 500;
+}
+
+.filteredTotalOut {
+  color: var(--color-charcoal);
+  font-weight: 500;
+}
+
+.filteredTotalNum {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.filteredTotalDivider {
+  color: rgba(42, 39, 36, 0.25);
+  font-weight: bold;
 }
 
 /* Transactions Table & Sticky Date Headers */
