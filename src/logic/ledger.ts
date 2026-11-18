@@ -151,6 +151,7 @@ export function computeTotals(accounts: AccountWithBalance[]): LedgerTotals {
   let assets = 0;
   let owedToMe = 0;
   let iOwe = 0;
+  let payableDebts = 0;
 
   for (const a of accounts) {
     if (a.inHand) cashInHand += a.balance;
@@ -159,11 +160,19 @@ export function computeTotals(accounts: AccountWithBalance[]): LedgerTotals {
     if (a.type === 'invested') invested += a.balance;
     if (ASSET_TYPES.has(a.type)) assets += a.balance;
     if (a.type === 'receivable') owedToMe += a.balance;
-    if (a.type === 'payable') iOwe += a.balance;
+    if (a.type === 'payable') {
+      iOwe += a.balance;
+      payableDebts += a.balance;
+    }
+
+    // For bank accounts with a goalTarget, if not filled, the left amount is debt: added to iOwe and deducted from netWorth
+    if (a.type === 'bank' && a.goalTarget != null && a.goalTarget > 0 && a.goalTarget > a.balance) {
+      iOwe += (a.goalTarget - a.balance);
+    }
   }
 
   const iOwn = assets + owedToMe;
-  const netPeople = owedToMe - iOwe;
+  const netPeople = owedToMe - payableDebts;
   const netWorth = iOwn - iOwe;
 
   return { iOwn, cashInHand, online, liquid, invested, assets, owedToMe, iOwe, netPeople, netWorth };

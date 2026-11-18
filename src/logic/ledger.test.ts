@@ -287,6 +287,48 @@ describe('computeTotals', () => {
     expect(totals.owedToMe).toBe(10000_00);
     expect(totals.netWorth).toBe(10000_00);
   });
+
+  it('treats unfilled bank goal as debt in iOwe and deducts it from netWorth', () => {
+    // Bank account with goalTarget = 1,00,000 (100000_00), current balance = 20,000 (20000_00)
+    // Left amount = 80,000 (80000_00)
+    const accounts = [
+      { id: 'bank-loan', type: 'bank' as const, liquid: true, inHand: false, goalTarget: 100000_00, balance: 20000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.iOwn).toBe(20000_00);
+    expect(totals.iOwe).toBe(80000_00);
+    expect(totals.netWorth).toBe(-60000_00);
+  });
+
+  it('does not add debt when bank goal is fully reached', () => {
+    const accounts = [
+      { id: 'bank-loan', type: 'bank' as const, liquid: true, inHand: false, goalTarget: 100000_00, balance: 100000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.iOwn).toBe(100000_00);
+    expect(totals.iOwe).toBe(0);
+    expect(totals.netWorth).toBe(100000_00);
+  });
+
+  it('combines bank goal debt with payable debts in iOwe', () => {
+    const accounts = [
+      { id: 'bank-loan', type: 'bank' as const, liquid: true, inHand: false, goalTarget: 50000_00, balance: 10000_00 },
+      { id: 'person-debt', type: 'payable' as const, liquid: false, inHand: false, goalTarget: null, balance: 15000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.iOwe).toBe(55000_00);
+    expect(totals.netPeople).toBe(-15000_00);
+    expect(totals.netWorth).toBe(-45000_00);
+  });
+
+  it('does not treat unfilled goals on non-bank accounts as debt', () => {
+    const accounts = [
+      { id: 'cash-goal', type: 'cash' as const, liquid: true, inHand: true, goalTarget: 10000_00, balance: 2000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.iOwe).toBe(0);
+    expect(totals.netWorth).toBe(2000_00);
+  });
 });
 
 describe('computeGoalProgress', () => {
