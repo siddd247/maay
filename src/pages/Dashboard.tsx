@@ -16,10 +16,17 @@ import {
   Wallet,
   Building2,
   Moon,
+  Sun,
+  Zap,
+  Sparkles,
+  BookOpen,
+  Laptop,
+  Activity,
+  CircleDot,
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { db, type Transaction, type TxnType } from '../db';
-import { logicalDay, weekStart } from '../logic/dates';
+import { logicalDay } from '../logic/dates';
 import { formatPaise, formatPaiseCompact } from '../logic/money';
 import {
   computeAccountBalance,
@@ -50,14 +57,6 @@ const DEMO_WEEK_TASKS = [
   { label: 'F', value: 5, formatted: '5 tasks' },
   { label: 'S', value: 4, formatted: '4 tasks' },
   { label: 'S', value: 3, formatted: '3 tasks' },
-];
-
-const DEMO_TRANSACTIONS = [
-  { id: 'd-tx-1', note: 'Monthly salary', amount: 6500000, type: 'income' as const, date: '01 Nov', account: 'HDFC Savings' },
-  { id: 'd-tx-2', note: 'Grocery shopping', amount: 145000, type: 'expense' as const, date: '10 Nov', account: 'UPI Wallet' },
-  { id: 'd-tx-3', note: 'Dinner with Aman', amount: 85000, type: 'expense' as const, date: '12 Nov', account: 'Cash' },
-  { id: 'd-tx-4', note: 'Book purchase', amount: 49900, type: 'expense' as const, date: '13 Nov', account: 'UPI Wallet' },
-  { id: 'd-tx-5', note: 'Freelance gig', amount: 1200000, type: 'income' as const, date: '14 Nov', account: 'HDFC Savings' },
 ];
 
 const DEMO_TASKS = [
@@ -121,6 +120,27 @@ function formatShortDate(dateStr?: string): string {
     return `${day} ${months[mIdx] ?? ''}`;
   }
   return dateStr;
+}
+
+function sanitizeTaskName(name: string): string {
+  return name.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
+}
+
+function getCleanRoutineIcon(name: string) {
+  const n = name.toLowerCase();
+  if (n.includes('meditat') || n.includes('breath') || n.includes('zen') || n.includes('mindful') || n.includes('yoga')) {
+    return <Sparkles size={13} strokeWidth={1.5} className={styles.taskIconClean} />;
+  }
+  if (n.includes('read') || n.includes('book') || n.includes('study') || n.includes('learn')) {
+    return <BookOpen size={13} strokeWidth={1.5} className={styles.taskIconClean} />;
+  }
+  if (n.includes('work') || n.includes('code') || n.includes('proj') || n.includes('deep')) {
+    return <Laptop size={13} strokeWidth={1.5} className={styles.taskIconClean} />;
+  }
+  if (n.includes('run') || n.includes('walk') || n.includes('gym') || n.includes('exercise') || n.includes('workout')) {
+    return <Activity size={13} strokeWidth={1.5} className={styles.taskIconClean} />;
+  }
+  return <CircleDot size={12} strokeWidth={1.5} className={styles.taskIconClean} />;
 }
 
 export default function DashboardPage() {
@@ -414,6 +434,79 @@ export default function DashboardPage() {
     return summary;
   }, [todayStr, rawSleep, isDemoMode]);
 
+  // Active sleep session and live elapsed duration
+  const activeSleepSession = useMemo(() => {
+    return rawSleep.find(s => !s.deletedAt && !s.wakeTime) || null;
+  }, [rawSleep]);
+
+  const recentSleepSessions = useMemo(() => {
+    return rawSleep
+      .filter(s => !s.deletedAt && s.wakeTime)
+      .sort((a, b) => new Date(b.bedtime).getTime() - new Date(a.bedtime).getTime())
+      .slice(0, 3);
+  }, [rawSleep]);
+
+  const [activeSleepElapsed, setActiveSleepElapsed] = useState('');
+  useEffect(() => {
+    if (!activeSleepSession) {
+      setActiveSleepElapsed('');
+      return;
+    }
+    const update = () => {
+      const start = new Date(activeSleepSession.bedtime).getTime();
+      const diff = Math.max(0, Math.floor((Date.now() - start) / 1000));
+      const hrs = Math.floor(diff / 3600);
+      const mins = Math.floor((diff % 3600) / 60);
+      setActiveSleepElapsed(`${hrs}h ${mins}m`);
+    };
+    update();
+    const interval = setInterval(update, 30000);
+    return () => clearInterval(interval);
+  }, [activeSleepSession]);
+
+  const handleStartSleep = async () => {
+    const now = new Date().toISOString();
+    await db.sleepSessions.add({
+      id: uuidv4(),
+      bedtime: now,
+      wakeTime: '' as unknown as string,
+      quality: 4,
+      notes: null,
+      isNap: false,
+      logicalDay: todayStr,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    });
+  };
+
+  const handleWakeUp = async () => {
+    if (!activeSleepSession) return;
+    const nowIso = new Date().toISOString();
+    await db.sleepSessions.update(activeSleepSession.id, {
+      wakeTime: nowIso,
+      quality: 4,
+      updatedAt: nowIso,
+    });
+  };
+
+  const handleQuickNap = async () => {
+    const wakeDate = new Date();
+    const bedDate = new Date(wakeDate.getTime() - 30 * 60 * 1000);
+    await db.sleepSessions.add({
+      id: uuidv4(),
+      bedtime: bedDate.toISOString(),
+      wakeTime: wakeDate.toISOString(),
+      quality: 4,
+      notes: 'Quick power nap (30m)',
+      isNap: true,
+      logicalDay: todayStr,
+      createdAt: wakeDate.toISOString(),
+      updatedAt: wakeDate.toISOString(),
+      deletedAt: null,
+    });
+  };
+
   // 4. Todos
   const overdueTodos = rawTodos.filter(t => !t.completed && t.dueDate && t.dueDate < todayStr);
   const dueTodayTodos = rawTodos.filter(t => !t.completed && t.dueDate === todayStr);
@@ -584,35 +677,6 @@ export default function DashboardPage() {
     localStorage.setItem('maay_last_seen_notifications', String(now));
   };
 
-  // 5. Week Strip (7 Days of the Week: M - S)
-  const weekDays = useMemo(() => {
-    const mondayStr = weekStart(new Date());
-    const monDate = new Date(mondayStr + 'T12:00:00');
-    const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-    return Array.from({ length: 7 }).map((_, i) => {
-      const d = new Date(monDate.getTime());
-      d.setDate(d.getDate() + i);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const dayStr = `${y}-${m}-${day}`;
-      const isToday = dayStr === todayStr;
-
-      const hasActivity = isDemoMode
-        ? i <= 4
-        : rawCompletions.some(c => c.logicalDay === dayStr);
-
-      return {
-        dayName: dayNames[i],
-        dayNum: parseInt(day, 10),
-        dayStr,
-        isToday,
-        hasActivity,
-      };
-    });
-  }, [todayStr, isDemoMode, rawCompletions]);
-
   // Formatting Money Values
   const nwPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : totals.netWorth;
   const liqPaise = isLargeAmounts ? 68500000 : isDemoMode ? 14465000 : totals.liquid;
@@ -679,51 +743,6 @@ export default function DashboardPage() {
     }
     return map;
   }, [rawCategories, isDemoMode]);
-
-  // Recent 5 Transactions ONLY
-  const recentTransactions = useMemo(() => {
-    if (rawTransactions.length > 0) {
-      const filtered = searchQuery
-        ? rawTransactions.filter(t =>
-          (t.note || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (accountMap.get(t.accountId) || '').toLowerCase().includes(searchQuery.toLowerCase())
-        )
-        : rawTransactions;
-      return filtered.slice(0, 5).map(t => ({
-        id: t.id,
-        note: t.note || accountMap.get(t.accountId) || 'Transfer',
-        account: accountMap.get(t.accountId) || 'Account',
-        date: formatShortDate(t.date),
-        amount: formatPaise(t.amount),
-        isIncome: t.type === 'income',
-        raw: t,
-      }));
-    }
-    if (isDemoMode) {
-      return DEMO_TRANSACTIONS.slice(0, 5).map(t => ({
-        id: t.id,
-        note: t.note,
-        account: t.account,
-        date: t.date,
-        amount: formatPaise(t.amount),
-        isIncome: t.type === 'income',
-        raw: {
-          id: t.id,
-          type: t.type,
-          accountId: 'd-acc-1',
-          toAccountId: null,
-          categoryId: null,
-          amount: t.amount,
-          note: t.note,
-          date: '2026-11-15',
-          createdAt: '2026-11-15',
-          updatedAt: '2026-11-15',
-          deletedAt: null,
-        } as Transaction,
-      }));
-    }
-    return [];
-  }, [rawTransactions, searchQuery, accountMap, isDemoMode]);
 
   // Actions
   const handleToggleVacation = async () => {
@@ -1034,247 +1053,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ── COLUMN 2: Today's Routine & Sleep & Recovery (Equal Height) ── */}
+        {/* ── COLUMN 2: To-do List (Higher) & Daily Tasks (Lower) ── */}
         <div className={`${styles.column} ${styles.column2}`}>
-          {/* Card 3: Today's Routine */}
-          <div className={`${styles.whiteCard} ${styles.colRoutine}`}>
-            <div className={styles.cardHeader}>
-              <div className={styles.cardHeaderLeft}>
-                <h2 className={styles.cardTitle}>Today's Routine</h2>
-                {hasTasks && (
-                  <p className={styles.cardSub}>
-                    {isVacation
-                      ? '🌴 Vacation Mode Active'
-                      : `${tasksCompleted} of ${tasksScheduled} tasks done`}
-                  </p>
-                )}
-              </div>
-              <Link to="/tasks" className={styles.cardActionIcon} aria-label="Tasks">
-                <ChevronRight size={16} strokeWidth={1.5} />
-              </Link>
-            </div>
-
-            {hasTasks ? (
-              <>
-                <div className={styles.taskOverviewRow}>
-                  <div className={styles.taskRingWrapper}>
-                    <svg className={styles.taskRingSvg} viewBox="0 0 36 36">
-                      <path
-                        className={styles.ringTrack}
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                      <path
-                        className={styles.ringFill}
-                        strokeDasharray={`${taskPct}, 100`}
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                    </svg>
-                    <span className={styles.ringText}>{taskPct}%</span>
-                  </div>
-
-                  <div className={styles.taskMetaCol}>
-                    <div className={styles.streakBadge}>
-                      <Flame size={13} strokeWidth={1.5} color="#D94438" />
-                      <span>{topStreak} days streak</span>
-                    </div>
-                    <button
-                      className={`${styles.vacationToggle} ${isVacation ? styles.vacationActive : ''}`}
-                      onClick={handleToggleVacation}
-                    >
-                      <Palmtree size={12} strokeWidth={1.5} />
-                      <span>{isVacation ? 'Vacation ON' : 'Vacation Mode'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Tasks List */}
-                <div className={styles.todayTasksList}>
-                  {(rawTasks.length > 0 ? taskStatus.slice(0, 3) : DEMO_TASKS.slice(0, 3)).map(task => {
-                    const isDone = 'completed' in task ? task.completed : false;
-                    const taskId = 'task' in task ? task.task.id : task.id;
-                    const taskName = 'task' in task ? task.task.name : task.name;
-
-                    return (
-                      <div
-                        key={taskId}
-                        className={`${styles.miniTaskRow} ${isDone ? styles.miniTaskDone : ''}`}
-                        onClick={() => handleToggleTask(taskId, isDone)}
-                      >
-                        <div className={styles.taskCheckCircle}>
-                          {isDone ? <Check size={11} strokeWidth={2} /> : null}
-                        </div>
-                        <span className={styles.taskRowName}>{taskName}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* ECharts Week Bar Chart */}
-                <div className={styles.weekChartContainer}>
-                  <div className={styles.chartHeaderTiny}>Weekly Completion (M-S)</div>
-                  <LazyMiniBarChart
-                    data={DEMO_WEEK_TASKS}
-                    peakIndex={4}
-                    peakTooltip="5 completed"
-                    defaultBarColor="#EBE6DD"
-                    peakBarColor="#2A2724"
-                    height={65}
-                    barWidth={16}
-                  />
-                </div>
-              </>
-            ) : (
-              <div className={styles.emptyCardCentered}>
-                <div className={styles.emptyDashedRing}>0%</div>
-                <p className={styles.emptyCardText}>No tasks created yet.</p>
-                <Link to="/tasks" className={styles.emptyCardLink}>+ Add your first task</Link>
-              </div>
-            )}
-          </div>
-
-          {/* Card 4: Sleep & Recovery */}
-          <div className={`${styles.whiteCard} ${styles.colSleep}`}>
-            <div className={styles.cardHeader}>
-              <div className={styles.cardHeaderLeft}>
-                <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
-                {hasSleepLogs && <p className={styles.cardSub}>Last night's total</p>}
-              </div>
-              <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
-                <ChevronRight size={16} strokeWidth={1.5} />
-              </Link>
-            </div>
-
-            {hasSleepLogs ? (
-              <>
-                <div className={styles.sleepHeroRow}>
-                  <div className={styles.sleepBigNumber}>
-                    <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? '7.5' : '0')}</span>
-                    <span className={styles.sleepUnit}>h</span>
-                  </div>
-                  <div className={styles.sleepBadgeGroup}>
-                    <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
-                      {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
-                    </span>
-                    <span className={styles.sleepDebtText}>
-                      {(sleepSummary.sleepDebtHours ?? 0) > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 90-min Cycle Bar */}
-                <div className={styles.cycleBarWrapper}>
-                  <div className={styles.cycleBarLabelRow}>
-                    <span>90-min Sleep Cycles</span>
-                    <span className={styles.cycleCountText}>
-                      {sleepSummary.totalCycles > 0 ? `${sleepSummary.totalCycles} cycles` : isDemoMode ? '5 cycles' : '0 cycles'}
-                    </span>
-                  </div>
-                  <div className={styles.cycleSegments}>
-                    {Array.from({ length: 6 }).map((_, i) => {
-                      const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
-                      return (
-                        <div
-                          key={i}
-                          className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className={styles.sleepFooter}>
-                  <span>Target: 7.5h to 9h daily · min 6h night core</span>
-                </div>
-              </>
-            ) : (
-              <div className={styles.emptyCardCentered}>
-                <Moon size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
-                <p className={styles.emptyCardText}>No sleep logged yet.</p>
-                <Link to="/sleep" className={styles.emptyCardLink}>Record last night's sleep</Link>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── COLUMN 3: Recent Activity + To-do (Share Rest) + This Week (Content Height) ── */}
-        <div className={`${styles.column} ${styles.column3}`}>
-          {/* Card 5: Recent Ledger Activity */}
-          <div className={`${styles.whiteCard} ${styles.colActivity}`}>
-            <div className={styles.cardHeader}>
-              <div className={styles.cardHeaderLeft}>
-                <h2 className={styles.cardTitle}>Recent Activity</h2>
-                <p className={styles.cardSub}>Last 5 transactions</p>
-              </div>
-              <div className={styles.cardHeaderActions}>
-                <button
-                  type="button"
-                  className={styles.cardAddBtn}
-                  onClick={() => {
-                    setEditingDashboardTxn(null);
-                    setFormDefaultType('expense');
-                    setShowQuickEntrySheet(true);
-                  }}
-                  aria-label="Add transaction"
-                  title="Quick add transaction"
-                >
-                  <Plus size={13} strokeWidth={1.5} />
-                  <span>Add</span>
-                </button>
-                <Link to="/ledger?tab=transactions" className={styles.cardActionIcon} aria-label="Transactions">
-                  <ChevronRight size={16} strokeWidth={1.5} />
-                </Link>
-              </div>
-            </div>
-
-            <div className={styles.recentTxnList}>
-              {recentTransactions.map(t => (
-                <div
-                  key={t.id}
-                  className={styles.recentTxnRow}
-                  onClick={() => setPreviewTxn(t.raw)}
-                  role="button"
-                  tabIndex={0}
-                  title="Click to view details"
-                >
-                  <div className={styles.txnMainCol}>
-                    <span className={styles.txnNote}>{t.note}</span>
-                    <span className={styles.txnMeta}>{t.account}</span>
-                  </div>
-                  <div className={styles.txnRightCol}>
-                    <span className={t.isIncome ? styles.txnAmtIncome : styles.txnAmtExpense}>
-                      {t.isIncome ? '+' : '-'}{t.amount.whole}
-                      <span className={styles.txnDimCents}>{t.amount.decimal}</span>
-                    </span>
-                    <span className={styles.txnDateText}>{t.date}</span>
-                  </div>
-                </div>
-              ))}
-              {recentTransactions.length === 0 && (
-                <div className={styles.emptyCardCentered}>
-                  <Wallet size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
-                  <p className={styles.emptyCardText}>No transactions logged yet.</p>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                    <button
-                      type="button"
-                      className={styles.cardAddBtn}
-                      onClick={() => {
-                        setEditingDashboardTxn(null);
-                        setFormDefaultType('expense');
-                        setShowQuickEntrySheet(true);
-                      }}
-                    >
-                      + Quick Add
-                    </button>
-                    <Link to="/ledger?tab=transactions&new=1" className={styles.emptyCardLink}>
-                      Full Ledger
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 6: To-do List */}
+          {/* Card 3: To-do List (Positioned higher in middle section) */}
           <div className={`${styles.whiteCard} ${styles.colTodo}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
@@ -1333,29 +1114,248 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Card 7: This Week (Content Height) */}
-          <div className={`${styles.whiteCard} ${styles.colWeek}`}>
+          {/* Card 4: Daily Tasks (Lower empty space with clean routine icons) */}
+          <div className={`${styles.whiteCard} ${styles.colRoutine}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
-                <h2 className={styles.cardTitle}>This Week</h2>
-                <p className={styles.cardSub}>7-day schedule & activity</p>
+                <h2 className={styles.cardTitle}>Daily Tasks</h2>
+                {hasTasks && (
+                  <p className={styles.cardSub}>
+                    {isVacation
+                      ? 'Vacation Mode Active'
+                      : `${tasksCompleted} of ${tasksScheduled} tasks done`}
+                  </p>
+                )}
               </div>
-              <Link to="/calendar" className={styles.cardActionIcon} aria-label="Calendar">
+              <Link to="/tasks" className={styles.cardActionIcon} aria-label="Tasks">
                 <ChevronRight size={16} strokeWidth={1.5} />
               </Link>
             </div>
 
-            <div className={styles.weekStripRow}>
-              {weekDays.map(d => (
-                <div
-                  key={d.dayStr}
-                  className={`${styles.weekDayPill} ${d.isToday ? styles.weekDayToday : ''}`}
-                  onClick={() => navigate('/calendar')}
-                >
-                  <span className={styles.weekDayName}>{d.dayName}</span>
-                  <span className={styles.weekDayNum}>{d.dayNum}</span>
+            {hasTasks ? (
+              <>
+                <div className={styles.taskOverviewRow}>
+                  <div className={styles.taskRingWrapper}>
+                    <svg className={styles.taskRingSvg} viewBox="0 0 36 36">
+                      <path
+                        className={styles.ringTrack}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                      <path
+                        className={styles.ringFill}
+                        strokeDasharray={`${taskPct}, 100`}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                    </svg>
+                    <span className={styles.ringText}>{taskPct}%</span>
+                  </div>
+
+                  <div className={styles.taskMetaCol}>
+                    <div className={styles.streakBadge}>
+                      <Flame size={13} strokeWidth={1.5} color="#D94438" />
+                      <span>{topStreak} days streak</span>
+                    </div>
+                    <button
+                      className={`${styles.vacationToggle} ${isVacation ? styles.vacationActive : ''}`}
+                      onClick={handleToggleVacation}
+                    >
+                      <Palmtree size={12} strokeWidth={1.5} />
+                      <span>{isVacation ? 'Vacation ON' : 'Vacation Mode'}</span>
+                    </button>
+                  </div>
                 </div>
-              ))}
+
+                {/* Tasks List with clean Lucide icons (emojis removed) */}
+                <div className={styles.todayTasksList}>
+                  {(rawTasks.length > 0 ? taskStatus.slice(0, 3) : DEMO_TASKS.slice(0, 3)).map(task => {
+                    const isDone = 'completed' in task ? task.completed : false;
+                    const taskId = 'task' in task ? task.task.id : task.id;
+                    const rawName = 'task' in task ? task.task.name : task.name;
+                    const cleanName = sanitizeTaskName(rawName);
+                    const taskType = 'task' in task ? task.task.type : undefined;
+                    const targetAmt = 'task' in task ? task.task.targetAmount : undefined;
+                    const unit = 'task' in task ? task.task.unit : undefined;
+                    const currentVal = 'currentValue' in task ? task.currentValue : undefined;
+
+                    return (
+                      <div
+                        key={taskId}
+                        className={`${styles.miniTaskRow} ${isDone ? styles.miniTaskDone : ''}`}
+                        onClick={() => handleToggleTask(taskId, isDone)}
+                      >
+                        <div className={styles.taskCheckCircle}>
+                          {isDone ? <Check size={11} strokeWidth={2.5} /> : null}
+                        </div>
+                        {getCleanRoutineIcon(cleanName)}
+                        <span className={styles.taskRowName}>{cleanName}</span>
+                        {taskType === 'amount' && targetAmt && (
+                          <span className={styles.taskAmountBadge}>
+                            {currentVal ?? (isDone ? targetAmt : 0)}/{targetAmt} {unit || ''}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* ECharts Week Bar Chart */}
+                <div className={styles.weekChartContainer}>
+                  <div className={styles.chartHeaderTiny}>Weekly Completion (M-S)</div>
+                  <LazyMiniBarChart
+                    data={DEMO_WEEK_TASKS}
+                    peakIndex={4}
+                    peakTooltip="5 completed"
+                    defaultBarColor="#EBE6DD"
+                    peakBarColor="#2A2724"
+                    height={65}
+                    barWidth={16}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className={styles.emptyCardCentered}>
+                <div className={styles.emptyDashedRing}>0%</div>
+                <p className={styles.emptyCardText}>No tasks created yet.</p>
+                <Link to="/tasks" className={styles.emptyCardLink}>+ Add your first task</Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── COLUMN 3: Sleep & Recovery (With Convenient Shortcuts) ── */}
+        <div className={`${styles.column} ${styles.column3}`}>
+          {/* Card 5: Sleep & Recovery */}
+          <div className={`${styles.whiteCard} ${styles.colSleep}`}>
+            <div className={styles.cardHeader}>
+              <div className={styles.cardHeaderLeft}>
+                <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
+                <p className={styles.cardSub}>
+                  {activeSleepSession ? 'Sleep session in progress' : hasSleepLogs ? "Last night's total" : 'Track your sleep'}
+                </p>
+              </div>
+              <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </Link>
+            </div>
+
+            {/* Active sleep session notification box */}
+            {activeSleepSession && (
+              <div className={styles.activeSleepCardBox}>
+                <div className={styles.activeSleepHeader}>
+                  <span className={styles.activeSleepBadge}>
+                    <span className={styles.activeSleepPulse} />
+                    Active Sleep Tracking
+                  </span>
+                  <span className={styles.activeSleepTimer}>{activeSleepElapsed || 'Tracking...'}</span>
+                </div>
+                <button
+                  type="button"
+                  className={`${styles.sleepPrimaryBtn} ${styles.sleepPrimaryBtnWake}`}
+                  onClick={handleWakeUp}
+                >
+                  <Sun size={15} strokeWidth={2} />
+                  <span>Wake Up & Log Sleep</span>
+                </button>
+              </div>
+            )}
+
+            {/* Normal / Last Night Stat Row */}
+            {!activeSleepSession && (
+              <>
+                <div className={styles.sleepHeroRow}>
+                  <div className={styles.sleepBigNumber}>
+                    <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? '7.5' : '0')}</span>
+                    <span className={styles.sleepUnit}>h</span>
+                  </div>
+                  <div className={styles.sleepBadgeGroup}>
+                    <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
+                      {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
+                    </span>
+                    <span className={styles.sleepDebtText}>
+                      {(sleepSummary.sleepDebtHours ?? 0) > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 90-min Cycle Bar */}
+                <div className={styles.cycleBarWrapper}>
+                  <div className={styles.cycleBarLabelRow}>
+                    <span>90-min Sleep Cycles</span>
+                    <span className={styles.cycleCountText}>
+                      {sleepSummary.totalCycles > 0 ? `${sleepSummary.totalCycles} cycles` : isDemoMode ? '5 cycles' : '0 cycles'}
+                    </span>
+                  </div>
+                  <div className={styles.cycleSegments}>
+                    {Array.from({ length: 6 }).map((_, i) => {
+                      const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
+                      return (
+                        <div
+                          key={i}
+                          className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Convenient Sleep Shortcuts */}
+            <div className={styles.sleepShortcutsSection}>
+              {!activeSleepSession && (
+                <button
+                  type="button"
+                  className={styles.sleepPrimaryBtn}
+                  onClick={handleStartSleep}
+                >
+                  <Moon size={15} strokeWidth={2} />
+                  <span>I'm Going to Sleep</span>
+                </button>
+              )}
+
+              <div className={styles.sleepSecondaryActionsRow}>
+                <button
+                  type="button"
+                  className={styles.sleepSecondaryBtn}
+                  onClick={handleQuickNap}
+                  title="Quick 30-minute nap"
+                >
+                  <Zap size={13} strokeWidth={1.5} />
+                  <span>+ 30m Power Nap</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.sleepSecondaryBtn}
+                  onClick={() => navigate('/sleep')}
+                  title="Open full sleep logger"
+                >
+                  <Plus size={13} strokeWidth={1.5} />
+                  <span>Log Sleep</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Recent Sleep Sessions History */}
+            {recentSleepSessions.length > 0 && (
+              <div className={styles.recentSleepSection}>
+                <div className={styles.recentSleepSectionTitle}>Recent Logs</div>
+                {recentSleepSessions.map(s => {
+                  if (!s.wakeTime) return null;
+                  const durationHours = ((new Date(s.wakeTime).getTime() - new Date(s.bedtime).getTime()) / (1000 * 3600)).toFixed(1);
+                  return (
+                    <div key={s.id} className={styles.recentSleepRow}>
+                      <span className={styles.recentSleepDate}>
+                        {formatShortDate(s.logicalDay)} {s.isNap ? '· Nap' : ''}
+                      </span>
+                      <span className={styles.recentSleepDuration}>{durationHours}h</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className={styles.sleepFooter}>
+              <span>Target: 7.5h to 9h daily · min 6h night core</span>
             </div>
           </div>
         </div>
