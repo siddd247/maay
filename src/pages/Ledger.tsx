@@ -289,8 +289,20 @@ export default function LedgerPage() {
   const [newValuationAmount, setNewValuationAmount] = useState('');
 
   // Contextual Selection
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(() => searchParams.get('account') ?? null);
+  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(() => searchParams.get('person') ?? null);
+
+  useEffect(() => {
+    const p = searchParams.get('person');
+    const a = searchParams.get('account');
+    if (p) {
+      setSelectedPersonId(p);
+      setSelectedAccountId(null);
+    } else if (a) {
+      setSelectedAccountId(a);
+      setSelectedPersonId(null);
+    }
+  }, [searchParams]);
 
   // Filters for Transactions
   const [txnSearchQuery, setTxnSearchQuery] = useState('');

@@ -26,6 +26,7 @@ import {
   computeReceivableBalance,
   computePayableBalance,
   computeTotals,
+  getPersonSummary,
   getOpenDues,
   type AccountWithBalance,
 } from '../logic/ledger';
@@ -229,32 +230,6 @@ export default function DashboardPage() {
   }, [checkPeopleScroll]);
 
   useEffect(() => {
-    const cardEl = peopleCardRef.current;
-    const listEl = peopleListRef.current;
-    if (!cardEl || !listEl) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      // If the pointer is over the card but not over the list
-      const isOverList = listEl.contains(e.target as Node);
-      if (!isOverList) {
-        const canScrollUp = e.deltaY < 0 && listEl.scrollTop > 0;
-        const canScrollDown =
-          e.deltaY > 0 && listEl.scrollTop < listEl.scrollHeight - listEl.clientHeight - 1;
-
-        if (canScrollUp || canScrollDown) {
-          e.preventDefault();
-          listEl.scrollTop += e.deltaY;
-        }
-      }
-    };
-
-    cardEl.addEventListener('wheel', handleWheel, { passive: false });
-    return () => {
-      cardEl.removeEventListener('wheel', handleWheel);
-    };
-  }, []);
-
-  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -364,47 +339,62 @@ export default function DashboardPage() {
     return computeTotals(accsWithBalance);
   }, [rawAccounts, rawTransactions, rawPersonEntries]);
 
-  // People Accounts with strict balance computation and sorted by most recent activity descending
+  // People & Debts list: combines person accounts and bank accounts with loan/goal debt
   const peopleWithBalances = useMemo(() => {
+    // 1. People Accounts
     const pAccs = rawAccounts.filter(a => a.type === 'receivable' || a.type === 'payable');
-    const mapped = pAccs.map(p => {
+    const mappedPeople = pAccs.map(p => {
       const entries = rawPersonEntries.filter(e => e.personAccountId === p.id && !e.deletedAt);
-      const balance = p.type === 'receivable'
-        ? computeReceivableBalance(p, entries)
-        : computePayableBalance(p, entries);
-
-      let latestDate: string | null = null;
-      for (const e of entries) {
-        const d = e.date || e.createdAt?.slice(0, 10);
-        if (d && (!latestDate || d > latestDate)) {
-          latestDate = d;
-        }
-      }
+      const summary = getPersonSummary(p, entries, todayStr);
+      const isReceivable = p.type === 'receivable';
 
       return {
         id: p.id,
         name: p.name,
-        type: p.type,
-        balance, // positive = receivable / owed to me; for payable, positive = I owe
-        latestDate,
+        type: p.type as 'receivable' | 'payable',
+        isBankLoan: false,
+        balance: summary.remaining, // positive = they owe / I owe
+        status: summary.status, // 'settled' | 'pending' | 'overdue'
+        isOverpaid: Boolean(summary.overpaid),
+        nextDueDate: summary.nextDueDate,
+        subtitle: isReceivable
+          ? (summary.status === 'settled' ? 'settled' : 'owes you')
+          : (summary.status === 'settled' ? 'settled' : 'you owe'),
       };
     });
 
-    mapped.sort((a, b) => {
-      if (a.latestDate && b.latestDate) {
-        if (b.latestDate !== a.latestDate) {
-          return b.latestDate.localeCompare(a.latestDate); // descending: latest first
-        }
-      } else if (a.latestDate && !b.latestDate) {
-        return -1;
-      } else if (!a.latestDate && b.latestDate) {
-        return 1;
-      }
+    // 2. Bank Accounts with unfilled loan/goal debt
+    const bankLoans = rawAccounts
+      .filter(a => a.type === 'bank' && a.goalTarget != null && a.goalTarget > 0)
+      .map(b => {
+        const bal = computeAccountBalance(b, rawTransactions);
+        const remainingDebt = Math.max((b.goalTarget ?? 0) - bal, 0);
+        return {
+          id: b.id,
+          name: b.name,
+          type: 'payable' as const,
+          isBankLoan: true,
+          balance: remainingDebt,
+          status: remainingDebt === 0 ? ('settled' as const) : ('pending' as const),
+          isOverpaid: false,
+          nextDueDate: null,
+          subtitle: remainingDebt === 0 ? 'Goal reached' : 'Bank loan deficit',
+        };
+      })
+      .filter(b => b.balance > 0);
+
+    const allDebts = [...mappedPeople, ...bankLoans];
+
+    allDebts.sort((a, b) => {
+      const rankA = a.status === 'overdue' ? 0 : a.status === 'pending' ? 1 : 2;
+      const rankB = b.status === 'overdue' ? 0 : b.status === 'pending' ? 1 : 2;
+      if (rankA !== rankB) return rankA - rankB;
+      if (b.balance !== a.balance) return b.balance - a.balance;
       return a.name.localeCompare(b.name);
     });
 
-    return mapped;
-  }, [rawAccounts, rawPersonEntries]);
+    return allDebts;
+  }, [rawAccounts, rawPersonEntries, rawTransactions, todayStr]);
 
   // 2. Tasks & Streak (Bug 1 fix: with 0 tasks, percentage is 0%, never 100%)
   const hasTasks = rawTasks.length > 0 || isDemoMode;
@@ -648,7 +638,7 @@ export default function DashboardPage() {
   const onlinePaise = isLargeAmounts ? 60000000 : isDemoMode ? 6000000 : totals.online;
   const owedToMePaise = isLargeAmounts ? 999999900 : isDemoMode ? 500000 : totals.owedToMe;
   const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 200000 : totals.iOwe;
-  const netDebtPaise = isLargeAmounts ? 749999900 : isDemoMode ? 300000 : totals.netPeople;
+  const netDebtPaise = isLargeAmounts ? 749999900 : isDemoMode ? 300000 : (owedToMePaise - iOwePaise);
 
   const nw = formatPaise(nwPaise);
   const liq = formatPaise(liqPaise);
@@ -947,26 +937,53 @@ export default function DashboardPage() {
                 return list.map(person => {
                   const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
                   const bal = person.balance;
-                  const isSettled = bal === 0;
+                  const isSettled = ('status' in person && person.status === 'settled') || bal === 0;
+                  const isOverdue = 'status' in person && person.status === 'overdue';
+                  const isBank = 'isBankLoan' in person && Boolean(person.isBankLoan);
+                  const formatted = formatPaise(Math.abs(bal));
 
                   return (
-                    <div key={person.id} className={styles.personRow}>
+                    <div
+                      key={person.id}
+                      className={styles.personRow}
+                      style={{ cursor: 'pointer', opacity: isSettled ? 0.6 : 1 }}
+                      onClick={() => {
+                        if (isBank) {
+                          navigate(`/ledger?account=${person.id}`);
+                        } else {
+                          navigate(`/ledger?person=${person.id}`);
+                        }
+                      }}
+                    >
                       <div className={styles.personAvatar}>
-                        {person.name.slice(0, 1).toUpperCase()}
+                        {isBank ? <Building2 size={16} /> : person.name.slice(0, 1).toUpperCase()}
                       </div>
                       <div className={styles.personInfo}>
-                        <span className={styles.personName}>{person.name}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span className={styles.personName}>{person.name}</span>
+                          {isOverdue && (
+                            <span style={{ fontSize: 10, fontWeight: 600, color: '#C62828', background: '#FFEBEE', padding: '1px 6px', borderRadius: 999 }}>
+                              Overdue
+                            </span>
+                          )}
+                          {isBank && (
+                            <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--color-text-muted)', background: 'var(--color-canvas)', padding: '1px 6px', borderRadius: 999 }}>
+                              Bank
+                            </span>
+                          )}
+                        </div>
+                        <span style={{ fontSize: 11, color: isSettled ? 'var(--color-text-muted)' : isReceivable ? '#2E7D32' : '#C62828', fontWeight: 500 }}>
+                          {'subtitle' in person && person.subtitle ? person.subtitle : (isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe')}
+                        </span>
                       </div>
                       {isSettled ? (
                         <span className={styles.personSettled}>Settled</span>
                       ) : (
                         <span
                           className={styles.personAmount}
-                          style={{ color: isReceivable && bal > 0 ? 'var(--color-green)' : 'var(--color-red)' }}
+                          style={{ color: isReceivable ? 'var(--color-green)' : 'var(--color-red)' }}
                         >
-                          {isReceivable && bal > 0
-                            ? `+${formatPaise(Math.abs(bal)).formatted}`
-                            : `-${formatPaise(Math.abs(bal)).formatted}`}
+                          {isReceivable ? `+${formatted.formatted}` : `-${formatted.formatted}`}
                         </span>
                       )}
                     </div>

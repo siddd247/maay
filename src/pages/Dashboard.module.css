@@ -677,15 +677,20 @@
 }
 
 .personRow {
-  height: 52px; /* Each person row is 52px tall */
+  min-height: 52px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0; /* No extra horizontal padding: aligns with card title & tiles */
+  padding: 6px 8px;
   border-radius: var(--r-md);
-  transition: transform 150ms ease-out;
+  transition: transform 150ms ease-out, background-color 150ms ease;
   flex-shrink: 0;
+  user-select: none;
+}
+
+.personRow:hover {
+  background: rgba(233, 227, 216, 0.4);
 }
 
 .personAvatar {
