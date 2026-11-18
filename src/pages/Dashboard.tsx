@@ -18,7 +18,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
-import { db } from '../db';
+import { db, type Transaction, type TxnType } from '../db';
 import { logicalDay, weekStart } from '../logic/dates';
 import { formatPaise, formatPaiseCompact } from '../logic/money';
 import {
@@ -35,6 +35,8 @@ import { computeDailySleepSummary } from '../logic/sleep';
 import LazyMiniBarChart from '../components/charts/LazyMiniBarChart';
 import NotificationsPopover, { type NotificationItem } from '../components/notifications/NotificationsPopover';
 import { PageSkeletonFallback } from '../components/ui';
+import Sheet from '../components/ui/Sheet';
+import TransactionForm from '../components/ledger/TransactionForm';
 import styles from './Dashboard.module.css';
 
 // ── Generic Maay Demo Datasets (VITE_DEMO=1 only) ──
@@ -147,6 +149,7 @@ export default function DashboardPage() {
   // Live DB Queries
   const rawAccountsQuery = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []);
   const rawTransactionsQuery = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []);
+  const rawCategoriesQuery = useLiveQuery(() => db.categories.filter(c => !c.deletedAt).toArray(), []);
   const rawPersonEntriesQuery = useLiveQuery(() => db.personEntries.filter(e => !e.deletedAt).toArray(), []);
   const rawTasksQuery = useLiveQuery(() => db.dailyTasks.filter(t => !t.deletedAt).toArray(), []);
   const rawCompletionsQuery = useLiveQuery(() => db.taskCompletions.filter(c => !c.deletedAt).toArray(), []);
@@ -163,6 +166,7 @@ export default function DashboardPage() {
 
   const rawAccounts = rawAccountsQuery ?? [];
   const rawTransactions = rawTransactionsQuery ?? [];
+  const rawCategories = rawCategoriesQuery ?? [];
   const rawPersonEntries = rawPersonEntriesQuery ?? [];
   const rawTasks = rawTasksQuery ?? [];
   const rawCompletions = rawCompletionsQuery ?? [];
@@ -170,6 +174,12 @@ export default function DashboardPage() {
   const rawSleep = rawSleepQuery ?? [];
   const rawVacation = rawVacationQuery ?? [];
   const rawSettings = rawSettingsQuery ?? [];
+
+  // Compact Preview & Quick Entry States
+  const [previewTxn, setPreviewTxn] = useState<Transaction | null>(null);
+  const [showQuickEntrySheet, setShowQuickEntrySheet] = useState(false);
+  const [editingDashboardTxn, setEditingDashboardTxn] = useState<Transaction | null>(null);
+  const [formDefaultType, setFormDefaultType] = useState<TxnType>('expense');
 
   const vacationSet = useMemo(() => new Set(rawVacation.map(v => v.logicalDay)), [rawVacation]);
   const isVacation = vacationSet.has(todayStr);
@@ -638,6 +648,18 @@ export default function DashboardPage() {
     return new Map(rawAccounts.map(a => [a.id, a.name]));
   }, [rawAccounts]);
 
+  const categoryMap = useMemo(() => {
+    const map = new Map(rawCategories.map(c => [c.id, c.name]));
+    if (isDemoMode) {
+      map.set('salary', 'Salary');
+      map.set('groceries', 'Groceries');
+      map.set('dining', 'Dining & Food');
+      map.set('shopping', 'Shopping & Books');
+      map.set('freelance', 'Freelance');
+    }
+    return map;
+  }, [rawCategories, isDemoMode]);
+
   // Recent 5 Transactions ONLY
   const recentTransactions = useMemo(() => {
     if (rawTransactions.length > 0) {
@@ -654,6 +676,7 @@ export default function DashboardPage() {
         date: formatShortDate(t.date),
         amount: formatPaise(t.amount),
         isIncome: t.type === 'income',
+        raw: t,
       }));
     }
     if (isDemoMode) {
@@ -664,6 +687,19 @@ export default function DashboardPage() {
         date: t.date,
         amount: formatPaise(t.amount),
         isIncome: t.type === 'income',
+        raw: {
+          id: t.id,
+          type: t.type,
+          accountId: 'd-acc-1',
+          toAccountId: null,
+          categoryId: null,
+          amount: t.amount,
+          note: t.note,
+          date: '2026-11-15',
+          createdAt: '2026-11-15',
+          updatedAt: '2026-11-15',
+          deletedAt: null,
+        } as Transaction,
       }));
     }
     return [];
@@ -821,7 +857,7 @@ export default function DashboardPage() {
               <div className={styles.heroActionButtonsRow}>
                 <button
                   className={styles.heroActionBtn}
-                  onClick={() => navigate('/ledger')}
+                  onClick={() => navigate('/ledger?tab=transactions&type=income&new=1')}
                 >
                   <Plus size={13} strokeWidth={1.5} />
                   <span>Income</span>
@@ -829,7 +865,7 @@ export default function DashboardPage() {
                 <div className={styles.heroActionDivider} />
                 <button
                   className={styles.heroActionBtn}
-                  onClick={() => navigate('/ledger')}
+                  onClick={() => navigate('/ledger?tab=transactions&type=expense&new=1')}
                 >
                   <Minus size={13} strokeWidth={1.5} />
                   <span>Expense</span>
@@ -1151,14 +1187,37 @@ export default function DashboardPage() {
                 <h2 className={styles.cardTitle}>Recent Activity</h2>
                 <p className={styles.cardSub}>Last 5 transactions</p>
               </div>
-              <Link to="/ledger" className={styles.cardActionIcon} aria-label="Transactions">
-                <ChevronRight size={16} strokeWidth={1.5} />
-              </Link>
+              <div className={styles.cardHeaderActions}>
+                <button
+                  type="button"
+                  className={styles.cardAddBtn}
+                  onClick={() => {
+                    setEditingDashboardTxn(null);
+                    setFormDefaultType('expense');
+                    setShowQuickEntrySheet(true);
+                  }}
+                  aria-label="Add transaction"
+                  title="Quick add transaction"
+                >
+                  <Plus size={13} strokeWidth={1.5} />
+                  <span>Add</span>
+                </button>
+                <Link to="/ledger?tab=transactions" className={styles.cardActionIcon} aria-label="Transactions">
+                  <ChevronRight size={16} strokeWidth={1.5} />
+                </Link>
+              </div>
             </div>
 
             <div className={styles.recentTxnList}>
               {recentTransactions.map(t => (
-                <div key={t.id} className={styles.recentTxnRow}>
+                <div
+                  key={t.id}
+                  className={styles.recentTxnRow}
+                  onClick={() => setPreviewTxn(t.raw)}
+                  role="button"
+                  tabIndex={0}
+                  title="Click to view details"
+                >
                   <div className={styles.txnMainCol}>
                     <span className={styles.txnNote}>{t.note}</span>
                     <span className={styles.txnMeta}>{t.account}</span>
@@ -1176,7 +1235,22 @@ export default function DashboardPage() {
                 <div className={styles.emptyCardCentered}>
                   <Wallet size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
                   <p className={styles.emptyCardText}>No transactions logged yet.</p>
-                  <Link to="/ledger" className={styles.emptyCardLink}>+ Record in Ledger</Link>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <button
+                      type="button"
+                      className={styles.cardAddBtn}
+                      onClick={() => {
+                        setEditingDashboardTxn(null);
+                        setFormDefaultType('expense');
+                        setShowQuickEntrySheet(true);
+                      }}
+                    >
+                      + Quick Add
+                    </button>
+                    <Link to="/ledger?tab=transactions&new=1" className={styles.emptyCardLink}>
+                      Full Ledger
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
@@ -1268,6 +1342,119 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Transaction Details Compact Preview Sheet */}
+      <Sheet
+        open={!!previewTxn}
+        onOpenChange={(open) => !open && setPreviewTxn(null)}
+        title="Transaction Details"
+      >
+        {previewTxn && (
+          <div className={styles.previewContainer}>
+            <div className={styles.previewHero}>
+              <span
+                className={
+                  previewTxn.type === 'income'
+                    ? styles.previewAmtGreen
+                    : previewTxn.type === 'expense'
+                    ? styles.previewAmtRed
+                    : styles.previewAmtCharcoal
+                }
+              >
+                {previewTxn.type === 'income' ? '+' : previewTxn.type === 'expense' ? '-' : ''}
+                {formatPaise(previewTxn.amount).formatted}
+              </span>
+              <span className={styles.previewBadge}>
+                {previewTxn.type.charAt(0).toUpperCase() + previewTxn.type.slice(1)}
+              </span>
+            </div>
+
+            <div className={styles.previewGrid}>
+              <div className={styles.previewRow}>
+                <span className={styles.previewLabel}>Note</span>
+                <span className={styles.previewVal}>{previewTxn.note || '—'}</span>
+              </div>
+              <div className={styles.previewRow}>
+                <span className={styles.previewLabel}>Account</span>
+                <span className={styles.previewVal}>{accountMap.get(previewTxn.accountId) || '—'}</span>
+              </div>
+              {previewTxn.toAccountId && (
+                <div className={styles.previewRow}>
+                  <span className={styles.previewLabel}>To Account</span>
+                  <span className={styles.previewVal}>{accountMap.get(previewTxn.toAccountId) || '—'}</span>
+                </div>
+              )}
+              {previewTxn.categoryId && (
+                <div className={styles.previewRow}>
+                  <span className={styles.previewLabel}>Category</span>
+                  <span className={styles.previewVal}>
+                    {categoryMap.get(previewTxn.categoryId) || previewTxn.categoryId}
+                  </span>
+                </div>
+              )}
+              <div className={styles.previewRow}>
+                <span className={styles.previewLabel}>Date</span>
+                <span className={styles.previewVal}>{previewTxn.date}</span>
+              </div>
+            </div>
+
+            <div className={styles.previewActions}>
+              <button
+                type="button"
+                className={styles.previewEditBtn}
+                onClick={() => {
+                  setEditingDashboardTxn(previewTxn);
+                  setFormDefaultType(previewTxn.type);
+                  setPreviewTxn(null);
+                  setShowQuickEntrySheet(true);
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className={styles.previewDeleteBtn}
+                onClick={async () => {
+                  if (confirm('Delete this transaction?')) {
+                    await db.transactions.update(previewTxn.id, {
+                      deletedAt: new Date().toISOString(),
+                    });
+                    setPreviewTxn(null);
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      {/* Quick-Entry Transaction Sheet */}
+      <Sheet
+        open={showQuickEntrySheet}
+        onOpenChange={(open) => {
+          setShowQuickEntrySheet(open);
+          if (!open) setEditingDashboardTxn(null);
+        }}
+        title={editingDashboardTxn ? 'Edit Transaction' : 'New Transaction'}
+      >
+        <TransactionForm
+          transaction={editingDashboardTxn}
+          defaultType={formDefaultType}
+          onSave={() => {
+            setShowQuickEntrySheet(false);
+            setEditingDashboardTxn(null);
+          }}
+          onSaveAndAddAnother={() => {
+            // Keep open
+          }}
+          onCancel={() => {
+            setShowQuickEntrySheet(false);
+            setEditingDashboardTxn(null);
+          }}
+        />
+      </Sheet>
     </div>
   );
 }

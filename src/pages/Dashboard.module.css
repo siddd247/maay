@@ -1134,12 +1134,163 @@
   gap: var(--space-12);
   padding: 8px var(--space-12);
   border-radius: var(--r-md);
+  cursor: pointer;
   transition: transform 150ms ease-out, background 150ms ease-out;
 }
 
 .recentTxnRow:hover {
   background: var(--color-canvas);
   transform: translateY(-2px);
+}
+
+.cardHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.cardAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-charcoal);
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.cardAddBtn:hover {
+  background: var(--color-cream);
+  transform: translateY(-1px);
+}
+
+.cardAddBtn:active {
+  transform: translateY(0);
+}
+
+/* Compact Preview Modal Elements */
+.previewContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+
+.previewHero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-16) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.previewAmtGreen {
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--color-status-good);
+}
+
+.previewAmtRed {
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--color-status-warn);
+}
+
+.previewAmtCharcoal {
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--color-charcoal);
+}
+
+.previewBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--color-cream);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-charcoal);
+}
+
+.previewGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.previewRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-8) 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.previewLabel {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  color: var(--color-text-muted);
+}
+
+.previewVal {
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--color-charcoal);
+}
+
+.previewActions {
+  display: flex;
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+}
+
+.previewEditBtn {
+  flex: 1;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--color-charcoal);
+  color: #ffffff;
+  border: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.previewEditBtn:hover {
+  opacity: 0.9;
+}
+
+.previewDeleteBtn {
+  height: 40px;
+  padding: 0 var(--space-16);
+  border-radius: var(--r-md);
+  background: #fde8e8;
+  color: #c53030;
+  border: 1px solid #fed7d7;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.previewDeleteBtn:hover {
+  background: #fed7d7;
 }
 
 .txnMainCol {

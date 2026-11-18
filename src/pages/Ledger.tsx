@@ -25,6 +25,7 @@ import {
   type Transaction,
   type PersonEntry,
   type AccountType,
+  type TxnType,
 } from '../db';
 import {
   computeAccountBalance,
@@ -272,10 +273,22 @@ export default function LedgerPage() {
   const [searchParams] = useSearchParams();
 
   // Navigation / Tabs
-  const [activeTab, setActiveTab] = useState<'accounts' | 'transactions' | 'people'>('accounts');
+  const [activeTab, setActiveTab] = useState<'accounts' | 'transactions' | 'people'>(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'transactions' || tab === 'accounts') return tab;
+    return 'accounts';
+  });
 
   // Sheet States
-  const [showTxnSheet, setShowTxnSheet] = useState(false);
+  const [showTxnSheet, setShowTxnSheet] = useState(() => {
+    const isNew = searchParams.get('new') === '1' || searchParams.get('action') === 'new';
+    return isNew;
+  });
+  const [txnSheetDefaultType, setTxnSheetDefaultType] = useState<TxnType>(() => {
+    const t = searchParams.get('type');
+    if (t === 'income' || t === 'expense' || t === 'transfer') return t;
+    return 'expense';
+  });
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null);
 
   const [showAccountSheet, setShowAccountSheet] = useState(false);
@@ -295,6 +308,20 @@ export default function LedgerPage() {
   useEffect(() => {
     const p = searchParams.get('person');
     const a = searchParams.get('account');
+    const tab = searchParams.get('tab');
+    const type = searchParams.get('type');
+    const isNew = searchParams.get('new') === '1' || searchParams.get('action') === 'new';
+
+    if (tab === 'transactions') {
+      setActiveTab('transactions');
+    }
+    if (type === 'income' || type === 'expense' || type === 'transfer') {
+      setTxnTypeFilter(type);
+      setTxnSheetDefaultType(type);
+    }
+    if (isNew) {
+      setShowTxnSheet(true);
+    }
     if (p) {
       setSelectedPersonId(p);
       setSelectedAccountId(null);
@@ -306,7 +333,11 @@ export default function LedgerPage() {
 
   // Filters for Transactions
   const [txnSearchQuery, setTxnSearchQuery] = useState('');
-  const [txnTypeFilter, setTxnTypeFilter] = useState<'all' | 'income' | 'expense' | 'transfer'>('all');
+  const [txnTypeFilter, setTxnTypeFilter] = useState<'all' | 'income' | 'expense' | 'transfer'>(() => {
+    const t = searchParams.get('type');
+    if (t === 'income' || t === 'expense' || t === 'transfer') return t;
+    return 'all';
+  });
   const [txnAccountFilter, setTxnAccountFilter] = useState('all');
   const [txnMonthFilter, setTxnMonthFilter] = useState('all');
   const [txnDateRange, setTxnDateRange] = useState<'this_month' | 'last_month' | 'all'>('this_month');
@@ -2277,6 +2308,7 @@ export default function LedgerPage() {
       >
         <TransactionForm
           transaction={editingTxn}
+          defaultType={txnSheetDefaultType}
           onSave={() => {
             setShowTxnSheet(false);
             setEditingTxn(null);

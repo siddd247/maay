@@ -8,6 +8,7 @@ import SegmentedTabs from '../ui/SegmentedTabs';
 
 interface TransactionFormProps {
   transaction?: Transaction | null;
+  defaultType?: TxnType;
   initialDate?: string;
   onSave: () => void;
   onSaveAndAddAnother?: () => void;
@@ -16,12 +17,13 @@ interface TransactionFormProps {
 
 export default function TransactionForm({
   transaction,
+  defaultType,
   initialDate,
   onSave,
   onSaveAndAddAnother,
   onCancel,
 }: TransactionFormProps) {
-  const [type, setType] = useState<TxnType>(() => transaction?.type ?? 'expense');
+  const [type, setType] = useState<TxnType>(() => transaction?.type ?? defaultType ?? 'expense');
   const [amount, setAmount] = useState(() => (transaction ? String(transaction.amount / 100) : ''));
   const [accountId, setAccountId] = useState(() => transaction?.accountId ?? '');
   const [toAccountId, setToAccountId] = useState(() => transaction?.toAccountId ?? '');
