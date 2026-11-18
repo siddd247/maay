@@ -87,8 +87,8 @@ const DEMO_TODOS = [
 ];
 
 const DEMO_PEOPLE = [
-  { id: 'd-p-1', name: 'Rahul Sharma', balance: 500000, latestDate: '2026-11-15' },
-  { id: 'd-p-2', name: 'Aman Deep', balance: -200000, latestDate: '2026-11-14' },
+  { id: 'd-p-1', name: 'Rahul Sharma', balance: 2500000, latestDate: '2026-11-15' },
+  { id: 'd-p-2', name: 'Aman Deep', balance: -2098500, latestDate: '2026-11-14' },
   { id: 'd-p-3', name: 'Priya Patel', balance: 150000, latestDate: '2026-11-13' },
   { id: 'd-p-8', name: 'Vikram Mehta', balance: 450000, latestDate: '2026-11-12' },
   { id: 'd-p-6', name: 'Kavita Menon', balance: 320000, latestDate: '2026-11-10' },
@@ -632,19 +632,19 @@ export default function DashboardPage() {
   }, [todayStr, isDemoMode, rawCompletions]);
 
   // Formatting Money Values
-  const nwPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 24500000 : totals.netWorth;
-  const liqPaise = isLargeAmounts ? 68500000 : isDemoMode ? 6850000 : totals.liquid;
-  const handPaise = isLargeAmounts ? 8500000 : isDemoMode ? 850000 : totals.cashInHand;
-  const onlinePaise = isLargeAmounts ? 60000000 : isDemoMode ? 6000000 : totals.online;
-  const owedToMePaise = isLargeAmounts ? 999999900 : isDemoMode ? 500000 : totals.owedToMe;
-  const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 200000 : totals.iOwe;
-  const netDebtPaise = isLargeAmounts ? 749999900 : isDemoMode ? 300000 : (owedToMePaise - iOwePaise);
+  const nwPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : totals.netWorth;
+  const liqPaise = isLargeAmounts ? 68500000 : isDemoMode ? 14465000 : totals.liquid;
+  const handPaise = isLargeAmounts ? 8500000 : isDemoMode ? 1265000 : totals.cashInHand;
+  const onlinePaise = isLargeAmounts ? 60000000 : isDemoMode ? 13200000 : totals.online;
+  const iOwnPaise = isLargeAmounts ? 1259567800 : isDemoMode ? 34120100 : totals.iOwn;
+  const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 2098500 : totals.iOwe;
+  const netDebtPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : (iOwnPaise - iOwePaise);
 
   const nw = formatPaise(nwPaise);
   const liq = formatPaise(liqPaise);
   const hand = formatPaise(handPaise);
   const online = formatPaise(onlinePaise);
-  const owedCompact = formatIndianCompactPaise(owedToMePaise);
+  const iOwnCompact = formatIndianCompactPaise(iOwnPaise);
   const iOweCompact = formatIndianCompactPaise(iOwePaise);
   const netDebtCompact = formatIndianCompactPaise(netDebtPaise);
 
@@ -884,8 +884,8 @@ export default function DashboardPage() {
             <div className={styles.debtSummaryGrid}>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>I Own</span>
-                <span className={styles.debtStatValGreen} title={owedCompact.full}>
-                  {owedCompact.display}
+                <span className={styles.debtStatValGreen} title={iOwnCompact.full}>
+                  {iOwnCompact.display}
                 </span>
               </div>
               <div className={styles.debtStatBox}>
