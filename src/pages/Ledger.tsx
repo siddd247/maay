@@ -1844,26 +1844,24 @@ export default function LedgerPage() {
         {/* SegmentedTabs */}
         <SegmentedTabs
           tabs={[
-            { id: 'accounts', label: 'Accounts', count: regularAccounts.length },
+            { id: 'accounts', label: 'Accounts', count: accounts.length },
             { id: 'transactions', label: 'Transactions', count: filteredTransactions.length },
-            { id: 'people', label: 'People', count: peopleAccounts.length },
           ]}
-          activeId={activeTab}
+          activeId={activeTab === 'people' ? 'accounts' : activeTab}
           onChange={(tab) => {
-            setActiveTab(tab as 'accounts' | 'transactions' | 'people');
+            setActiveTab(tab as 'accounts' | 'transactions');
             if (tab === 'accounts') setSelectedPersonId(null);
-            if (tab === 'people') setSelectedAccountId(null);
           }}
         />
 
-        {/* 1. ACCOUNTS TAB */}
-        {activeTab === 'accounts' && (
+        {/* 1. ACCOUNTS TAB (Unified: Regular accounts + Owes me + I owe) */}
+        {(activeTab === 'accounts' || activeTab === 'people') && (
           <div className={styles.accountsList}>
-            {accountGroups.length === 0 ? (
+            {accountGroups.length === 0 && owesMePeople.length === 0 && iOwePeople.length === 0 ? (
               <EmptyState
                 icon={<Building2 size={24} />}
                 title="No accounts created yet"
-                text="Add your bank accounts, physical cash, and investments to track your balance."
+                text="Add your bank accounts, physical cash, investments, and debts to track your balance."
                 action={{
                   label: '+ Add Account',
                   onClick: () => {
@@ -1874,78 +1872,114 @@ export default function LedgerPage() {
                 }}
               />
             ) : (
-              accountGroups.map(group => {
-                const grpTotal = formatPaise(group.totalBalance);
-                return (
-                  <div key={group.id} className={styles.accountGroup}>
+              <>
+                {accountGroups.map(group => {
+                  const grpTotal = formatPaise(group.totalBalance);
+                  return (
+                    <div key={group.id} className={styles.accountGroup}>
+                      <div className={styles.groupHeader}>
+                        <span className={styles.groupTitle}>{group.label}</span>
+                        <span className={styles.groupTotal}>
+                          {grpTotal.whole}
+                          <span className={styles.groupTotalDim}>{grpTotal.decimal}</span>
+                        </span>
+                      </div>
+
+                      <div className={styles.groupRows}>
+                        {group.accounts.map(acc => {
+                          const bal = balanceLookup.get(acc.id) ?? acc.openingBalance;
+                          const formatted = formatPaise(bal);
+                          const goal = getGoalStatus(bal, acc.goalTarget);
+                          const isSelected = selectedAccountId === acc.id;
+
+                          return (
+                            <div
+                              key={acc.id}
+                              className={`${styles.accountRow} ${isSelected ? styles.accountRowSelected : ''}`}
+                              onClick={() => {
+                                setSelectedAccountId(acc.id);
+                                setSelectedPersonId(null);
+                                setAccountHistoryLimit(50);
+                                setConfirmDeleteTxnId(null);
+                              }}
+                            >
+                              <div className={styles.accountLeft}>
+                                <div className={styles.iconDisc}>
+                                  {getAccountIcon(acc.type)}
+                                </div>
+                                <div className={styles.accountInfo}>
+                                  <div className={styles.accountNameRow}>
+                                    <span className={styles.accountName}>{acc.name}</span>
+                                    <Chip variant="neutral">{acc.type}</Chip>
+                                    {acc.liquid && <span className={styles.flagBadge}>Liquid</span>}
+                                    {acc.inHand && <span className={styles.flagBadge}>In-hand</span>}
+                                  </div>
+                                  {goal && (
+                                    <div className={styles.goalProgressBar}>
+                                      <div className={styles.goalTrack}>
+                                        <div
+                                          className={styles.goalFill}
+                                          style={{ width: `${goal.percent}%` }}
+                                        />
+                                      </div>
+                                      <span className={styles.goalPercent}>
+                                        {goal.reached
+                                          ? 'Goal reached'
+                                          : `${goal.percent}% · ${formatPaise(goal.remaining).formatted} remaining`}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className={styles.accountRight}>
+                                <span className={styles.accountBalance}>
+                                  {formatted.whole}
+                                  <span className={styles.accountBalanceDim}>{formatted.decimal}</span>
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Owes me section */}
+                {owesMePeople.length > 0 && (
+                  <div className={styles.accountGroup}>
                     <div className={styles.groupHeader}>
-                      <span className={styles.groupTitle}>{group.label}</span>
+                      <span className={styles.groupTitle}>Owes me</span>
                       <span className={styles.groupTotal}>
-                        {grpTotal.whole}
-                        <span className={styles.groupTotalDim}>{grpTotal.decimal}</span>
+                        {formatPaise(totals.owedToMe).whole}
+                        <span className={styles.groupTotalDim}>{formatPaise(totals.owedToMe).decimal}</span>
                       </span>
                     </div>
 
                     <div className={styles.groupRows}>
-                      {group.accounts.map(acc => {
-                        const bal = balanceLookup.get(acc.id) ?? acc.openingBalance;
-                        const formatted = formatPaise(bal);
-                        const goal = getGoalStatus(bal, acc.goalTarget);
-                        const isSelected = selectedAccountId === acc.id;
-
-                        return (
-                          <div
-                            key={acc.id}
-                            className={`${styles.accountRow} ${isSelected ? styles.accountRowSelected : ''}`}
-                            onClick={() => {
-                              setSelectedAccountId(acc.id);
-                              setSelectedPersonId(null);
-                              setAccountHistoryLimit(50);
-                              setConfirmDeleteTxnId(null);
-                            }}
-                          >
-                            <div className={styles.accountLeft}>
-                              <div className={styles.iconDisc}>
-                                {getAccountIcon(acc.type)}
-                              </div>
-                              <div className={styles.accountInfo}>
-                                <div className={styles.accountNameRow}>
-                                  <span className={styles.accountName}>{acc.name}</span>
-                                  <Chip variant="neutral">{acc.type}</Chip>
-                                  {acc.liquid && <span className={styles.flagBadge}>Liquid</span>}
-                                  {acc.inHand && <span className={styles.flagBadge}>In-hand</span>}
-                                </div>
-                                {goal && (
-                                  <div className={styles.goalProgressBar}>
-                                    <div className={styles.goalTrack}>
-                                      <div
-                                        className={styles.goalFill}
-                                        style={{ width: `${goal.percent}%` }}
-                                      />
-                                    </div>
-                                    <span className={styles.goalPercent}>
-                                      {goal.reached
-                                        ? 'Goal reached'
-                                        : `${goal.percent}% · ${formatPaise(goal.remaining).formatted} remaining`}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className={styles.accountRight}>
-                              <span className={styles.accountBalance}>
-                                {formatted.whole}
-                                <span className={styles.accountBalanceDim}>{formatted.decimal}</span>
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
+                      {owesMePeople.map(account => renderPersonRow(account))}
                     </div>
                   </div>
-                );
-              })
+                )}
+
+                {/* I owe section */}
+                {iOwePeople.length > 0 && (
+                  <div className={styles.accountGroup}>
+                    <div className={styles.groupHeader}>
+                      <span className={styles.groupTitle}>I owe</span>
+                      <span className={styles.groupTotal}>
+                        {formatPaise(totals.iOwe).whole}
+                        <span className={styles.groupTotalDim}>{formatPaise(totals.iOwe).decimal}</span>
+                      </span>
+                    </div>
+
+                    <div className={styles.groupRows}>
+                      {iOwePeople.map(account => renderPersonRow(account))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -2179,70 +2213,7 @@ export default function LedgerPage() {
           </div>
         )}
 
-        {/* 3. PEOPLE TAB */}
-        {activeTab === 'people' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-            {peopleAccounts.length === 0 ? (
-              <EmptyState
-                icon={<Wallet size={24} />}
-                title="No people or loans logged"
-                text="Keep track of friends, colleagues, loans and partial repayments."
-                action={{
-                  label: '+ Add Person',
-                  onClick: () => {
-                    setEditingAccount(null);
-                    setAccountSheetDefaultType('receivable');
-                    setShowAccountSheet(true);
-                  },
-                }}
-              />
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
-                {/* Owes me section */}
-                <div className={styles.accountGroup}>
-                  <div className={styles.groupHeader}>
-                    <span className={styles.groupTitle}>Owes me</span>
-                    <span className={styles.groupTotal}>
-                      {formatPaise(totals.owedToMe).whole}
-                      <span className={styles.groupTotalDim}>{formatPaise(totals.owedToMe).decimal}</span>
-                    </span>
-                  </div>
 
-                  <div className={styles.groupRows}>
-                    {owesMePeople.length === 0 ? (
-                      <div style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>
-                        No one owes you
-                      </div>
-                    ) : (
-                      owesMePeople.map(account => renderPersonRow(account))
-                    )}
-                  </div>
-                </div>
-
-                {/* I owe section */}
-                <div className={styles.accountGroup}>
-                  <div className={styles.groupHeader}>
-                    <span className={styles.groupTitle}>I owe</span>
-                    <span className={styles.groupTotal}>
-                      {formatPaise(totals.iOwe).whole}
-                      <span className={styles.groupTotalDim}>{formatPaise(totals.iOwe).decimal}</span>
-                    </span>
-                  </div>
-
-                  <div className={styles.groupRows}>
-                    {iOwePeople.length === 0 ? (
-                      <div style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>
-                        You don&apos;t owe anyone
-                      </div>
-                    ) : (
-                      iOwePeople.map(account => renderPersonRow(account))
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* ── SHEETS (MODALS / DRAWERS) ── */}
