@@ -32,11 +32,13 @@ import {
 } from '../db';
 import { logicalDay } from '../logic/dates';
 import { formatPaise } from '../logic/money';
+import { getOpenDues } from '../logic/ledger';
 import {
   buildMonthCalendarGrid,
   buildWeekCalendarGrid,
   computeMonthlyReport,
   type MonthDayAgenda,
+  type CalendarPaymentDue,
 } from '../logic/reports';
 import {
   PageShell,
@@ -635,7 +637,26 @@ export default function CalendarPage() {
       const dStr = `${cy}-${cm}-${cd}`;
 
       const dayTodos = todos.filter((t) => !t.deletedAt && t.dueDate === dStr);
-      const dayPayments = personEntries.filter((p) => !p.deletedAt && p.dueDate === dStr);
+      const dayPayments: CalendarPaymentDue[] = [];
+      for (const a of accounts) {
+        if (a.deletedAt || (a.type !== 'receivable' && a.type !== 'payable')) continue;
+        const pEntries = personEntries.filter(e => e.personAccountId === a.id && !e.deletedAt);
+        const openDues = getOpenDues(a, pEntries);
+        for (const due of openDues) {
+          if (due.dueDate === dStr) {
+            const orig = pEntries.find(e => e.id === due.entryId);
+            dayPayments.push({
+              id: due.entryId,
+              personAccountId: a.id,
+              personName: a.name || 'Person',
+              amount: due.outstanding,
+              direction: a.type === 'receivable' ? 'in' : 'out',
+              dueDate: due.dueDate,
+              note: orig?.note ?? '',
+            });
+          }
+        }
+      }
 
       if (dayTodos.length > 0 || dayPayments.length > 0) {
         list.push({
@@ -645,15 +666,7 @@ export default function CalendarPage() {
           todos: dayTodos,
           taskCompletionsCount: 0,
           totalScheduledTasks: 0,
-          paymentsDue: dayPayments.map((p) => ({
-            id: p.id,
-            personAccountId: p.personAccountId,
-            personName: accounts.find((a) => a.id === p.personAccountId)?.name ?? 'Person',
-            amount: p.amount,
-            direction: p.direction,
-            dueDate: p.dueDate!,
-            note: p.note,
-          })),
+          paymentsDue: dayPayments,
           paymentDueCount: dayPayments.length,
           sleepSession: null,
           transactions: [],

@@ -22,6 +22,7 @@ import type {
 } from '../db';
 import { isTaskCompletedOnDay, isTaskScheduledForDay } from './tasks';
 import { computeSessionDurationMinutes, computeSleepConsistencyScore } from './sleep';
+import { getOpenDues } from './ledger';
 
 export interface CalendarPaymentDue {
   id: string;
@@ -108,21 +109,24 @@ export function buildMonthCalendarGrid(
   }
 
   const paymentMap = new Map<string, CalendarPaymentDue[]>();
-  for (const p of personEntries) {
-    if (!p.deletedAt && p.dueDate) {
-      const acc = accountMap.get(p.personAccountId);
+  for (const a of accounts) {
+    if (a.deletedAt || (a.type !== 'receivable' && a.type !== 'payable')) continue;
+    const pEntries = personEntries.filter(e => e.personAccountId === a.id && !e.deletedAt);
+    const openDues = getOpenDues(a, pEntries);
+    for (const due of openDues) {
+      const orig = pEntries.find(e => e.id === due.entryId);
       const item: CalendarPaymentDue = {
-        id: p.id,
-        personAccountId: p.personAccountId,
-        personName: acc ? acc.name : 'Unknown Person',
-        amount: p.amount,
-        direction: p.direction,
-        dueDate: p.dueDate,
-        note: p.note,
+        id: due.entryId,
+        personAccountId: a.id,
+        personName: a.name || 'Unknown Person',
+        amount: due.outstanding,
+        direction: a.type === 'receivable' ? 'in' : 'out', // 'in' = owed to me, 'out' = I owe
+        dueDate: due.dueDate,
+        note: orig?.note ?? '',
       };
-      const arr = paymentMap.get(p.dueDate) ?? [];
+      const arr = paymentMap.get(due.dueDate) ?? [];
       arr.push(item);
-      paymentMap.set(p.dueDate, arr);
+      paymentMap.set(due.dueDate, arr);
     }
   }
 
@@ -232,20 +236,26 @@ export function buildWeekCalendarGrid(
     const dateStr = `${cy}-${cm}-${cd}`;
 
     const dayTodos = todos.filter((t) => !t.deletedAt && t.dueDate === dateStr);
-    const dayPayments: CalendarPaymentDue[] = personEntries
-      .filter((p) => !p.deletedAt && p.dueDate === dateStr)
-      .map((p) => {
-        const acc = accountMap.get(p.personAccountId);
-        return {
-          id: p.id,
-          personAccountId: p.personAccountId,
-          personName: acc ? acc.name : 'Unknown Person',
-          amount: p.amount,
-          direction: p.direction,
-          dueDate: p.dueDate!,
-          note: p.note,
-        };
-      });
+    const dayPayments: CalendarPaymentDue[] = [];
+    for (const a of accounts) {
+      if (a.deletedAt || (a.type !== 'receivable' && a.type !== 'payable')) continue;
+      const pEntries = personEntries.filter(e => e.personAccountId === a.id && !e.deletedAt);
+      const openDues = getOpenDues(a, pEntries);
+      for (const due of openDues) {
+        if (due.dueDate === dateStr) {
+          const orig = pEntries.find(e => e.id === due.entryId);
+          dayPayments.push({
+            id: due.entryId,
+            personAccountId: a.id,
+            personName: a.name || 'Unknown Person',
+            amount: due.outstanding,
+            direction: a.type === 'receivable' ? 'in' : 'out',
+            dueDate: due.dueDate,
+            note: orig?.note ?? '',
+          });
+        }
+      }
+    }
 
     const daySleep =
       sleepSessions.find((s) => !s.deletedAt && s.wakeTime && !s.isNap && s.logicalDay === dateStr) ??

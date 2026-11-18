@@ -12,6 +12,7 @@ import {
   computePersonSummary,
   getPersonHistory,
   getPersonSummary,
+  getOpenDues,
   groupAccountsByClass,
   computeNetWorthChange,
   computeMonthStats,
@@ -1266,6 +1267,89 @@ describe('getPersonSummary', () => {
       expect(summary.overpaid).toBe(true);
       expect(summary.nextDueDate).toBeNull();
     });
+  });
+});
+
+describe('getOpenDues', () => {
+  it('repaid entry excluded', () => {
+    // Lent 1000 due Nov 1, repaid 1000
+    const acc = { type: 'receivable' as const, openingBalance: 0 };
+    const entries = [
+      { id: '1', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '1', deletedAt: null },
+      { id: '2', date: '2026-11-05', direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '2', deletedAt: null },
+    ];
+    const dues = getOpenDues(acc, entries);
+    expect(dues).toHaveLength(0);
+  });
+
+  it('partly repaid entry shows only the outstanding amount', () => {
+    // Lent 1000 due Nov 1, repaid 400 -> outstanding 600
+    const acc = { type: 'receivable' as const, openingBalance: 0 };
+    const entries = [
+      { id: 'e-1', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '1', deletedAt: null },
+      { id: 'e-2', date: '2026-11-05', direction: 'in' as const, amount: 400_00, dueDate: null, createdAt: '2', deletedAt: null },
+    ];
+    const dues = getOpenDues(acc, entries);
+    expect(dues).toEqual([
+      { entryId: 'e-1', dueDate: '2026-11-01', outstanding: 600_00 },
+    ]);
+  });
+
+  it('entry without dueDate excluded', () => {
+    // Lent 1000 without dueDate
+    const acc = { type: 'receivable' as const, openingBalance: 0 };
+    const entries = [
+      { id: 'e-no-due', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: null, createdAt: '1', deletedAt: null },
+    ];
+    const dues = getOpenDues(acc, entries);
+    expect(dues).toHaveLength(0);
+  });
+
+  it('soft-deleted excluded', () => {
+    // Lent 1000 due Nov 1, but soft-deleted
+    const acc = { type: 'receivable' as const, openingBalance: 0 };
+    const entries = [
+      { id: 'e-deleted', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '1', deletedAt: '2026-11-02' },
+    ];
+    const dues = getOpenDues(acc, entries);
+    expect(dues).toHaveLength(0);
+
+    // Soft-deleted repayment does not cover open due
+    const entries2 = [
+      { id: 'e-valid', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '1', deletedAt: null },
+      { id: 'e-repay-del', date: '2026-11-02', direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '2', deletedAt: '2026-11-03' },
+    ];
+    const dues2 = getOpenDues(acc, entries2);
+    expect(dues2).toEqual([
+      { entryId: 'e-valid', dueDate: '2026-11-01', outstanding: 1000_00 },
+    ]);
+  });
+
+  it('settled person returns empty', () => {
+    // Opening 1000, repaid 1000 -> remaining 0
+    const acc = { type: 'payable' as const, openingBalance: 1000_00 };
+    const entries = [
+      { id: '1', date: '2026-11-02', direction: 'out' as const, amount: 1000_00, dueDate: null, createdAt: '1', deletedAt: null },
+    ];
+    const dues = getOpenDues(acc, entries);
+    expect(dues).toHaveLength(0);
+  });
+
+  it('sorts multiple open dues chronologically by dueDate', () => {
+    // Payable: borrowed 500 due Dec 5, borrowed 300 due Nov 20, repaid 100
+    const acc = { type: 'payable' as const, openingBalance: 0 };
+    const entries = [
+      { id: 'e-dec', date: '2026-11-01', direction: 'in' as const, amount: 500_00, dueDate: '2026-12-05', createdAt: '1', deletedAt: null },
+      { id: 'e-nov', date: '2026-11-02', direction: 'in' as const, amount: 300_00, dueDate: '2026-11-20', createdAt: '2', deletedAt: null },
+      { id: 'e-rep', date: '2026-11-03', direction: 'out' as const, amount: 100_00, dueDate: null, createdAt: '3', deletedAt: null },
+    ];
+    // FIFO allocates 100 to e-dec (first entry), so e-dec has 400 remaining. e-nov has 300 remaining.
+    // Sorted by dueDate: e-nov (Nov 20) then e-dec (Dec 5).
+    const dues = getOpenDues(acc, entries);
+    expect(dues).toEqual([
+      { entryId: 'e-nov', dueDate: '2026-11-20', outstanding: 300_00 },
+      { entryId: 'e-dec', dueDate: '2026-12-05', outstanding: 400_00 },
+    ]);
   });
 });
 

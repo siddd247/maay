@@ -26,6 +26,7 @@ import {
   computeReceivableBalance,
   computePayableBalance,
   computeTotals,
+  getOpenDues,
   type AccountWithBalance,
 } from '../logic/ledger';
 import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
@@ -490,7 +491,7 @@ export default function DashboardPage() {
       }
     }
 
-    // 3. Payments due within 3 days (people entries with due dates)
+    // 3. Payments due within 3 days or overdue (using getOpenDues)
     const targetDate = new Date();
     targetDate.setDate(targetDate.getDate() + 3);
     const y = targetDate.getFullYear();
@@ -498,21 +499,40 @@ export default function DashboardPage() {
     const d = String(targetDate.getDate()).padStart(2, '0');
     const threeDaysStr = `${y}-${m}-${d}`;
 
-    for (const e of rawPersonEntries) {
-      if (!e.deletedAt && e.dueDate && e.dueDate >= todayStr && e.dueDate <= threeDaysStr) {
-        const personAcc = rawAccounts.find(a => a.id === e.personAccountId);
-        const personName = personAcc?.name || 'Contact';
-        const formattedAmt = `₹${Math.round(e.amount / 100).toLocaleString('en-IN')}`;
-        const isDueToday = e.dueDate === todayStr;
-        items.push({
-          id: `payment-${e.id}`,
-          title: `Payment: ${personName}`,
-          subtitle: `${e.direction === 'in' ? 'Receivable' : 'Payable'} ${formattedAmt}`,
-          time: isDueToday ? 'Today' : formatShortDate(e.dueDate),
-          type: 'payment',
-          link: '/ledger',
-          timestamp: e.createdAt || now.toISOString(),
-        });
+    const nonDeletedPeople = rawAccounts.filter(
+      a => !a.deletedAt && (a.type === 'receivable' || a.type === 'payable'),
+    );
+
+    for (const personAcc of nonDeletedPeople) {
+      const pEntries = rawPersonEntries.filter(
+        e => e.personAccountId === personAcc.id && !e.deletedAt,
+      );
+      const openDues = getOpenDues(personAcc, pEntries);
+
+      for (const due of openDues) {
+        if (due.dueDate <= threeDaysStr) {
+          const origEntry = pEntries.find(e => e.id === due.entryId);
+          const personName = personAcc.name || 'Contact';
+          const formattedAmt = `₹${Math.round(due.outstanding / 100).toLocaleString('en-IN')}`;
+          const isOverdue = due.dueDate < todayStr;
+          const isDueToday = due.dueDate === todayStr;
+          const timeLabel = isOverdue
+            ? 'Overdue'
+            : isDueToday
+            ? 'Today'
+            : formatShortDate(due.dueDate);
+          const typeLabel = personAcc.type === 'receivable' ? 'Receivable' : 'Payable';
+
+          items.push({
+            id: `payment-${due.entryId}`,
+            title: `Payment: ${personName}`,
+            subtitle: `${typeLabel} ${formattedAmt}`,
+            time: timeLabel,
+            type: 'payment',
+            link: '/ledger',
+            timestamp: origEntry?.createdAt || now.toISOString(),
+          });
+        }
       }
     }
 
