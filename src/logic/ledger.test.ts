@@ -1182,6 +1182,91 @@ describe('getPersonSummary', () => {
     expect(paySummary.totalRepaid).toBe(5000_00);
     expect(paySummary.totalLentOrBorrowed - paySummary.totalRepaid).toBe(paySummary.remaining);
   });
+
+  describe('FIFO repayment allocation against open dues', () => {
+    it('allocates repayments FIFO so repaid early entries do not trigger overdue (prompt example)', () => {
+      // lent 1000 due Nov 1, repaid 1000, lent 500 due Dec 1, today Nov 18.
+      // Correct: remaining 500, status 'pending', nextDueDate Dec 1.
+      const acc = { type: 'receivable' as const, openingBalance: 0 };
+      const entries = [
+        { id: '1', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '2026-11-01', deletedAt: null },
+        { id: '2', date: '2026-11-05', direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '2026-11-05', deletedAt: null },
+        { id: '3', date: '2026-11-10', direction: 'out' as const, amount: 500_00, dueDate: '2026-12-01', createdAt: '2026-11-10', deletedAt: null },
+      ];
+      const summary = getPersonSummary(acc, entries, '2026-11-18');
+      expect(summary.remaining).toBe(500_00);
+      expect(summary.status).toBe('pending');
+      expect(summary.nextDueDate).toBe('2026-12-01');
+      expect(summary.totalLentOrBorrowed).toBe(1500_00);
+      expect(summary.totalRepaid).toBe(1000_00);
+      expect(summary.totalLentOrBorrowed - summary.totalRepaid).toBe(summary.remaining);
+    });
+
+    it('fully covers the first entry and partly covers the second', () => {
+      // Lent 1000 due Nov 1, lent 1000 due Dec 1, repaid 1500, today Nov 18
+      const acc = { type: 'receivable' as const, openingBalance: 0 };
+      const entries = [
+        { id: '1', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '2026-11-01', deletedAt: null },
+        { id: '2', date: '2026-11-02', direction: 'out' as const, amount: 1000_00, dueDate: '2026-12-01', createdAt: '2026-11-02', deletedAt: null },
+        { id: '3', date: '2026-11-05', direction: 'in' as const, amount: 1500_00, dueDate: null, createdAt: '2026-11-05', deletedAt: null },
+      ];
+      const summary = getPersonSummary(acc, entries, '2026-11-18');
+      expect(summary.remaining).toBe(500_00);
+      expect(summary.status).toBe('pending');
+      expect(summary.nextDueDate).toBe('2026-12-01');
+    });
+
+    it('only covers opening balance so a later overdue entry stays overdue', () => {
+      // Opening 1000, lent 500 due Nov 1, repaid 1000, today Nov 18
+      const acc = { type: 'receivable' as const, openingBalance: 1000_00 };
+      const entries = [
+        { id: '1', date: '2026-11-01', direction: 'out' as const, amount: 500_00, dueDate: '2026-11-01', createdAt: '2026-11-01', deletedAt: null },
+        { id: '2', date: '2026-11-05', direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '2026-11-05', deletedAt: null },
+      ];
+      const summary = getPersonSummary(acc, entries, '2026-11-18');
+      expect(summary.remaining).toBe(500_00);
+      expect(summary.status).toBe('overdue');
+      expect(summary.nextDueDate).toBe('2026-11-01');
+    });
+
+    it('considers fully repaid early entry with a past due date not overdue', () => {
+      // Opening 0, lent 1000 due Nov 1, repaid 1000, today Nov 18
+      const acc = { type: 'receivable' as const, openingBalance: 0 };
+      const entries = [
+        { id: '1', date: '2026-11-01', direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-01', createdAt: '2026-11-01', deletedAt: null },
+        { id: '2', date: '2026-11-05', direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '2026-11-05', deletedAt: null },
+      ];
+      const summary = getPersonSummary(acc, entries, '2026-11-18');
+      expect(summary.remaining).toBe(0);
+      expect(summary.status).toBe('settled');
+      expect(summary.nextDueDate).toBeNull();
+    });
+
+    it('handles entry with no dueDate properly', () => {
+      // Opening 0, lent 500 with dueDate: null, repaid 0, today Nov 18
+      const acc = { type: 'receivable' as const, openingBalance: 0 };
+      const entries = [
+        { id: '1', date: '2026-11-01', direction: 'out' as const, amount: 500_00, dueDate: null, createdAt: '2026-11-01', deletedAt: null },
+      ];
+      const summary = getPersonSummary(acc, entries, '2026-11-18');
+      expect(summary.remaining).toBe(500_00);
+      expect(summary.status).toBe('pending');
+      expect(summary.nextDueDate).toBeNull();
+    });
+
+    it('keeps overpaid case unchanged', () => {
+      // Opening 1000, repaid 1500, today Nov 18
+      const acc = { type: 'receivable' as const, openingBalance: 1000_00 };
+      const entries = [
+        { id: '1', date: '2026-11-05', direction: 'in' as const, amount: 1500_00, dueDate: null, createdAt: '2026-11-05', deletedAt: null },
+      ];
+      const summary = getPersonSummary(acc, entries, '2026-11-18');
+      expect(summary.remaining).toBe(-500_00);
+      expect(summary.status).toBe('settled');
+      expect(summary.overpaid).toBe(true);
+      expect(summary.nextDueDate).toBeNull();
+    });
+  });
 });
 
 

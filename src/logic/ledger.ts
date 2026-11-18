@@ -406,10 +406,12 @@ export interface PersonDetailedSummary {
 /**
  * Computes detailed person summary including opening balance and due dates.
  * Invariant: totalLentOrBorrowed - totalRepaid === remaining
+ * Repayments are allocated by total (FIFO oldest-first), not by date.
  */
 export function getPersonSummary(
   account: Pick<Account, 'type' | 'openingBalance'>,
-  entries: Pick<PersonEntry, 'direction' | 'amount' | 'dueDate' | 'deletedAt'>[],
+  entries: (Pick<PersonEntry, 'direction' | 'amount' | 'deletedAt'> &
+    Partial<Pick<PersonEntry, 'id' | 'date' | 'dueDate' | 'createdAt'>>)[],
   today: string,
 ): PersonDetailedSummary {
   const isReceivable = account.type === 'receivable';
@@ -419,20 +421,14 @@ export function getPersonSummary(
 
   let totalOut = 0;
   let totalIn = 0;
-  const activeDueDates: string[] = [];
-  let hasOverdueEntry = false;
+  const activeEntries: (Pick<PersonEntry, 'direction' | 'amount' | 'deletedAt'> &
+    Partial<Pick<PersonEntry, 'id' | 'date' | 'dueDate' | 'createdAt'>>)[] = [];
 
   for (const e of entries) {
     if (e.deletedAt) continue;
+    activeEntries.push(e);
     if (e.direction === 'out') totalOut += e.amount;
     else totalIn += e.amount;
-
-    if (e.dueDate) {
-      activeDueDates.push(e.dueDate);
-      if (e.dueDate < today) {
-        hasOverdueEntry = true;
-      }
-    }
   }
 
   const additionalLentOrBorrowed = isReceivable ? totalOut : totalIn;
@@ -449,11 +445,54 @@ export function getPersonSummary(
     status = 'settled';
     overpaid = true;
   } else {
-    status = hasOverdueEntry ? 'overdue' : 'pending';
-    if (activeDueDates.length > 0) {
-      activeDueDates.sort((a, b) => a.localeCompare(b));
-      nextDueDate = activeDueDates[0];
+    // remaining > 0:
+    // Repayments are allocated by total (FIFO oldest-first), not by date.
+    // Order: Opening balance first (it has no due date), then increase entries by date, createdAt, id.
+    const increaseDirection = isReceivable ? 'out' : 'in';
+    const increaseEntries = activeEntries
+      .filter(e => e.direction === increaseDirection)
+      .sort((a, b) => {
+        const dateA = a.date || '';
+        const dateB = b.date || '';
+        if (dateA !== dateB) return dateA.localeCompare(dateB);
+        const createdA = a.createdAt || '';
+        const createdB = b.createdAt || '';
+        if (createdA !== createdB) return createdA.localeCompare(createdB);
+        return (a.id || '').localeCompare(b.id || '');
+      });
+
+    let repaymentPool = totalRepaid;
+
+    // 1. Allocate against opening balance first
+    if (account.openingBalance > 0) {
+      const openingCovered = Math.min(repaymentPool, account.openingBalance);
+      repaymentPool -= openingCovered;
     }
+
+    // 2. Allocate against increase entries in chronological order
+    const openDueDates: string[] = [];
+    let hasOverdue = false;
+
+    for (const e of increaseEntries) {
+      const covered = Math.min(repaymentPool, e.amount);
+      repaymentPool -= covered;
+      const outstanding = e.amount - covered;
+
+      // An "open due" is an entry with outstanding > 0 and a non-null dueDate
+      if (outstanding > 0 && e.dueDate) {
+        openDueDates.push(e.dueDate);
+        if (e.dueDate < today) {
+          hasOverdue = true;
+        }
+      }
+    }
+
+    if (openDueDates.length > 0) {
+      openDueDates.sort((a, b) => a.localeCompare(b));
+      nextDueDate = openDueDates[0];
+    }
+
+    status = hasOverdue ? 'overdue' : 'pending';
   }
 
   const result: PersonDetailedSummary = {
