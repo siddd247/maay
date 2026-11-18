@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -39,6 +39,7 @@ import {
   computeNetWorthChange,
   computeMonthStats,
   filterTransactions,
+  getAccountHistory,
   type AccountWithBalance,
 } from '../logic/ledger';
 import { formatPaise, formatPaiseCompact, parseToPaise } from '../logic/money';
@@ -302,6 +303,36 @@ export default function LedgerPage() {
   // Undo Toast state
   const [deletedTxn, setDeletedTxn] = useState<Transaction | null>(null);
 
+  // Account Detail history limit and inline delete confirm
+  const [accountHistoryLimit, setAccountHistoryLimit] = useState(50);
+  const [confirmDeleteTxnId, setConfirmDeleteTxnId] = useState<string | null>(null);
+
+  // Responsive mobile detector (< 1100px)
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 1100 : false));
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 1100);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Keyboard Esc listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (confirmDeleteTxnId) {
+          setConfirmDeleteTxnId(null);
+        } else if (selectedAccountId) {
+          setSelectedAccountId(null);
+        } else if (selectedPersonId) {
+          setSelectedPersonId(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedAccountId, selectedPersonId, confirmDeleteTxnId]);
+
   // Live DB queries
   const rawAccountsQuery = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []);
   const rawTransactionsQuery = useLiveQuery(() => db.transactions.filter(t => !t.deletedAt).reverse().sortBy('date'), []);
@@ -534,6 +565,18 @@ export default function LedgerPage() {
     });
   };
 
+  // Soft-delete transaction from history
+  const handleSoftDeleteTxn = async (txnId: string) => {
+    const txn = transactions.find(t => t.id === txnId);
+    if (txn) {
+      await handleDeleteTxn(txn);
+    } else {
+      const now = new Date().toISOString();
+      await db.transactions.update(txnId, { deletedAt: now, updatedAt: now });
+    }
+    setConfirmDeleteTxnId(null);
+  };
+
   // Archive Account
   const handleArchiveAccount = async (account: Account) => {
     if (!window.confirm(`Archive account "${account.name}"?`)) return;
@@ -593,30 +636,34 @@ export default function LedgerPage() {
   };
 
   /* ─────────────────────────────────────────────────────────────
-     RENDER CONTEXTUAL ASIDE CONTENT
+     RENDER ACCOUNT DETAIL CONTENT (SHARED BETWEEN ASIDE & MOBILE SHEET)
      ───────────────────────────────────────────────────────────── */
-  const renderAsideContent = () => {
-    // 1. Account Selected View
-    if (selectedAccount) {
-      const bal = balanceLookup.get(selectedAccount.id) ?? selectedAccount.openingBalance;
-      const formatted = formatPaise(bal);
-      const goal = computeGoalProgress(bal, selectedAccount.goalTarget);
-      const accTxns = transactions
-        .filter(t => t.accountId === selectedAccount.id || t.toAccountId === selectedAccount.id)
-        .slice(0, 5);
-      const isAssetValued = selectedAccount.type === 'crypto' || selectedAccount.type === 'other_asset' || selectedAccount.type === 'invested';
-      const valuations = rawValuations
-        .filter(v => v.accountId === selectedAccount.id)
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .slice(0, 4);
+  const renderAccountDetailContent = (acc: Account, isSheetMode: boolean = false) => {
+    const bal = computeAccountBalance(acc, transactions);
+    const formatted = formatPaise(bal);
+    const goal = computeGoalProgress(bal, acc.goalTarget);
+    const isAssetValued = acc.type === 'crypto' || acc.type === 'other_asset' || acc.type === 'invested';
+    const valuations = rawValuations
+      .filter(v => v.accountId === acc.id)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 4);
 
-      return (
-        <div className={styles.asideCard}>
+    const history = getAccountHistory(acc, transactions);
+    const visibleHistory = history.slice(0, accountHistoryLimit);
+    const hasOnlyOpening = history.length <= 1;
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)', width: '100%' }}>
+        {/* Header navigation & actions (desktop aside) */}
+        {!isSheetMode && (
           <div className={styles.asideHeader}>
             <button
               type="button"
               className={styles.asideBackBtn}
-              onClick={() => setSelectedAccountId(null)}
+              onClick={() => {
+                setSelectedAccountId(null);
+                setConfirmDeleteTxnId(null);
+              }}
             >
               ← Back to overview
             </button>
@@ -626,7 +673,7 @@ export default function LedgerPage() {
                 className={styles.iconBtnSmall}
                 title="Edit Account"
                 onClick={() => {
-                  setEditingAccount(selectedAccount);
+                  setEditingAccount(acc);
                   setShowAccountSheet(true);
                 }}
               >
@@ -636,171 +683,299 @@ export default function LedgerPage() {
                 type="button"
                 className={styles.iconBtnSmall}
                 title="Archive Account"
-                onClick={() => handleArchiveAccount(selectedAccount)}
+                onClick={() => handleArchiveAccount(acc)}
               >
                 <Trash2 size={13} />
               </button>
             </div>
           </div>
+        )}
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <h3 className={styles.asideTitle}>{selectedAccount.name}</h3>
-              <Chip variant="neutral">{selectedAccount.type}</Chip>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Current Balance
-              </div>
-              <div style={{ fontSize: 24, fontWeight: 600, fontFamily: 'var(--font-ui)', fontFeatureSettings: "'tnum'" }}>
-                {formatted.whole}
-                <span style={{ opacity: 0.45, fontSize: '0.8em' }}>{formatted.decimal}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Flags Switches */}
-          <div
-            style={{
-              padding: '12px 14px',
-              background: 'rgba(233, 227, 216, 0.25)',
-              borderRadius: 'var(--r-lg)',
-              border: '1px solid rgba(42, 39, 36, 0.06)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Liquid Cash</div>
-                <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>Include in liquid cash total</div>
-              </div>
-              <Switch
-                checked={selectedAccount.liquid}
-                onChange={(val: boolean) => handleToggleAccountFlag(selectedAccount, 'liquid', val)}
-              />
-            </div>
-            <div style={{ height: 1, background: 'rgba(42, 39, 36, 0.06)' }} />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Physical Cash in Hand</div>
-                <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>Counts as physical currency</div>
-              </div>
-              <Switch
-                checked={selectedAccount.inHand}
-                onChange={(val: boolean) => handleToggleAccountFlag(selectedAccount, 'inHand', val)}
-              />
-            </div>
-          </div>
-
-          {/* Savings Goal */}
-          {goal && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                <span style={{ color: 'var(--color-text-muted)' }}>Savings Goal</span>
-                <span style={{ fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
-                  {formatPaise(goal.current).whole} / {formatPaise(goal.target).whole} ({Math.round(goal.fraction * 100)}%)
-                </span>
-              </div>
-              <div className={styles.goalTrack} style={{ height: 6 }}>
-                <div className={styles.goalFill} style={{ width: `${goal.fraction * 100}%` }} />
-              </div>
-            </div>
-          )}
-
-          {/* Crypto / Asset Valuation Action */}
-          {isAssetValued && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 12, fontWeight: 500 }}>Valuation Tracking</span>
+        {/* Account Name & Current Derived Balance */}
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <h3 className={styles.asideTitle}>{acc.name}</h3>
+            <Chip variant="neutral">{acc.type}</Chip>
+            {isSheetMode && (
+              <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
                 <button
                   type="button"
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 'var(--r-md)',
-                    background: 'var(--color-cream)',
-                    border: 'none',
-                    fontSize: 11,
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
+                  className={styles.iconBtnSmall}
+                  title="Edit Account"
                   onClick={() => {
-                    setNewValuationAmount(String(bal / 100));
-                    setShowValuationSheet(true);
+                    setEditingAccount(acc);
+                    setShowAccountSheet(true);
                   }}
                 >
-                  + Update Value
+                  <Edit2 size={13} />
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtnSmall}
+                  title="Archive Account"
+                  onClick={() => handleArchiveAccount(acc)}
+                >
+                  <Trash2 size={13} />
                 </button>
               </div>
-              {valuations.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {valuations.map(v => (
-                    <div
-                      key={v.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 11,
-                        padding: '4px 8px',
-                        borderRadius: 'var(--r-sm)',
-                        background: 'rgba(233, 227, 216, 0.2)',
-                      }}
-                    >
-                      <span style={{ color: 'var(--color-text-muted)' }}>{formatDateShort(v.date)}</span>
-                      <span style={{ fontWeight: 500, fontFeatureSettings: "'tnum'" }}>
-                        {formatPaise(v.value).formatted}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+            )}
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Current Balance
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 600, fontFamily: 'var(--font-ui)', fontFeatureSettings: "'tnum'" }}>
+              {formatted.whole}
+              <span style={{ opacity: 0.45, fontSize: '0.8em' }}>{formatted.decimal}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Flags Switches (Liquid & In-Hand) */}
+        <div
+          style={{
+            padding: '12px 14px',
+            background: 'rgba(233, 227, 216, 0.25)',
+            borderRadius: 'var(--r-lg)',
+            border: '1px solid rgba(42, 39, 36, 0.06)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Liquid Cash</div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>Include in liquid cash total</div>
+            </div>
+            <Switch
+              checked={acc.liquid}
+              onChange={(val: boolean) => handleToggleAccountFlag(acc, 'liquid', val)}
+            />
+          </div>
+          <div style={{ height: 1, background: 'rgba(42, 39, 36, 0.06)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-charcoal)' }}>Physical Cash in Hand</div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>Counts as physical currency</div>
+            </div>
+            <Switch
+              checked={acc.inHand}
+              onChange={(val: boolean) => handleToggleAccountFlag(acc, 'inHand', val)}
+            />
+          </div>
+        </div>
+
+        {/* Savings Goal */}
+        {goal && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+              <span style={{ color: 'var(--color-text-muted)' }}>Savings Goal</span>
+              <span style={{ fontWeight: 600, fontFeatureSettings: "'tnum'" }}>
+                {formatPaise(goal.current).whole} / {formatPaise(goal.target).whole} ({Math.round(goal.fraction * 100)}%)
+              </span>
+            </div>
+            <div className={styles.goalTrack} style={{ height: 6 }}>
+              <div className={styles.goalFill} style={{ width: `${goal.fraction * 100}%` }} />
+            </div>
+          </div>
+        )}
+
+        {/* Crypto / Asset Valuation Action */}
+        {isAssetValued && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 12, fontWeight: 500 }}>Valuation Tracking</span>
+              <button
+                type="button"
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 'var(--r-md)',
+                  background: 'var(--color-cream)',
+                  border: 'none',
+                  fontSize: 11,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+                onClick={() => {
+                  setNewValuationAmount(String(bal / 100));
+                  setShowValuationSheet(true);
+                }}
+              >
+                + Update Value
+              </button>
+            </div>
+            {valuations.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {valuations.map(v => (
+                  <div
+                    key={v.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: 11,
+                      padding: '4px 8px',
+                      borderRadius: 'var(--r-sm)',
+                      background: 'rgba(233, 227, 216, 0.2)',
+                    }}
+                  >
+                    <span style={{ color: 'var(--color-text-muted)' }}>{formatDateShort(v.date)}</span>
+                    <span style={{ fontWeight: 500, fontFeatureSettings: "'tnum'" }}>
+                      {formatPaise(v.value).formatted}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Full History Section */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Account History ({history.length})
+            </span>
+          </div>
+
+          {hasOnlyOpening && (
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '4px 0' }}>
+              No transactions yet
             </div>
           )}
 
-          {/* Recent 5 Transactions */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Recent Transactions
-            </div>
-            {accTxns.length === 0 ? (
-              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', padding: '8px 0' }}>
-                No transactions for this account yet.
-              </div>
-            ) : (
-              accTxns.map(t => {
-                const amt = formatPaise(t.amount);
-                return (
-                  <div
-                    key={t.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: 12,
-                      padding: '6px 0',
-                      borderBottom: '1px solid rgba(42, 39, 36, 0.04)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span style={{ fontWeight: 500 }}>{t.note || 'Transaction'}</span>
-                      <span style={{ fontSize: 10, color: 'var(--color-text-muted)' }}>{formatDateShort(t.date)}</span>
+          <div className={styles.accountHistoryList}>
+            {visibleHistory.map((row) => {
+              const isOpening = row.type === 'opening';
+              const amtFormatted = formatPaise(Math.abs(row.signedAmount));
+              const runningFormatted = formatPaise(row.runningBalance);
+              const catName = row.categoryId ? categoryMap.get(row.categoryId) : null;
+
+              // Note text formatting
+              let noteText = row.note || 'No note';
+              if (row.type === 'transfer') {
+                const otherName = (row.counterpartyAccountId ? accountMap.get(row.counterpartyAccountId) : null) || 'Other account';
+                const transferPrefix = row.signedAmount < 0 ? `Transfer to ${otherName}` : `Transfer from ${otherName}`;
+                noteText = row.note ? `${transferPrefix} · ${row.note}` : transferPrefix;
+              } else if (isOpening) {
+                noteText = 'Opening balance';
+              }
+
+              return (
+                <div key={row.id || 'opening-row'} className={styles.historyRowItem}>
+                  <div className={styles.historyRowLeft}>
+                    <div className={styles.historyRowMain}>
+                      <span className={styles.historyNote}>{noteText}</span>
+                      {catName && !isOpening && (
+                        <span className={styles.historyCategoryChip}>{catName}</span>
+                      )}
                     </div>
-                    <span
+                    <div className={styles.historyRowSub}>
+                      <span>{row.date ? formatDateShort(row.date) : 'Start'}</span>
+                      <span>·</span>
+                      <span style={{ fontFeatureSettings: "'tnum'" }}>
+                        Bal: {runningFormatted.whole}
+                        <span style={{ opacity: 0.5, fontSize: '0.85em' }}>{runningFormatted.decimal}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.historyRowRight}>
+                    <div
+                      className={styles.historyAmount}
                       style={{
-                        fontWeight: 600,
-                        fontFeatureSettings: "'tnum'",
-                        color: t.type === 'income' ? '#2E7D32' : 'var(--color-charcoal)',
+                        color: isOpening
+                          ? 'var(--color-charcoal)'
+                          : row.signedAmount > 0
+                          ? 'var(--color-green)'
+                          : 'var(--color-red)',
                       }}
                     >
-                      {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}
-                      {amt.whole}
-                    </span>
+                      {row.signedAmount > 0 ? '+' : row.signedAmount < 0 ? '-' : ''}
+                      {amtFormatted.whole}
+                      <span style={{ opacity: 0.5, fontSize: '0.85em' }}>{amtFormatted.decimal}</span>
+                    </div>
+
+                    {/* Actions: Edit & Soft-Delete for real transactions only */}
+                    {!isOpening && row.id && (
+                      <div className={styles.historyRowActions}>
+                        {confirmDeleteTxnId === row.id ? (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ fontSize: 10, color: 'var(--color-red)', fontWeight: 500 }}>Delete?</span>
+                            <button
+                              type="button"
+                              className={styles.confirmYesBtn}
+                              onClick={() => handleSoftDeleteTxn(row.id!)}
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.confirmCancelBtn}
+                              onClick={() => setConfirmDeleteTxnId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ display: 'inline-flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className={styles.iconBtnSmall}
+                              title="Edit Transaction"
+                              onClick={() => {
+                                const realTxn = transactions.find(t => t.id === row.id);
+                                if (realTxn) {
+                                  setEditingTxn(realTxn);
+                                  setShowTxnSheet(true);
+                                }
+                              }}
+                            >
+                              <Edit2 size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.iconBtnSmall}
+                              title="Delete Transaction"
+                              onClick={() => setConfirmDeleteTxnId(row.id!)}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                );
-              })
-            )}
+                </div>
+              );
+            })}
           </div>
+
+          {/* Show More Button if history > limit */}
+          {history.length > accountHistoryLimit && (
+            <button
+              type="button"
+              className={styles.loadMoreHistoryBtn}
+              onClick={() => setAccountHistoryLimit(prev => prev + 50)}
+            >
+              Show more ({history.length - accountHistoryLimit} remaining)
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  /* ─────────────────────────────────────────────────────────────
+     RENDER CONTEXTUAL ASIDE CONTENT
+     ───────────────────────────────────────────────────────────── */
+  const renderAsideContent = () => {
+    // 1. Account Selected View (desktop)
+    if (selectedAccount) {
+      if (isMobile) return null;
+      return (
+        <div className={styles.asideCard}>
+          {renderAccountDetailContent(selectedAccount, false)}
         </div>
       );
     }
@@ -1343,6 +1518,8 @@ export default function LedgerPage() {
                             onClick={() => {
                               setSelectedAccountId(acc.id);
                               setSelectedPersonId(null);
+                              setAccountHistoryLimit(50);
+                              setConfirmDeleteTxnId(null);
                             }}
                           >
                             <div className={styles.accountLeft}>
@@ -1672,6 +1849,24 @@ export default function LedgerPage() {
       </div>
 
       {/* ── SHEETS (MODALS / DRAWERS) ── */}
+
+      {/* Mobile Account Detail Bottom Sheet */}
+      {selectedAccount && isMobile && (
+        <Sheet
+          open={Boolean(selectedAccount)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedAccountId(null);
+              setConfirmDeleteTxnId(null);
+            }
+          }}
+          title={selectedAccount.name}
+        >
+          <div className={styles.mobileAccountDetailSheet}>
+            {renderAccountDetailContent(selectedAccount, true)}
+          </div>
+        </Sheet>
+      )}
 
       {/* Transaction Sheet */}
       <Sheet
