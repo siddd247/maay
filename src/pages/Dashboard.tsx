@@ -20,7 +20,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db';
 import { logicalDay, weekStart } from '../logic/dates';
-import { formatPaise } from '../logic/money';
+import { formatPaise, formatPaiseCompact } from '../logic/money';
 import {
   computeAccountBalance,
   computeReceivableBalance,
@@ -117,24 +117,10 @@ const DEMO_PEOPLE_LARGE = [
 ];
 
 function formatIndianCompactPaise(paise: number): { display: string; full: string } {
-  const full = formatPaise(paise).formatted;
-  if (full.length <= 11) {
-    return { display: full, full };
-  }
-  const absPaise = Math.abs(paise);
-  const rupees = absPaise / 100;
-  const sign = paise < 0 ? '-' : '';
-
-  let compact = full;
-  if (rupees >= 10000000) {
-    const cr = (Math.floor((rupees / 10000000) * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
-    compact = `${sign}₹${cr}Cr`;
-  } else if (rupees >= 100000) {
-    const lk = (Math.floor((rupees / 100000) * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
-    compact = `${sign}₹${lk}L`;
-  }
-
-  return { display: compact, full };
+  return {
+    display: formatPaiseCompact(paise),
+    full: formatPaise(paise).formatted,
+  };
 }
 
 function formatShortDate(dateStr?: string): string {
@@ -638,7 +624,7 @@ export default function DashboardPage() {
   const onlinePaise = isLargeAmounts ? 60000000 : isDemoMode ? 13200000 : totals.online;
   const iOwnPaise = isLargeAmounts ? 1259567800 : isDemoMode ? 34120100 : totals.iOwn;
   const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 2098500 : totals.iOwe;
-  const netDebtPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : (iOwnPaise - iOwePaise);
+  const netDebtPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : totals.netWorth;
 
   const nw = formatPaise(nwPaise);
   const liq = formatPaise(liqPaise);
