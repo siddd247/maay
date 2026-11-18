@@ -109,23 +109,31 @@ export interface AccountWithBalance {
 }
 
 export interface LedgerTotals {
+  /** Total value of everything I own = all assets (cash, bank, wallet, crypto, invested, other_asset) + owedToMe */
+  iOwn: number;
   /** Accounts flagged inHand */
   cashInHand: number;
   /** bank + wallet accounts */
   online: number;
   /** Accounts flagged liquid */
   liquid: number;
-  /** invested accounts */
+  /** invested accounts (type 'invested') */
   invested: number;
-  /** All asset-type accounts (cash+bank+wallet+crypto+invested+other_asset) */
+  /**
+   * All asset-type accounts (cash+bank+wallet+crypto+invested+other_asset)
+   * @deprecated Use iOwn instead
+   */
   assets: number;
   /** receivable accounts — total owed to me */
   owedToMe: number;
   /** payable accounts — total I owe */
   iOwe: number;
-  /** owedToMe - iOwe */
+  /**
+   * owedToMe - iOwe
+   * @deprecated Used by Dashboard.tsx
+   */
   netPeople: number;
-  /** All assets + receivables - all liabilities */
+  /** All assets + receivables - all liabilities (iOwn - iOwe) */
   netWorth: number;
 }
 
@@ -154,10 +162,11 @@ export function computeTotals(accounts: AccountWithBalance[]): LedgerTotals {
     if (a.type === 'payable') iOwe += a.balance;
   }
 
+  const iOwn = assets + owedToMe;
   const netPeople = owedToMe - iOwe;
-  const netWorth = assets + owedToMe - iOwe;
+  const netWorth = iOwn - iOwe;
 
-  return { cashInHand, online, liquid, invested, assets, owedToMe, iOwe, netPeople, netWorth };
+  return { iOwn, cashInHand, online, liquid, invested, assets, owedToMe, iOwe, netPeople, netWorth };
 }
 
 /* ── Goal Progress ── */

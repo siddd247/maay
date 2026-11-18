@@ -190,6 +190,7 @@ describe('computeTotals', () => {
 
     const totals = computeTotals(accounts);
 
+    expect(totals.iOwn).toBe(200000_00); // assets (185000_00) + owedToMe (15000_00)
     expect(totals.cashInHand).toBe(5000_00);
     expect(totals.online).toBe(60000_00); // bank + wallet
     expect(totals.liquid).toBe(65000_00); // cash + bank + wallet
@@ -198,7 +199,72 @@ describe('computeTotals', () => {
     expect(totals.owedToMe).toBe(15000_00);
     expect(totals.iOwe).toBe(8000_00);
     expect(totals.netPeople).toBe(7000_00);
-    expect(totals.netWorth).toBe(192000_00); // assets + owedToMe - iOwe
+    expect(totals.netWorth).toBe(192000_00); // iOwn - iOwe (or assets + owedToMe - iOwe)
+    expect(totals.netWorth).toBe(totals.iOwn - totals.iOwe);
+  });
+
+  it('netWorth equals iOwn - iOwe', () => {
+    const accounts = [
+      { id: '1', type: 'bank' as const, liquid: true, inHand: false, goalTarget: null, balance: 50000_00 },
+      { id: '2', type: 'receivable' as const, liquid: false, inHand: false, goalTarget: null, balance: 10000_00 },
+      { id: '3', type: 'payable' as const, liquid: false, inHand: false, goalTarget: null, balance: 15000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.iOwn).toBe(60000_00); // bank + receivable
+    expect(totals.iOwe).toBe(15000_00);
+    expect(totals.netWorth).toBe(45000_00);
+    expect(totals.netWorth).toBe(totals.iOwn - totals.iOwe);
+  });
+
+  it('liquid respects the per-account flag', () => {
+    const accounts = [
+      { id: '1', type: 'bank' as const, liquid: true, inHand: false, goalTarget: null, balance: 30000_00 },
+      { id: '2', type: 'cash' as const, liquid: false, inHand: true, goalTarget: null, balance: 10000_00 },
+      { id: '3', type: 'other_asset' as const, liquid: true, inHand: false, goalTarget: null, balance: 5000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.liquid).toBe(35000_00); // only id: '1' and id: '3'
+  });
+
+  it('a non-liquid bank is excluded from liquid but included in iOwn', () => {
+    const accounts = [
+      { id: 'fixed-deposit', type: 'bank' as const, liquid: false, inHand: false, goalTarget: null, balance: 100000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.liquid).toBe(0);
+    expect(totals.online).toBe(100000_00);
+    expect(totals.iOwn).toBe(100000_00);
+    expect(totals.netWorth).toBe(100000_00);
+  });
+
+  it('payable reduces netWorth', () => {
+    const baseAccounts = [
+      { id: '1', type: 'bank' as const, liquid: true, inHand: false, goalTarget: null, balance: 50000_00 },
+    ];
+    const baseTotals = computeTotals(baseAccounts);
+    expect(baseTotals.netWorth).toBe(50000_00);
+    expect(baseTotals.iOwn).toBe(50000_00);
+    expect(baseTotals.iOwe).toBe(0);
+
+    const withDebt = [
+      ...baseAccounts,
+      { id: 'loan', type: 'payable' as const, liquid: false, inHand: false, goalTarget: null, balance: 20000_00 },
+    ];
+    const debtTotals = computeTotals(withDebt);
+    expect(debtTotals.iOwn).toBe(50000_00); // unchanged
+    expect(debtTotals.iOwe).toBe(20000_00);
+    expect(debtTotals.netWorth).toBe(30000_00); // reduced by 20000_00
+  });
+
+  it('keeps invested as type invested only while crypto is in iOwn', () => {
+    const accounts = [
+      { id: 'crypto-1', type: 'crypto' as const, liquid: false, inHand: false, goalTarget: null, balance: 40000_00 },
+      { id: 'mutual-fund', type: 'invested' as const, liquid: false, inHand: false, goalTarget: null, balance: 60000_00 },
+    ];
+    const totals = computeTotals(accounts);
+    expect(totals.invested).toBe(60000_00); // invested type only
+    expect(totals.iOwn).toBe(100000_00);   // both crypto + invested are assets in iOwn
+    expect(totals.assets).toBe(100000_00);
   });
 
   it('handles empty accounts', () => {
