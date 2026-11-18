@@ -221,6 +221,17 @@
   min-width: 0;
 }
 
+.ledgerStatRow {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 880px) {
+  .ledgerStatRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--space-12) !important;
+  }
+}
+
 /* ── Main Area (8 cols) ── */
 .mainCard {
   background: #ffffff;

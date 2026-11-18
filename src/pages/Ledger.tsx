@@ -1253,33 +1253,28 @@ export default function LedgerPage() {
             </div>
           </div>
 
-          {/* StatRow Beneath: 5 Stats */}
+          {/* StatRow Beneath: 4 Stats */}
           <div className={styles.statRowWrapper}>
-            <StatRow>
+            <StatRow className={styles.ledgerStatRow}>
+              <StatCard
+                label="I Own"
+                value={formatPaiseCompact(totals.iOwn)}
+                valueTitle={formatPaise(totals.iOwn).formatted}
+              />
               <StatCard
                 label="Invested"
                 value={formatPaiseCompact(totals.invested)}
                 valueTitle={formatPaise(totals.invested).formatted}
               />
               <StatCard
-                label="Assets"
-                value={formatPaiseCompact(totals.assets)}
-                valueTitle={formatPaise(totals.assets).formatted}
-              />
-              <StatCard
-                label="Owed to me"
+                label="Owed to Me"
                 value={formatPaiseCompact(totals.owedToMe)}
                 valueTitle={formatPaise(totals.owedToMe).formatted}
               />
               <StatCard
-                label="I owe"
+                label="I Owe"
                 value={formatPaiseCompact(totals.iOwe)}
                 valueTitle={formatPaise(totals.iOwe).formatted}
-              />
-              <StatCard
-                label="Net people"
-                value={formatPaiseCompact(totals.netPeople)}
-                valueTitle={formatPaise(totals.netPeople).formatted}
               />
             </StatRow>
           </div>
