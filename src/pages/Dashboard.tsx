@@ -880,16 +880,16 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* 3 Summary Stats (Owed to me, I owe, Net balance) */}
+            {/* 3 Summary Stats (I Own, I Owe, Net balance) */}
             <div className={styles.debtSummaryGrid}>
               <div className={styles.debtStatBox}>
-                <span className={styles.debtStatLabel}>Owed to me</span>
+                <span className={styles.debtStatLabel}>I Own</span>
                 <span className={styles.debtStatValGreen} title={owedCompact.full}>
                   {owedCompact.display}
                 </span>
               </div>
               <div className={styles.debtStatBox}>
-                <span className={styles.debtStatLabel}>I owe</span>
+                <span className={styles.debtStatLabel}>I Owe</span>
                 <span className={styles.debtStatValRed} title={iOweCompact.full}>
                   {iOweCompact.display}
                 </span>
