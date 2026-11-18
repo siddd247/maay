@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { exportAllData, importAllData, downloadAsFile } from '../logic/backup';
 import { db } from '../db';
 import { hashPin, isValidPin } from '../logic/pin';
@@ -9,6 +10,22 @@ export default function SettingsPage() {
   const [msg, setMsg] = useState('');
   const [pinInput, setPinInput] = useState('');
   const [pinMsg, setPinMsg] = useState('');
+
+  // Auto-lock timeout
+  const timeoutSetting = useLiveQuery(() => db.appSettings.get('lockTimeoutMinutes'), []);
+  const currentTimeout = timeoutSetting?.value !== undefined ? parseInt(timeoutSetting.value, 10) : 30;
+  const [timeoutMsg, setTimeoutMsg] = useState('');
+
+  const handleSetTimeout = async (minutes: number) => {
+    await db.appSettings.put({ key: 'lockTimeoutMinutes', value: minutes.toString() });
+    const label =
+      minutes === 0
+        ? 'Disabled (Never)'
+        : minutes < 60
+          ? `${minutes} minutes`
+          : `${minutes / 60} hour${minutes / 60 > 1 ? 's' : ''}`;
+    setTimeoutMsg(`Auto-lock timeout set to ${label}`);
+  };
 
   const handleExport = async () => {
     try {
@@ -105,6 +122,32 @@ export default function SettingsPage() {
           </button>
         </div>
         {pinMsg && <div className={styles.message}>{pinMsg}</div>}
+      </div>
+
+      {/* Auto-Lock Timeout */}
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>Auto-Lock Timeout</h2>
+        <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 'var(--sp-3)' }}>
+          Lock the app with PIN after a period of inactivity.
+        </p>
+        <div className={styles.btnRow}>
+          {[
+            { label: '15m', value: 15 },
+            { label: '30m', value: 30 },
+            { label: '1h', value: 60 },
+            { label: '4h', value: 240 },
+            { label: 'Never', value: 0 },
+          ].map((opt) => (
+            <button
+              key={opt.value}
+              className={`${styles.btn} ${currentTimeout === opt.value ? styles.btnPrimary : styles.btnSecondary}`}
+              onClick={() => handleSetTimeout(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {timeoutMsg && <div className={styles.message}>{timeoutMsg}</div>}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import PinLock from './components/pin/PinLock';
 import AppLayout from './components/layout/AppLayout';
@@ -15,11 +16,18 @@ const SettingsPage = lazy(() => import('./pages/Settings'));
 const TypeTestPage = lazy(() => import('./pages/TypeTest'));
 const UiKitPage = lazy(() => import('./pages/UiKit'));
 
-const LOCK_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+const DEFAULT_LOCK_TIMEOUT_MINUTES = 30; // 30 minutes default (increased from 5m)
 
 export default function App() {
   const [locked, setLocked] = useState(true);
   const [hasPinSet, setHasPinSet] = useState<boolean | null>(null);
+
+  // Inactivity auto-lock timeout setting (in minutes, 0 = Never)
+  const timeoutSetting = useLiveQuery(() => db.appSettings.get('lockTimeoutMinutes'), []);
+  const lockTimeoutMinutes =
+    timeoutSetting?.value !== undefined
+      ? parseInt(timeoutSetting.value, 10)
+      : DEFAULT_LOCK_TIMEOUT_MINUTES;
 
   useEffect(() => {
     db.appSettings.get('pinHash').then((setting) => {
@@ -34,13 +42,14 @@ export default function App() {
 
   // Lock after inactivity
   useEffect(() => {
-    if (locked) return;
+    if (locked || lockTimeoutMinutes === 0) return;
 
+    const timeoutMs = lockTimeoutMinutes * 60 * 1000;
     let timer: ReturnType<typeof setTimeout>;
 
     const reset = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => setLocked(true), LOCK_TIMEOUT_MS);
+      timer = setTimeout(() => setLocked(true), timeoutMs);
     };
 
     const events = ['mousedown', 'keydown', 'touchstart', 'scroll'] as const;
@@ -51,7 +60,7 @@ export default function App() {
       clearTimeout(timer);
       events.forEach((e) => window.removeEventListener(e, reset));
     };
-  }, [locked]);
+  }, [locked, lockTimeoutMinutes]);
 
   const handleUnlock = useCallback(() => {
     setLocked(false);
