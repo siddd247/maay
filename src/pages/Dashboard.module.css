@@ -1980,10 +1980,6 @@
 
 /* At viewport heights under 860px on desktop (e.g. 1366x768), scale down vertical padding and gaps so all sections fit without hiding any charts */
 @media (min-width: 1100px) and (max-height: 860px) {
-  .heroChartContainer {
-    display: none !important;
-  }
-
   .dashboardContainer {
     padding-top: var(--space-16);
     padding-bottom: var(--space-16);

@@ -46,7 +46,7 @@ export default function LinearTrendChart({
     const chart = chartInstance.current;
     const fontUi = typeof window !== 'undefined'
       ? getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() ||
-        '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif'
+      '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif'
       : '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
 
     const prefersReducedMotion = typeof window !== 'undefined' &&
@@ -141,14 +141,25 @@ export default function LinearTrendChart({
     };
 
     chart.setOption(options);
+    requestAnimationFrame(() => {
+      if (chartInstance.current && !chartInstance.current.isDisposed()) {
+        chartInstance.current.resize();
+      }
+    });
 
     const resizeObserver = new ResizeObserver(() => {
-      chart.resize();
+      if (chartInstance.current && !chartInstance.current.isDisposed()) {
+        chartInstance.current.resize();
+      }
     });
     resizeObserver.observe(containerRef.current);
 
     return () => {
       resizeObserver.disconnect();
+      if (chartInstance.current) {
+        chartInstance.current.dispose();
+        chartInstance.current = null;
+      }
     };
   }, [data, height, accentColor, gradientStart, gradientMiddle, gradientEnd, showBaseline]);
 
@@ -163,3 +174,4 @@ export default function LinearTrendChart({
     />
   );
 }
+

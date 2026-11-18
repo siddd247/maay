@@ -491,8 +491,8 @@ export default function DashboardPage() {
           const timeLabel = isOverdue
             ? 'Overdue'
             : isDueToday
-            ? 'Today'
-            : formatShortDate(due.dueDate);
+              ? 'Today'
+              : formatShortDate(due.dueDate);
           const typeLabel = personAcc.type === 'receivable' ? 'Receivable' : 'Payable';
 
           items.push({
@@ -1375,8 +1375,8 @@ export default function DashboardPage() {
                   previewTxn.type === 'income'
                     ? styles.previewAmtGreen
                     : previewTxn.type === 'expense'
-                    ? styles.previewAmtRed
-                    : styles.previewAmtCharcoal
+                      ? styles.previewAmtRed
+                      : styles.previewAmtCharcoal
                 }
               >
                 {previewTxn.type === 'income' ? '+' : previewTxn.type === 'expense' ? '-' : ''}
