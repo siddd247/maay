@@ -274,6 +274,9 @@ export interface PersonSummary {
   entries: number;      // count of non-deleted entries
 }
 
+/**
+ * @deprecated Use getPersonSummary instead which accounts for account.openingBalance and due dates.
+ */
 export function computePersonSummary(
   entries: Pick<PersonEntry, 'direction' | 'amount' | 'deletedAt'>[],
   accountType: 'receivable' | 'payable',
@@ -301,6 +304,172 @@ export function computePersonSummary(
     balance,
     entries: count,
   };
+}
+
+export interface PersonHistoryRow {
+  id: string | undefined;
+  date: string;
+  note: string | null;
+  direction: 'in' | 'out';
+  kind: 'opening' | 'lent' | 'borrowed' | 'repaid';
+  amount: number;
+  dueDate: string | null;
+  runningBalance: number;
+}
+
+/**
+ * Returns person account history newest first, with a synthetic Opening balance row last.
+ * Kind rules:
+ * - receivable: direction 'out' = 'lent' (balance up), direction 'in' = 'repaid' (balance down)
+ * - payable: direction 'in' = 'borrowed' (balance up), direction 'out' = 'repaid' (balance down)
+ */
+export function getPersonHistory(
+  account: Pick<Account, 'type' | 'openingBalance' | 'createdAt'>,
+  entries: Pick<PersonEntry, 'id' | 'date' | 'note' | 'direction' | 'amount' | 'dueDate' | 'createdAt' | 'deletedAt'>[],
+): PersonHistoryRow[] {
+  const activeEntries = entries.filter(e => !e.deletedAt);
+
+  // Chronological sort: date ASC, createdAt ASC, id ASC
+  const sorted = [...activeEntries].sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    const createdA = a.createdAt || '';
+    const createdB = b.createdAt || '';
+    if (createdA !== createdB) return createdA.localeCompare(createdB);
+    return (a.id || '').localeCompare(b.id || '');
+  });
+
+  const isReceivable = account.type === 'receivable';
+  let currentBalance = account.openingBalance;
+  const rows: PersonHistoryRow[] = [];
+
+  for (const e of sorted) {
+    let kind: 'lent' | 'borrowed' | 'repaid';
+    if (isReceivable) {
+      if (e.direction === 'out') {
+        kind = 'lent';
+        currentBalance += e.amount;
+      } else {
+        kind = 'repaid';
+        currentBalance -= e.amount;
+      }
+    } else {
+      if (e.direction === 'in') {
+        kind = 'borrowed';
+        currentBalance += e.amount;
+      } else {
+        kind = 'repaid';
+        currentBalance -= e.amount;
+      }
+    }
+
+    rows.push({
+      id: e.id,
+      date: e.date,
+      note: e.note ?? null,
+      direction: e.direction,
+      kind,
+      amount: e.amount,
+      dueDate: e.dueDate ?? null,
+      runningBalance: currentBalance,
+    });
+  }
+
+  // Reverse to newest first
+  rows.reverse();
+
+  // Synthetic Opening balance row at the very bottom
+  const openingRow: PersonHistoryRow = {
+    id: undefined,
+    date: account.createdAt ? account.createdAt.slice(0, 10) : '',
+    note: 'Opening balance',
+    direction: isReceivable ? 'out' : 'in',
+    kind: 'opening',
+    amount: Math.abs(account.openingBalance),
+    dueDate: null,
+    runningBalance: account.openingBalance,
+  };
+
+  rows.push(openingRow);
+  return rows;
+}
+
+export interface PersonDetailedSummary {
+  opening: number;
+  totalLentOrBorrowed: number;
+  totalRepaid: number;
+  remaining: number;
+  nextDueDate: string | null;
+  status: 'settled' | 'pending' | 'overdue';
+  overpaid?: boolean;
+}
+
+/**
+ * Computes detailed person summary including opening balance and due dates.
+ * Invariant: totalLentOrBorrowed - totalRepaid === remaining
+ */
+export function getPersonSummary(
+  account: Pick<Account, 'type' | 'openingBalance'>,
+  entries: Pick<PersonEntry, 'direction' | 'amount' | 'dueDate' | 'deletedAt'>[],
+  today: string,
+): PersonDetailedSummary {
+  const isReceivable = account.type === 'receivable';
+  const remaining = isReceivable
+    ? computeReceivableBalance(account, entries)
+    : computePayableBalance(account, entries);
+
+  let totalOut = 0;
+  let totalIn = 0;
+  const activeDueDates: string[] = [];
+  let hasOverdueEntry = false;
+
+  for (const e of entries) {
+    if (e.deletedAt) continue;
+    if (e.direction === 'out') totalOut += e.amount;
+    else totalIn += e.amount;
+
+    if (e.dueDate) {
+      activeDueDates.push(e.dueDate);
+      if (e.dueDate < today) {
+        hasOverdueEntry = true;
+      }
+    }
+  }
+
+  const additionalLentOrBorrowed = isReceivable ? totalOut : totalIn;
+  const totalRepaid = isReceivable ? totalIn : totalOut;
+  const totalLentOrBorrowed = account.openingBalance + additionalLentOrBorrowed;
+
+  let status: 'settled' | 'pending' | 'overdue';
+  let nextDueDate: string | null = null;
+  let overpaid = false;
+
+  if (remaining === 0) {
+    status = 'settled';
+  } else if (remaining < 0) {
+    status = 'settled';
+    overpaid = true;
+  } else {
+    status = hasOverdueEntry ? 'overdue' : 'pending';
+    if (activeDueDates.length > 0) {
+      activeDueDates.sort((a, b) => a.localeCompare(b));
+      nextDueDate = activeDueDates[0];
+    }
+  }
+
+  const result: PersonDetailedSummary = {
+    opening: account.openingBalance,
+    totalLentOrBorrowed,
+    totalRepaid,
+    remaining,
+    nextDueDate,
+    status,
+  };
+
+  if (overpaid) {
+    result.overpaid = true;
+  }
+
+  return result;
 }
 
 /* ── Group Accounts by Class ── */

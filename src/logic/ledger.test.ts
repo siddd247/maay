@@ -10,6 +10,8 @@ import {
   computePeriodSummary,
   groupByCategory,
   computePersonSummary,
+  getPersonHistory,
+  getPersonSummary,
   groupAccountsByClass,
   computeNetWorthChange,
   computeMonthStats,
@@ -868,6 +870,317 @@ describe('getAccountHistory', () => {
     // Newest row's runningBalance must equal computeAccountBalance
     expect(history[0].runningBalance).toBe(derivedBalance);
     expect(history[0].runningBalance).toBe(10000_00 + 4500_00 - 1200_00 - 2000_00); // 11300_00
+  });
+});
+
+describe('getPersonHistory', () => {
+  const pAccount = {
+    id: 'p1',
+    type: 'receivable' as const,
+    openingBalance: 5000_00,
+    createdAt: '2026-10-01T10:00:00Z',
+  };
+
+  it('handles opening balance only', () => {
+    const history = getPersonHistory(pAccount, []);
+    expect(history).toHaveLength(1);
+    expect(history[0]).toEqual({
+      id: undefined,
+      date: '2026-10-01',
+      note: 'Opening balance',
+      direction: 'out',
+      kind: 'opening',
+      amount: 5000_00,
+      dueDate: null,
+      runningBalance: 5000_00,
+    });
+  });
+
+  it('computes opening + lent correctly', () => {
+    const entries = [
+      {
+        id: 'e1',
+        date: '2026-10-05',
+        note: 'Extra loan',
+        direction: 'out' as const,
+        amount: 2000_00,
+        dueDate: '2026-11-01',
+        createdAt: '2026-10-05T12:00:00Z',
+        deletedAt: null,
+      },
+    ];
+    const history = getPersonHistory(pAccount, entries);
+    expect(history).toHaveLength(2);
+    // Newest first
+    expect(history[0]).toEqual({
+      id: 'e1',
+      date: '2026-10-05',
+      note: 'Extra loan',
+      direction: 'out',
+      kind: 'lent',
+      amount: 2000_00,
+      dueDate: '2026-11-01',
+      runningBalance: 7000_00,
+    });
+    // Opening balance row last
+    expect(history[1].kind).toBe('opening');
+    expect(history[1].runningBalance).toBe(5000_00);
+  });
+
+  it('computes partial repayment correctly', () => {
+    const entries = [
+      {
+        id: 'e1',
+        date: '2026-10-05',
+        note: 'Lent',
+        direction: 'out' as const,
+        amount: 2000_00,
+        dueDate: null,
+        createdAt: '2026-10-05T12:00:00Z',
+        deletedAt: null,
+      },
+      {
+        id: 'e2',
+        date: '2026-10-10',
+        note: 'Part repayment',
+        direction: 'in' as const,
+        amount: 3000_00,
+        dueDate: null,
+        createdAt: '2026-10-10T14:00:00Z',
+        deletedAt: null,
+      },
+    ];
+    const history = getPersonHistory(pAccount, entries);
+    expect(history).toHaveLength(3);
+    // Newest first is e2
+    expect(history[0].id).toBe('e2');
+    expect(history[0].kind).toBe('repaid');
+    expect(history[0].runningBalance).toBe(4000_00); // 5000 + 2000 - 3000
+
+    expect(history[1].id).toBe('e1');
+    expect(history[1].runningBalance).toBe(7000_00);
+
+    expect(history[2].kind).toBe('opening');
+    expect(history[2].runningBalance).toBe(5000_00);
+  });
+
+  it('excludes soft-deleted entries', () => {
+    const entries = [
+      {
+        id: 'e1',
+        date: '2026-10-05',
+        note: 'Deleted loan',
+        direction: 'out' as const,
+        amount: 2000_00,
+        dueDate: null,
+        createdAt: '2026-10-05T12:00:00Z',
+        deletedAt: '2026-10-06T10:00:00Z',
+      },
+    ];
+    const history = getPersonHistory(pAccount, entries);
+    expect(history).toHaveLength(1);
+    expect(history[0].kind).toBe('opening');
+  });
+
+  it('orders same-date entries by createdAt then id', () => {
+    const entries = [
+      {
+        id: 'e2',
+        date: '2026-10-05',
+        note: 'Second',
+        direction: 'out' as const,
+        amount: 1000_00,
+        dueDate: null,
+        createdAt: '2026-10-05T14:00:00Z',
+        deletedAt: null,
+      },
+      {
+        id: 'e1',
+        date: '2026-10-05',
+        note: 'First',
+        direction: 'out' as const,
+        amount: 500_00,
+        dueDate: null,
+        createdAt: '2026-10-05T10:00:00Z',
+        deletedAt: null,
+      },
+    ];
+    const history = getPersonHistory(pAccount, entries);
+    // Reversed (newest first): e2, then e1, then opening
+    expect(history[0].id).toBe('e2');
+    expect(history[0].runningBalance).toBe(6500_00); // 5000 + 500 + 1000
+    expect(history[1].id).toBe('e1');
+    expect(history[1].runningBalance).toBe(5500_00); // 5000 + 500
+    expect(history[2].kind).toBe('opening');
+  });
+
+  it('handles payable direction mapping: in = borrowed, out = repaid', () => {
+    const payableAcc = {
+      type: 'payable' as const,
+      openingBalance: 3000_00,
+      createdAt: '2026-10-01',
+    };
+    const entries = [
+      {
+        id: 'e1',
+        date: '2026-10-04',
+        note: 'Borrowed more',
+        direction: 'in' as const,
+        amount: 2000_00,
+        dueDate: null,
+        createdAt: '2026-10-04',
+        deletedAt: null,
+      },
+      {
+        id: 'e2',
+        date: '2026-10-08',
+        note: 'Paid back',
+        direction: 'out' as const,
+        amount: 1500_00,
+        dueDate: null,
+        createdAt: '2026-10-08',
+        deletedAt: null,
+      },
+    ];
+    const history = getPersonHistory(payableAcc, entries);
+    expect(history[0].id).toBe('e2');
+    expect(history[0].kind).toBe('repaid');
+    expect(history[0].runningBalance).toBe(3500_00); // 3000 + 2000 - 1500
+
+    expect(history[1].id).toBe('e1');
+    expect(history[1].kind).toBe('borrowed');
+    expect(history[1].runningBalance).toBe(5000_00); // 3000 + 2000
+  });
+
+  it('guarantees final running balance === computed balance for both types', () => {
+    const recEntries = [
+      { id: '1', date: '2026-10-02', note: null, direction: 'out' as const, amount: 2000_00, dueDate: null, createdAt: '1', deletedAt: null },
+      { id: '2', date: '2026-10-04', note: null, direction: 'in' as const, amount: 1500_00, dueDate: null, createdAt: '2', deletedAt: null },
+    ];
+    const recHistory = getPersonHistory(pAccount, recEntries);
+    expect(recHistory[0].runningBalance).toBe(computeReceivableBalance(pAccount, recEntries));
+
+    const payAcc = { type: 'payable' as const, openingBalance: 4000_00, createdAt: '2026-10-01' };
+    const payEntries = [
+      { id: '1', date: '2026-10-02', note: null, direction: 'in' as const, amount: 1000_00, dueDate: null, createdAt: '1', deletedAt: null },
+      { id: '2', date: '2026-10-05', note: null, direction: 'out' as const, amount: 2500_00, dueDate: null, createdAt: '2', deletedAt: null },
+    ];
+    const payHistory = getPersonHistory(payAcc, payEntries);
+    expect(payHistory[0].runningBalance).toBe(computePayableBalance(payAcc, payEntries));
+  });
+});
+
+describe('getPersonSummary', () => {
+  const pAccount = {
+    type: 'receivable' as const,
+    openingBalance: 5000_00,
+  };
+  const today = '2026-11-15';
+
+  it('handles opening balance only', () => {
+    const summary = getPersonSummary(pAccount, [], today);
+    expect(summary.opening).toBe(5000_00);
+    expect(summary.totalLentOrBorrowed).toBe(5000_00);
+    expect(summary.totalRepaid).toBe(0);
+    expect(summary.remaining).toBe(5000_00);
+    expect(summary.status).toBe('pending');
+    expect(summary.nextDueDate).toBeNull();
+    expect(summary.totalLentOrBorrowed - summary.totalRepaid).toBe(summary.remaining);
+  });
+
+  it('handles opening + lent', () => {
+    const entries = [
+      { direction: 'out' as const, amount: 2000_00, dueDate: '2026-11-20', deletedAt: null },
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.totalLentOrBorrowed).toBe(7000_00);
+    expect(summary.totalRepaid).toBe(0);
+    expect(summary.remaining).toBe(7000_00);
+    expect(summary.nextDueDate).toBe('2026-11-20');
+    expect(summary.status).toBe('pending');
+    expect(summary.totalLentOrBorrowed - summary.totalRepaid).toBe(summary.remaining);
+  });
+
+  it('handles partial repayment', () => {
+    const entries = [
+      { direction: 'out' as const, amount: 2000_00, dueDate: '2026-11-25', deletedAt: null },
+      { direction: 'in' as const, amount: 3000_00, dueDate: null, deletedAt: null },
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.totalLentOrBorrowed).toBe(7000_00);
+    expect(summary.totalRepaid).toBe(3000_00);
+    expect(summary.remaining).toBe(4000_00);
+    expect(summary.status).toBe('pending');
+    expect(summary.nextDueDate).toBe('2026-11-25');
+    expect(summary.totalLentOrBorrowed - summary.totalRepaid).toBe(summary.remaining);
+  });
+
+  it('handles full settle: remaining 0, status settled', () => {
+    const entries = [
+      { direction: 'in' as const, amount: 5000_00, dueDate: null, deletedAt: null },
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.remaining).toBe(0);
+    expect(summary.status).toBe('settled');
+    expect(summary.nextDueDate).toBeNull();
+    expect(summary.totalLentOrBorrowed - summary.totalRepaid).toBe(summary.remaining);
+  });
+
+  it('handles overpaid: remaining < 0, status settled, overpaid: true', () => {
+    const entries = [
+      { direction: 'in' as const, amount: 6000_00, dueDate: null, deletedAt: null },
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.remaining).toBe(-1000_00);
+    expect(summary.status).toBe('settled');
+    expect(summary.overpaid).toBe(true);
+    expect(summary.nextDueDate).toBeNull();
+    expect(summary.totalLentOrBorrowed - summary.totalRepaid).toBe(summary.remaining);
+  });
+
+  it('handles overdue: due date before today with remaining > 0', () => {
+    const entries = [
+      { direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-10', deletedAt: null }, // Nov 10 < Nov 15
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.remaining).toBe(6000_00);
+    expect(summary.status).toBe('overdue');
+    expect(summary.nextDueDate).toBe('2026-11-10');
+  });
+
+  it('is not overdue when settled even if due date passed', () => {
+    const entries = [
+      { direction: 'out' as const, amount: 1000_00, dueDate: '2026-11-10', deletedAt: null },
+      { direction: 'in' as const, amount: 6000_00, dueDate: null, deletedAt: null },
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.remaining).toBe(0);
+    expect(summary.status).toBe('settled');
+    expect(summary.nextDueDate).toBeNull();
+  });
+
+  it('excludes soft-deleted entries from summary', () => {
+    const entries = [
+      { direction: 'in' as const, amount: 5000_00, dueDate: null, deletedAt: '2026-11-01' },
+      { direction: 'out' as const, amount: 2000_00, dueDate: '2026-11-10', deletedAt: '2026-11-01' },
+    ];
+    const summary = getPersonSummary(pAccount, entries, today);
+    expect(summary.remaining).toBe(5000_00);
+    expect(summary.status).toBe('pending');
+    expect(summary.totalRepaid).toBe(0);
+  });
+
+  it('re-uses computeReceivableBalance and computePayableBalance accurately', () => {
+    const payAcc = { type: 'payable' as const, openingBalance: 10000_00 };
+    const payEntries = [
+      { direction: 'in' as const, amount: 2000_00, dueDate: null, deletedAt: null },
+      { direction: 'out' as const, amount: 5000_00, dueDate: null, deletedAt: null },
+    ];
+    const paySummary = getPersonSummary(payAcc, payEntries, today);
+    expect(paySummary.remaining).toBe(computePayableBalance(payAcc, payEntries));
+    expect(paySummary.totalLentOrBorrowed).toBe(12000_00);
+    expect(paySummary.totalRepaid).toBe(5000_00);
+    expect(paySummary.totalLentOrBorrowed - paySummary.totalRepaid).toBe(paySummary.remaining);
   });
 });
 
