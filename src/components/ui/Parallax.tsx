@@ -1,9 +1,10 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useContext } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useScroll } from 'framer-motion';
-import { useReducedMotionSafe, SPRINGS } from '../../lib/motion';
+import { useReducedMotionSafe, ScrollContainerContext } from '../../lib/motion';
 
 /**
  * Desktop-only pointer tilt/shift (max 4px translate, 0 rotation, eased with spring)
+ * Features multi-layer depth (content vs background) for authentic 3D parallax.
  * Disabled on touch and when prefers-reduced-motion is active.
  * Pauses when the tab is hidden.
  */
@@ -12,8 +13,21 @@ export function usePointerShift() {
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
 
-  const springX = useSpring(rawX, SPRINGS.spring);
-  const springY = useSpring(rawY, SPRINGS.spring);
+  const springX = useSpring(rawX, {
+    stiffness: 300,
+    damping: 30,
+    mass: 0.6,
+  });
+  const springY = useSpring(rawY, {
+    stiffness: 300,
+    damping: 30,
+    mass: 0.6,
+  });
+
+  const contentX = useTransform(springX, (val) => val * 0.65);
+  const contentY = useTransform(springY, (val) => val * 0.65);
+  const bgX = useTransform(springX, (val) => val * 1.35);
+  const bgY = useTransform(springY, (val) => val * 1.35);
 
   const [isPointerFine, setIsPointerFine] = useState(false);
 
@@ -44,7 +58,14 @@ export function usePointerShift() {
     rawY.set(0);
   };
 
-  // Reset when document is hidden
+  // Reset when reduced motion becomes active or document is hidden
+  useEffect(() => {
+    if (shouldReduce) {
+      rawX.set(0);
+      rawY.set(0);
+    }
+  }, [shouldReduce, rawX, rawY]);
+
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.hidden) {
@@ -57,8 +78,12 @@ export function usePointerShift() {
   }, [rawX, rawY]);
 
   return {
-    x: shouldReduce || !isPointerFine ? 0 : springX,
-    y: shouldReduce || !isPointerFine ? 0 : springY,
+    x: springX,
+    y: springY,
+    contentX,
+    contentY,
+    bgX,
+    bgY,
     onPointerMove: handlePointerMove,
     onPointerLeave: handlePointerLeave,
   };
@@ -81,7 +106,8 @@ export function ParallaxPageHeader({
 }) {
   const shouldReduce = useReducedMotionSafe();
   const headerRef = useRef<HTMLDivElement>(null);
-  const { scrollY } = useScroll();
+  const scrollContainerRef = useContext(ScrollContainerContext);
+  const { scrollY } = useScroll(scrollContainerRef.current ? { container: scrollContainerRef } : undefined);
 
   const y = useTransform(scrollY, [0, 100], [0, shouldReduce ? 0 : -8]);
   const opacity = useTransform(scrollY, [0, 120], [1, shouldReduce ? 1 : 0.88]);

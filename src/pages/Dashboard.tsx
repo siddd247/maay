@@ -1,7 +1,7 @@
-import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
-import { motion, AnimatePresence, useScroll, useTransform, animate } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform, useSpring, animate } from 'framer-motion';
 import {
   Search,
   Bell,
@@ -46,6 +46,7 @@ import Sheet from '../components/ui/Sheet';
 import TransactionForm from '../components/ledger/TransactionForm';
 import {
   useReducedMotionSafe,
+  ScrollContainerContext,
   fadeUpVariants,
   badgePopVariants,
   listItemVariants,
@@ -262,9 +263,28 @@ export default function DashboardPage() {
   }, []);
 
   const heroPointer = usePointerShift();
-  const { scrollY } = useScroll();
-  const heroContentY = useTransform(scrollY, [0, 200], [0, shouldReduceMotion ? 0 : 12]);
-  const heroBgY = useTransform(scrollY, [0, 200], [0, shouldReduceMotion ? 0 : 8]);
+  const scrollContainerRef = useContext(ScrollContainerContext);
+  const { scrollY } = useScroll({ container: scrollContainerRef });
+
+  // Spring-smoothed scroll parallax for butter-like physical motion on scroll
+  const rawHeroContentY = useTransform(scrollY, [0, 260], [0, shouldReduceMotion ? 0 : 12]);
+  const rawHeroBgY = useTransform(scrollY, [0, 260], [0, shouldReduceMotion ? 0 : 20]);
+  const heroContentY = useSpring(rawHeroContentY, { stiffness: 260, damping: 28, mass: 0.5 });
+  const heroBgY = useSpring(rawHeroBgY, { stiffness: 220, damping: 28, mass: 0.6 });
+
+  // Combine pointer depth and scroll transforms for authentic 3D spatial parallax
+  const heroCombinedContentY = useTransform(
+    [heroContentY, heroPointer.contentY],
+    ([sY, pY]: number[]) => sY + pY
+  );
+  const heroCombinedBgY = useTransform(
+    [heroBgY, heroPointer.bgY],
+    ([sY, pY]: number[]) => sY + pY
+  );
+
+  const rawHeaderY = useTransform(scrollY, [0, 90], [0, shouldReduceMotion ? 0 : -4]);
+  const rawHeaderOpacity = useTransform(scrollY, [0, 140], [1, shouldReduceMotion ? 1 : 0.94]);
+  const headerY = useSpring(rawHeaderY, { stiffness: 300, damping: 30 });
 
   const [isConfirmingSleep, setIsConfirmingSleep] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -904,8 +924,11 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ── Top Header Row with Search Pill & Action Icons ── */}
-      <header className={styles.topHeader}>
+      {/* ── Top Header Row with Search Pill & Action Icons (Smooth Scroll Parallax) ── */}
+      <motion.header
+        className={styles.topHeader}
+        style={{ y: headerY, opacity: rawHeaderOpacity }}
+      >
         <div className={styles.searchBar}>
           <Search size={15} strokeWidth={1.5} className={styles.searchIcon} />
           <input
@@ -939,7 +962,7 @@ export default function DashboardPage() {
             triggerRef={bellButtonRef}
           />
         </div>
-      </header>
+      </motion.header>
 
       {/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos + Week) ── */}
       <motion.div
@@ -959,11 +982,11 @@ export default function DashboardPage() {
           >
             <motion.div
               className={styles.heroParallaxBg}
-              style={{ x: heroPointer.x, y: heroBgY }}
+              style={{ x: heroPointer.bgX, y: heroCombinedBgY }}
             />
             <motion.div
               className={styles.heroInnerContent}
-              style={{ x: heroPointer.x, y: heroContentY }}
+              style={{ x: heroPointer.contentX, y: heroCombinedContentY }}
             >
               {/* Header: Title "Total Balance", Subtitle "Available for use", Currency Selector Pill on right */}
               <div className={styles.heroTopRow}>
@@ -1160,9 +1183,16 @@ export default function DashboardPage() {
                     {Array.from({ length: 6 }).map((_, i) => {
                       const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
                       return (
-                        <div
+                        <motion.div
                           key={i}
                           className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
+                          initial={shouldAnimateEntrance ? { scaleY: 0.3, opacity: 0 } : false}
+                          animate={{ scaleY: 1, opacity: 1 }}
+                          transition={{
+                            delay: shouldReduceMotion ? 0 : 0.08 + i * 0.04,
+                            duration: 0.28,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
                         />
                       );
                     })}

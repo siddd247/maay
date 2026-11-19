@@ -1,3 +1,4 @@
+import { createContext, type RefObject } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { Transition, Variants } from 'framer-motion';
 
@@ -5,6 +6,12 @@ import type { Transition, Variants } from 'framer-motion';
  * Maay Motion System - iOS-like, calm, snappy, 60fps
  * Hardware accelerated: Animate ONLY transform and opacity.
  */
+
+/**
+ * Shared scroll container context so useScroll({ container }) can listen
+ * to the actual scrolling element (.contentShell) instead of window.
+ */
+export const ScrollContainerContext = createContext<RefObject<HTMLElement | null>>({ current: null });
 
 export const DURATIONS = {
   fast: 0.15,

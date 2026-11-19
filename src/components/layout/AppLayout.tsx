@@ -21,7 +21,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import PageSkeletonFallback from '../ui/PageSkeletonFallback';
-import { useReducedMotionSafe, SPRINGS, DURATIONS, EASINGS } from '../../lib/motion';
+import { useReducedMotionSafe, ScrollContainerContext, SPRINGS, DURATIONS, EASINGS } from '../../lib/motion';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
@@ -200,20 +200,22 @@ export default function AppLayout() {
 
         {/* ── Main Content Shell fills rest with min-width: 0 ── */}
         <main className={styles.contentShell} ref={contentShellRef}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={location.pathname}
-              variants={pageVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              className={styles.pageMotionWrapper}
-            >
-              <Suspense fallback={<PageSkeletonFallback />}>
-                <Outlet />
-              </Suspense>
-            </motion.div>
-          </AnimatePresence>
+          <ScrollContainerContext.Provider value={contentShellRef}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={location.pathname}
+                variants={pageVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className={styles.pageMotionWrapper}
+              >
+                <Suspense fallback={<PageSkeletonFallback />}>
+                  <Outlet />
+                </Suspense>
+              </motion.div>
+            </AnimatePresence>
+          </ScrollContainerContext.Provider>
         </main>
 
         {/* ── Mobile Responsive Bottom Tab Bar ── */}
