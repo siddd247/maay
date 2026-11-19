@@ -638,37 +638,16 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 150ms ease;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   outline: none;
   box-sizing: border-box;
 }
 
-.peopleList:hover,
-.peopleList:focus,
-.peopleList:focus-within {
-  scrollbar-color: #C9C1B6 transparent;
-}
-
 .peopleList::-webkit-scrollbar {
-  width: 5px;
-}
-
-.peopleList::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.peopleList::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 4px;
-  transition: background-color 150ms ease;
-}
-
-.peopleList:hover::-webkit-scrollbar-thumb,
-.peopleList:focus::-webkit-scrollbar-thumb,
-.peopleList:focus-within::-webkit-scrollbar-thumb {
-  background: #C9C1B6;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .peopleListFadeBottom {
@@ -891,35 +870,15 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 150ms ease;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   outline: none;
 }
 
-.todayTasksList:hover,
-.todayTasksList:focus,
-.todayTasksList:focus-within {
-  scrollbar-color: #C9C1B6 transparent;
-}
-
 .todayTasksList::-webkit-scrollbar {
-  width: 5px;
-}
-
-.todayTasksList::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.todayTasksList::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 4px;
-}
-
-.todayTasksList:hover::-webkit-scrollbar-thumb,
-.todayTasksList:focus::-webkit-scrollbar-thumb,
-.todayTasksList:focus-within::-webkit-scrollbar-thumb {
-  background: #C9C1B6;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .miniTaskRow {
@@ -1209,6 +1168,14 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.recentSleepSection::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .recentSleepSectionTitle {
@@ -1267,35 +1234,15 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 150ms ease;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   outline: none;
 }
 
-.recentTxnList:hover,
-.recentTxnList:focus,
-.recentTxnList:focus-within {
-  scrollbar-color: #C9C1B6 transparent;
-}
-
 .recentTxnList::-webkit-scrollbar {
-  width: 5px;
-}
-
-.recentTxnList::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.recentTxnList::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 4px;
-}
-
-.recentTxnList:hover::-webkit-scrollbar-thumb,
-.recentTxnList:focus::-webkit-scrollbar-thumb,
-.recentTxnList:focus-within::-webkit-scrollbar-thumb {
-  background: #C9C1B6;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .recentTxnRow {
@@ -1540,35 +1487,15 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 150ms ease;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   outline: none;
 }
 
-.todoListContainer:hover,
-.todoListContainer:focus,
-.todoListContainer:focus-within {
-  scrollbar-color: #C9C1B6 transparent;
-}
-
 .todoListContainer::-webkit-scrollbar {
-  width: 5px;
-}
-
-.todoListContainer::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.todoListContainer::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 4px;
-}
-
-.todoListContainer:hover::-webkit-scrollbar-thumb,
-.todoListContainer:focus::-webkit-scrollbar-thumb,
-.todoListContainer:focus-within::-webkit-scrollbar-thumb {
-  background: #C9C1B6;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .todoItemRow {
