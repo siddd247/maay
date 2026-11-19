@@ -557,7 +557,7 @@
 }
 
 .fundsTopSection {
-  padding: 14px 6% 12px 6%; /* ~6% card width inner padding */
+  padding: 24px 6% 24px 6%; /* ~6% card width inner padding, equal 24px above and below (+22px total height) */
   display: flex;
   flex-direction: column;
 }
