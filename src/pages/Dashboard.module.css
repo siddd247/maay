@@ -313,8 +313,7 @@
 
 .heroTopRow,
 .heroBigAmount,
-.heroNestedWhite,
-.heroChartContainer {
+.heroNestedWhite {
   position: relative;
   z-index: 1;
 }
@@ -506,21 +505,6 @@
   height: 14px;
   background: rgba(0, 0, 0, 0.1);
   margin: 0 auto;
-}
-
-/* 20px between nested card and "6-Month Net Worth Trend"; 12px between label and chart */
-.heroChartContainer {
-  margin-top: var(--space-20); /* 20px between nested card and trend */
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12); /* 12px between label and chart */
-}
-
-.chartHeaderTiny {
-  font-family: var(--font-title);
-  font-size: var(--text-caption);
-  color: rgba(255, 255, 255, 0.7);
-  font-weight: 500;
 }
 
 /* ── 2. PEOPLE & DEBTS ── */
@@ -2112,11 +2096,6 @@
 
   .heroBigAmount {
     margin-bottom: var(--space-12);
-  }
-
-  .heroChartContainer {
-    margin-top: var(--space-12);
-    gap: 6px;
   }
 
   .colRoutine .taskOverviewRow {

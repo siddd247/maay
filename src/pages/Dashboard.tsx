@@ -39,8 +39,6 @@ import {
 } from '../logic/ledger';
 import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
 import { computeDailySleepSummary } from '../logic/sleep';
-import LazyLinearTrendChart from '../components/charts/LazyLinearTrendChart';
-import type { TrendPoint } from '../components/charts/LinearTrendChart';
 import NotificationsPopover, { type NotificationItem } from '../components/notifications/NotificationsPopover';
 import { PageSkeletonFallback } from '../components/ui';
 import Sheet from '../components/ui/Sheet';
@@ -150,7 +148,6 @@ export default function DashboardPage() {
   const rawSleepQuery = useLiveQuery(() => db.sleepSessions.filter(s => !s.deletedAt).toArray(), []);
   const rawVacationQuery = useLiveQuery(() => db.vacationDays.toArray(), []);
   const rawSettingsQuery = useLiveQuery(() => db.appSettings.toArray(), []);
-  const rawSnapshotsQuery = useLiveQuery(() => db.netWorthSnapshots.toArray(), []);
 
   const isLoaded =
     rawAccountsQuery !== undefined &&
@@ -168,7 +165,6 @@ export default function DashboardPage() {
   const rawSleep = rawSleepQuery ?? [];
   const rawVacation = rawVacationQuery ?? [];
   const rawSettings = rawSettingsQuery ?? [];
-  const rawSnapshots = rawSnapshotsQuery ?? [];
 
   // Compact Preview & Quick Entry States
   const [previewTxn, setPreviewTxn] = useState<Transaction | null>(null);
@@ -683,41 +679,6 @@ export default function DashboardPage() {
   const iOweCompact = formatIndianCompactPaise(iOwePaise);
   const netDebtCompact = formatIndianCompactPaise(netDebtPaise);
 
-  // 6. Linear Net Worth Trend Data (Clean minimal linear chart with accent gradient)
-  const netWorthTrendData = useMemo<TrendPoint[]>(() => {
-    const sortedSnapshots = [...rawSnapshots].sort((a, b) => a.date.localeCompare(b.date));
-    if (sortedSnapshots.length >= 2) {
-      return sortedSnapshots.slice(-14).map(s => ({
-        label: formatShortDate(s.date),
-        value: s.netWorth / 100,
-        formatted: formatPaise(s.netWorth).formatted,
-      }));
-    }
-    if (isDemoMode) {
-      return [
-        { label: 'Jun', value: 180000, formatted: '₹1,80,000' },
-        { label: 'Jul', value: 195000, formatted: '₹1,95,000' },
-        { label: 'Aug', value: 210000, formatted: '₹2,10,000' },
-        { label: 'Sep', value: 225000, formatted: '₹2,25,000' },
-        { label: 'Oct', value: 238000, formatted: '₹2,38,000' },
-        { label: 'Nov', value: 245000, formatted: '₹2,45,000' },
-      ];
-    }
-    // Realistic smooth trend curve leading to current net worth
-    const currentRupees = nwPaise / 100;
-    const dayLabels = ['13 Nov', '14 Nov', '15 Nov', '16 Nov', '17 Nov', '18 Nov', '19 Nov'];
-    const variance = Math.max(Math.abs(currentRupees) * 0.08, 500);
-    const offsets = [-variance * 0.8, -variance * 0.4, -variance * 0.6, -variance * 0.2, -variance * 0.3, -variance * 0.1, 0];
-    return dayLabels.map((day, i) => {
-      const val = Math.round(currentRupees + offsets[i]);
-      return {
-        label: day,
-        value: val,
-        formatted: formatPaise(val * 100).formatted,
-      };
-    });
-  }, [rawSnapshots, isDemoMode, nwPaise]);
-
   const accountMap = useMemo(() => {
     return new Map(rawAccounts.map(a => [a.id, a.name]));
   }, [rawAccounts]);
@@ -900,20 +861,6 @@ export default function DashboardPage() {
                   <span>Expense</span>
                 </button>
               </div>
-            </div>
-
-            {/* Clean Linear Net Worth Trend Chart with Subtle Accent Gradient */}
-            <div className={styles.heroChartContainer}>
-              <div className={styles.chartHeaderTiny}>Net Worth Trend</div>
-              <LazyLinearTrendChart
-                data={netWorthTrendData}
-                height={82}
-                accentColor="#059669"
-                gradientStart="rgba(5, 150, 105, 0.40)"
-                gradientMiddle="rgba(5, 150, 105, 0.14)"
-                gradientEnd="rgba(5, 150, 105, 0.00)"
-                showBaseline={true}
-              />
             </div>
           </div>
 
