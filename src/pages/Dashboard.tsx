@@ -1,19 +1,20 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform, animate } from 'framer-motion';
 import {
   Search,
   Bell,
   ChevronRight,
+  ChevronDown,
+  ArrowUpRight,
+  ArrowDownLeft,
   Flame,
   Palmtree,
   Check,
   CheckCircle2,
   Circle,
   Plus,
-  Minus,
-  Wallet,
   Building2,
   Moon,
   Sun,
@@ -143,6 +144,114 @@ function getCleanRoutineIcon(name: string) {
   return <CircleDot size={12} strokeWidth={1.5} className={styles.taskIconClean} />;
 }
 
+function IndiaFlagIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" style={{ borderRadius: '50%', flexShrink: 0, display: 'block' }}>
+      <clipPath id="in-flag-clip">
+        <circle cx="16" cy="16" r="16" />
+      </clipPath>
+      <g clipPath="url(#in-flag-clip)">
+        <rect y="0" width="32" height="10.67" fill="#FF9933" />
+        <rect y="10.67" width="32" height="10.67" fill="#FFFFFF" />
+        <rect y="21.34" width="32" height="10.67" fill="#138808" />
+        <circle cx="16" cy="16" r="3.6" fill="none" stroke="#000080" strokeWidth="0.8" />
+        <circle cx="16" cy="16" r="1" fill="#000080" />
+        <line x1="16" y1="12.4" x2="16" y2="19.6" stroke="#000080" strokeWidth="0.5" />
+        <line x1="12.4" y1="16" x2="19.6" y2="16" stroke="#000080" strokeWidth="0.5" />
+        <line x1="13.45" y1="13.45" x2="18.55" y2="18.55" stroke="#000080" strokeWidth="0.5" />
+        <line x1="13.45" y1="18.55" x2="18.55" y2="13.45" stroke="#000080" strokeWidth="0.5" />
+      </g>
+    </svg>
+  );
+}
+
+function USFlagIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" style={{ borderRadius: '50%', flexShrink: 0, display: 'block' }}>
+      <clipPath id="us-flag-clip">
+        <circle cx="16" cy="16" r="16" />
+      </clipPath>
+      <g clipPath="url(#us-flag-clip)">
+        <rect width="32" height="32" fill="#FFFFFF" />
+        <rect y="0" width="32" height="2.46" fill="#B22234" />
+        <rect y="4.92" width="32" height="2.46" fill="#B22234" />
+        <rect y="9.85" width="32" height="2.46" fill="#B22234" />
+        <rect y="14.77" width="32" height="2.46" fill="#B22234" />
+        <rect y="19.69" width="32" height="2.46" fill="#B22234" />
+        <rect y="24.62" width="32" height="2.46" fill="#B22234" />
+        <rect y="29.54" width="32" height="2.46" fill="#B22234" />
+        <rect width="14" height="17.23" fill="#3C3B6E" />
+        <circle cx="3.5" cy="3.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="7" cy="3.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="10.5" cy="3.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="5.25" cy="6.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="8.75" cy="6.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="3.5" cy="9.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="7" cy="9.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="10.5" cy="9.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="5.25" cy="12.5" r="0.9" fill="#FFFFFF" />
+        <circle cx="8.75" cy="12.5" r="0.9" fill="#FFFFFF" />
+      </g>
+    </svg>
+  );
+}
+
+function AnimatedFunds({
+  paise,
+  currency,
+  decimalClassName = '',
+}: {
+  paise: number;
+  currency: 'INR' | 'USD';
+  decimalClassName?: string;
+}) {
+  const shouldReduce = useReducedMotionSafe();
+  const [currentPaise, setCurrentPaise] = useState(paise);
+  const prevPaiseRef = useRef(paise);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (shouldReduce) {
+      setCurrentPaise(paise);
+      prevPaiseRef.current = paise;
+      return;
+    }
+
+    const prev = isFirstRender.current ? 0 : prevPaiseRef.current;
+    isFirstRender.current = false;
+    prevPaiseRef.current = paise;
+
+    if (prev === paise) {
+      setCurrentPaise(paise);
+      return;
+    }
+
+    const controls = animate(prev, paise, {
+      duration: 0.6,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (latest) => setCurrentPaise(Math.round(latest)),
+    });
+
+    return () => controls.stop();
+  }, [paise, shouldReduce]);
+
+  const { whole, decimal } = formatPaise(currentPaise);
+  const symbol = currency === 'USD' ? '$' : '₹';
+  const displayWhole = whole.replace('₹', symbol);
+
+  return (
+    <span
+      style={{
+        fontVariantNumeric: 'tabular-nums',
+        fontFeatureSettings: '"tnum"',
+      }}
+    >
+      <span>{displayWhole}</span>
+      <span className={decimalClassName}>{decimal}</span>
+    </span>
+  );
+}
+
 export default function DashboardPage() {
   const todayStr = logicalDay();
   const navigate = useNavigate();
@@ -160,6 +269,22 @@ export default function DashboardPage() {
   const [isConfirmingSleep, setIsConfirmingSleep] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Currency Selector State for Total Balance Card
+  const [currency, setCurrency] = useState<'INR' | 'USD'>('INR');
+  const [showCurrencyMenu, setShowCurrencyMenu] = useState(false);
+  const currencyDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showCurrencyMenu) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (currencyDropdownRef.current && !currencyDropdownRef.current.contains(e.target as Node)) {
+        setShowCurrencyMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [showCurrencyMenu]);
 
   // Live DB Queries
   const rawAccountsQuery = useLiveQuery(() => db.accounts.filter(a => !a.deletedAt).toArray(), []);
@@ -689,10 +814,7 @@ export default function DashboardPage() {
   };
 
   // Formatting Money Values
-  const nwPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : totals.netWorth;
   const liqPaise = isLargeAmounts ? 68500000 : isDemoMode ? 14465000 : totals.liquid;
-  const handPaise = isLargeAmounts ? 8500000 : isDemoMode ? 1265000 : totals.cashInHand;
-  const onlinePaise = isLargeAmounts ? 60000000 : isDemoMode ? 13200000 : totals.online;
   const iOwnPaise = isLargeAmounts ? 1259567800 : isDemoMode ? 34120100 : totals.iOwn;
   const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 2098500 : totals.iOwe;
   const netDebtPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : totals.netWorth;
@@ -828,7 +950,7 @@ export default function DashboardPage() {
       >
         {/* ── COLUMN 1: Hero (content height) & Sleep & Recovery (fills the rest) ── */}
         <div className={`${styles.column} ${styles.column1}`}>
-          {/* Card 1: Net Worth Hero with Parallax & Pointer Shift */}
+          {/* Card 1: Total Balance Hero Card with Parallax & Pointer Shift */}
           <motion.div
             className={`${styles.heroCard} ${styles.colHero}`}
             variants={shouldAnimateEntrance ? fadeUpVariants : undefined}
@@ -843,68 +965,106 @@ export default function DashboardPage() {
               className={styles.heroInnerContent}
               style={{ x: heroPointer.x, y: heroContentY }}
             >
+              {/* Header: Title "Total Balance", Subtitle "Available for use", Currency Selector Pill on right */}
               <div className={styles.heroTopRow}>
-                <span className={styles.heroPreLabel}>Total Net Worth</span>
-                <div className={styles.currencyBadge}>
-                  <span className={styles.currencySymbol}>₹</span>
-                  <span>INR</span>
+                <div className={styles.heroHeaderLeft}>
+                  <h2 className={styles.heroPreLabel}>Total Balance</h2>
+                  <span className={styles.heroSubText}>Available for use</span>
+                </div>
+
+                <div className={styles.currencySelectorWrapper} ref={currencyDropdownRef}>
+                  <button
+                    type="button"
+                    className={styles.currencyBadge}
+                    onClick={() => setShowCurrencyMenu((prev) => !prev)}
+                    aria-label="Select currency"
+                    aria-expanded={showCurrencyMenu}
+                  >
+                    {currency === 'USD' ? <USFlagIcon size={16} /> : <IndiaFlagIcon size={16} />}
+                    <span className={styles.currencyCodeText}>{currency}</span>
+                    <ChevronDown
+                      size={13}
+                      strokeWidth={2.2}
+                      className={`${styles.currencyChevron} ${showCurrencyMenu ? styles.currencyChevronOpen : ''}`}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {showCurrencyMenu && (
+                      <motion.div
+                        className={styles.currencyDropdownMenu}
+                        initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                        transition={{ duration: 0.15 }}
+                      >
+                        <button
+                          type="button"
+                          className={`${styles.currencyOption} ${currency === 'INR' ? styles.currencyOptionActive : ''}`}
+                          onClick={() => {
+                            setCurrency('INR');
+                            setShowCurrencyMenu(false);
+                          }}
+                        >
+                          <IndiaFlagIcon size={16} />
+                          <span className={styles.currencyOptionCode}>INR</span>
+                          <span className={styles.currencyOptionSymbol}>₹</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles.currencyOption} ${currency === 'USD' ? styles.currencyOptionActive : ''}`}
+                          onClick={() => {
+                            setCurrency('USD');
+                            setShowCurrencyMenu(false);
+                          }}
+                        >
+                          <USFlagIcon size={16} />
+                          <span className={styles.currencyOptionCode}>USD</span>
+                          <span className={styles.currencyOptionSymbol}>$</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 
-              <div className={styles.heroBigAmount}>
-                <AnimatedMoney paise={nwPaise} decimalClassName={styles.heroDecimals} />
-              </div>
-
-              {/* Nested White Card showing Available Liquid Cash with In-hand / Online */}
+              {/* Inner White Card: Available Funds + Big Amount + Equal Action Buttons */}
               <div className={styles.heroNestedWhite}>
-                <div className={styles.nestedTitleRow}>
-                  <span className={styles.nestedLabel}>Available Liquid Cash</span>
-                  <div className={styles.nestedAmount}>
-                    <AnimatedMoney paise={liqPaise} decimalClassName={styles.nestedDecimals} />
+                <div className={styles.fundsTopSection}>
+                  <span className={styles.fundsLabel}>Available Funds</span>
+                  <div className={styles.fundsAmount}>
+                    <AnimatedFunds
+                      paise={liqPaise}
+                      currency={currency}
+                      decimalClassName={styles.fundsDecimals}
+                    />
                   </div>
                 </div>
 
-                <div className={styles.heroSplits}>
-                  <div className={styles.splitItem}>
-                    <div className={styles.splitItemLeft}>
-                      <Wallet size={12} strokeWidth={1.5} />
-                      <span className={styles.splitLabel}>In-hand</span>
-                    </div>
-                    <span className={styles.splitAmount}>
-                      <AnimatedMoney paise={handPaise} />
-                    </span>
-                  </div>
-                  <div className={styles.splitItem}>
-                    <div className={styles.splitItemLeft}>
-                      <Building2 size={12} strokeWidth={1.5} />
-                      <span className={styles.splitLabel}>Online</span>
-                    </div>
-                    <span className={styles.splitAmount}>
-                      <AnimatedMoney paise={onlinePaise} />
-                    </span>
-                  </div>
-                </div>
-
-                {/* Two Action Buttons Split by a Hairline: + Income and - Expense */}
+                {/* Bottom Row: Left: Expense (Send icon ↗), Right: Income (Request icon ↙) */}
                 <div className={styles.heroActionButtonsRow}>
                   <motion.button
+                    type="button"
                     className={styles.heroActionBtn}
                     whileTap={{ scale: 0.97 }}
-                    whileHover={{ y: -1 }}
-                    onClick={() => navigate('/ledger?tab=transactions&type=income&new=1')}
+                    onClick={() => navigate('/ledger?tab=transactions&type=expense&new=1')}
                   >
-                    <Plus size={13} strokeWidth={1.5} />
-                    <span>Income</span>
+                    <div className={styles.heroBtnIconCircle}>
+                      <ArrowUpRight size={12} strokeWidth={2.2} />
+                    </div>
+                    <span className={styles.heroBtnText}>Expense</span>
                   </motion.button>
                   <div className={styles.heroActionDivider} />
                   <motion.button
+                    type="button"
                     className={styles.heroActionBtn}
                     whileTap={{ scale: 0.97 }}
-                    whileHover={{ y: -1 }}
-                    onClick={() => navigate('/ledger?tab=transactions&type=expense&new=1')}
+                    onClick={() => navigate('/ledger?tab=transactions&type=income&new=1')}
                   >
-                    <Minus size={13} strokeWidth={1.5} />
-                    <span>Expense</span>
+                    <div className={styles.heroBtnIconCircle}>
+                      <ArrowDownLeft size={12} strokeWidth={2.2} />
+                    </div>
+                    <span className={styles.heroBtnText}>Income</span>
                   </motion.button>
                 </div>
               </div>

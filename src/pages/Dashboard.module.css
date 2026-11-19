@@ -352,13 +352,13 @@
   transform: scale(0.98);
 }
 
-/* ── 1. NET WORTH HERO CARD ── */
+/* ── 1. TOTAL BALANCE HERO CARD ── */
 .heroCard {
   position: relative;
   background: radial-gradient(90% 75% at 50% 0%, #6B645B 0%, #3B3733 45%, #231F1C 100%);
   color: #fff;
   border-radius: var(--r-hero);
-  padding: var(--space-24); /* 24px padding on all sides */
+  padding: 18px 20px 20px 20px;
   box-shadow: var(--shadow-hero);
   border: 4px solid #181615;
   display: flex;
@@ -398,199 +398,238 @@
 }
 
 .heroTopRow,
-.heroBigAmount,
 .heroNestedWhite {
   position: relative;
   z-index: 1;
 }
 
-/* 20px between header row (label + INR pill vertically centred together) and big number */
 .heroTopRow {
   display: flex;
   justify-content: space-between;
-  align-items: center; /* vertically centred together */
-  margin-bottom: var(--space-20); /* 20px to big number */
+  align-items: center;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 2;
+}
+
+.heroHeaderLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .heroPreLabel {
   font-family: var(--font-title);
-  font-size: var(--text-label);
-  color: rgba(255, 255, 255, 0.7);
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.heroSubText {
+  font-family: var(--font-sub);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 400;
+  margin: 0;
+}
+
+.currencySelectorWrapper {
+  position: relative;
 }
 
 .currencyBadge {
   display: flex;
   align-items: center;
-  gap: 5px;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 3px 8px;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 5px 10px;
   border-radius: var(--r-pill);
-  font-size: var(--text-caption);
+  font-size: 12px;
   font-weight: 600;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+  outline: none;
 }
 
-.currencySymbol {
+.currencyBadge:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.currencyCodeText {
   font-family: var(--font-ui);
-  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-/* 20px between big number and nested white card */
-.heroBigAmount {
-  font-family: var(--font-digit);
-  font-size: var(--text-hero);
-  font-weight: var(--weight-digit);
-  letter-spacing: var(--letter-spacing-digit);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
+.currencyChevron {
+  transition: transform 150ms ease;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.currencyChevronOpen {
+  transform: rotate(180deg);
+}
+
+.currencyDropdownMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: #231F1C;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 110px;
+  z-index: 50;
+}
+
+.currencyOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background 120ms ease;
+}
+
+.currencyOption:hover {
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  line-height: 1.05;
-  margin-bottom: var(--space-20); /* 20px to nested white card */
-  white-space: nowrap;
 }
 
-.heroDecimals {
-  opacity: var(--opacity-decimal);
-  font-weight: var(--weight-digit);
-  margin-left: 2px;
+.currencyOptionActive {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-weight: 600;
 }
 
-/* Nested White Card: 20px inner padding inside 6px Dark Ring */
+.currencyOptionCode {
+  flex: 1;
+}
+
+.currencyOptionSymbol {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+}
+
+/* Nested White Card: inside 5px Dark Ring */
 .heroNestedWhite {
   background: #ffffff;
   color: var(--color-charcoal);
   border-radius: var(--r-hero-nested);
-  padding: var(--space-20); /* 20px inner padding */
-  box-shadow: 0 0 0 6px #181615, 0 8px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0 0 5px #181615, 0 8px 24px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.fundsTopSection {
+  padding: 18px 20px 16px 20px;
   display: flex;
   flex-direction: column;
 }
 
-/* Available Liquid Cash label and its amount share one baseline */
-.nestedTitleRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline; /* share one baseline */
-}
-
-.nestedLabel {
-  font-family: var(--font-title);
+.fundsLabel {
+  font-family: var(--font-sub);
   font-size: 13px;
-  white-space: nowrap;
-  color: var(--color-text-muted);
   font-weight: 500;
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
 }
 
-.nestedAmount {
+.fundsAmount {
   font-family: var(--font-digit);
-  font-size: clamp(17px, 1.6vw, 20px);
-  font-weight: var(--weight-digit);
+  font-size: clamp(30px, 2.7vw, 36px);
+  font-weight: 600;
   letter-spacing: var(--letter-spacing-digit);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   color: var(--color-charcoal);
-}
-
-.nestedDecimals {
-  opacity: var(--opacity-decimal);
-  font-weight: var(--weight-digit);
-}
-
-/* In-hand and Online items: space-between, 12px above and below hairline */
-.heroSplits {
+  line-height: 1.1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px; /* 16px between the two items */
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-  margin-top: var(--space-12); /* 12px above hairline */
-  padding-top: var(--space-12); /* 12px below hairline */
-  padding-bottom: var(--space-12); /* 12px above buttons hairline */
-  font-family: var(--font-sub);
-  font-size: var(--text-caption);
-  color: var(--color-charcoal);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
+  align-items: baseline;
 }
 
-.splitItem {
-  display: flex;
-  align-items: center;
-  gap: 8px; /* at least 12px between icon and text in desktop */
-  white-space: nowrap;
+.fundsDecimals {
+  color: var(--color-text-muted);
+  opacity: 0.55;
+  font-weight: 400;
+  margin-left: 1px;
 }
 
-.splitItemLeft {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.splitLabel {
-  font-family: var(--font-sub);
-  font-size: var(--text-caption);
-  color: var(--color-charcoal);
-  white-space: nowrap;
-}
-
-.splitLabel::after {
-  content: ': ';
-}
-
-.splitAmount {
-  font-family: var(--font-digit);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-  color: var(--color-charcoal);
-  white-space: nowrap;
-}
-
-/* Income / Expense row: 12px above, vertical divider centred, each half centred */
+/* Bottom Action Buttons Row */
 .heroActionButtonsRow {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
-  padding-top: var(--space-12); /* 12px above */
+  height: 48px;
+  padding: 0;
+  margin: 0;
 }
 
 .heroActionBtn {
   flex: 1;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  background: none;
+  gap: 8px;
+  background: transparent;
   border: none;
   font-family: var(--font-ui);
-  font-size: var(--text-label);
+  font-size: 13px;
   font-weight: 500;
   color: var(--color-charcoal);
   cursor: pointer;
-  padding: 4px 0;
-  border-radius: var(--r-md);
-  transition: transform 150ms ease-out, opacity 150ms ease-out, background 150ms ease-out;
+  padding: 0 12px;
+  transition: background 150ms ease;
 }
 
 .heroActionBtn:hover {
-  background: var(--color-canvas);
-  transform: translateY(-2px);
+  background: rgba(0, 0, 0, 0.03);
 }
 
-.heroActionBtn:active {
-  transform: scale(0.98);
+.heroBtnIconCircle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-charcoal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.heroBtnText {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-charcoal);
 }
 
 .heroActionDivider {
   width: 1px;
-  height: 14px;
-  background: rgba(0, 0, 0, 0.1);
-  margin: 0 auto;
+  height: 22px;
+  background: rgba(0, 0, 0, 0.08);
+  align-self: center;
 }
 
 /* ── 2. PEOPLE & DEBTS ── */
@@ -1964,8 +2003,9 @@
   }
 
   /* 2. Hero, nested white card (narrow) */
-  .heroBigAmount {
-    font-size: min(clamp(34px, 11vw, 48px), 11.5cqw);
+  .heroBigAmount,
+  .fundsAmount {
+    font-size: min(clamp(28px, 9vw, 36px), 9.5cqw);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: clip;
