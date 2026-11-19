@@ -1,13 +1,14 @@
-/* ── Dashboard: 3 Balanced Columns, Strict Spacing System, Zero Scroll ── */
+/* ── Dashboard: 3 Balanced Columns, Consistent Spacing, Natural Scrolling ── */
 
 .dashboardContainer {
   width: 100%;
-  height: 100%;
-  min-height: 0;
+  min-height: 100%;
+  height: auto;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   position: relative;
+  background: transparent !important;
 }
 
 /* ── Top Header Row with Search Pill & Notification Badges ── */
@@ -16,7 +17,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: clamp(10px, 1.4vh, var(--space-16));
+  margin-bottom: 18px;
   flex-shrink: 0;
   width: 100%;
 }
@@ -112,35 +113,42 @@
 .columnsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-  gap: var(--space-20);
+  gap: 18px;
   width: 100%;
-  flex: 1 1 0;
+  height: auto;
   min-height: 0;
   min-width: 0;
   box-sizing: border-box;
+  align-items: start;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .column {
   display: flex;
   flex-direction: column;
-  gap: var(--space-20);
-  height: 100%;
+  gap: 18px;
+  height: auto;
   min-height: 0;
   min-width: 0;
+  overflow: visible;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .column1,
 .column2,
 .column3 {
-  height: 100%;
+  height: auto;
   min-height: 0;
   min-width: 0;
-  overflow: hidden;
-}
-
-.column1 {
-  gap: clamp(12px, 1.8vh, var(--space-20));
+  overflow: visible;
+  gap: 18px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 /* Column 1 stretch rules */
@@ -149,40 +157,41 @@
 }
 
 .colPeople {
-  flex: 1 1 0;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  height: auto;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
   box-sizing: border-box;
-  box-sizing: border-box;
 }
 
-/* Column 2 stretch rules: equal height */
+/* Column 2 stretch rules */
 .colRoutine {
-  flex: 1 1 0;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  height: auto;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
 }
 
 .colSleep {
-  flex: 1 1 0;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  height: auto;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  padding: 12px 16px !important;
+  padding: 14px 18px !important;
   box-sizing: border-box;
 }
 
 .colSleep .cardHeader {
-  margin-bottom: 4px !important;
+  margin-bottom: 6px !important;
 }
 
 .colSleep .cardHeaderLeft {
@@ -190,7 +199,7 @@
 }
 
 .colSleep .cardTitle {
-  font-size: 15px;
+  font-size: 13.5px;
 }
 
 .colSleep .cardSub {
@@ -293,7 +302,7 @@
   justify-content: space-between;
   align-items: center; /* chevron vertically centred on title+subtitle block */
   width: 100%;
-  margin-bottom: var(--space-20); /* 20px between header and content */
+  margin-bottom: 14px; /* scaled from 20px */
   flex-shrink: 0;
   min-width: 0;
 }
@@ -301,15 +310,16 @@
 .cardHeaderLeft {
   display: flex;
   flex-direction: column;
-  gap: 6px; /* title and subtitle separated by 6px */
+  gap: 3px; /* title and subtitle separated by 3px */
   min-width: 0;
 }
 
 .cardTitle {
   font-family: var(--font-title);
-  font-size: var(--text-title);
-  font-weight: var(--weight-title);
-  letter-spacing: var(--letter-spacing-title);
+  font-size: 13.5px; /* ~20% smaller than 17px */
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   color: var(--color-charcoal);
   white-space: nowrap;
   overflow: hidden;
@@ -319,9 +329,10 @@
 
 .cardSub {
   font-family: var(--font-sub);
-  font-size: var(--text-subtitle);
-  font-weight: var(--weight-sub);
-  letter-spacing: var(--letter-spacing-sub);
+  font-size: 11px; /* scaled to match */
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.25;
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -358,7 +369,7 @@
   background: radial-gradient(90% 75% at 50% 0%, #6B645B 0%, #3B3733 45%, #231F1C 100%);
   color: #fff;
   border-radius: 28px;
-  padding: 14px 11px 11px 11px !important; /* ~2.5% card width: exactly 11px on left, right, and bottom */
+  padding: 11px !important; /* ~3% card width, exact same on all sides */
   box-shadow: var(--shadow-hero);
   border: none;
   display: flex;
@@ -407,8 +418,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 5px; /* aligns header text and currency pill cleanly above inner white card */
-  margin-bottom: 12px;
+  padding: 2px 4px 0 4px; /* aligns header text and currency pill cleanly above inner white card */
+  margin-bottom: 11px; /* 11px spacing, same as ring thickness */
   position: relative;
   z-index: 2;
 }
@@ -421,20 +432,21 @@
 
 .heroPreLabel {
   font-family: var(--font-title);
-  font-size: 15px;
+  font-size: 13.5px; /* ~20% smaller than 17px */
   font-weight: 500; /* medium (500), not bold */
   color: #ffffff;
   letter-spacing: -0.01em;
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .heroSubText {
   font-family: var(--font-sub);
-  font-size: 11.5px;
+  font-size: 11px; /* scaled to match */
   color: rgba(255, 255, 255, 0.62);
   font-weight: 400;
   margin: 0;
+  line-height: 1.25;
 }
 
 .currencySelectorWrapper {
@@ -542,14 +554,14 @@
 }
 
 .fundsTopSection {
-  padding: 16px 6% 14px 6%; /* ~6% card width inner padding */
+  padding: 14px 6% 12px 6%; /* ~6% card width inner padding */
   display: flex;
   flex-direction: column;
 }
 
 .fundsLabel {
   font-family: var(--font-sub);
-  font-size: 12px;
+  font-size: 11px; /* scaled to match subtitles */
   font-weight: 450;
   color: var(--color-text-muted);
   margin-bottom: 4px;
@@ -2091,11 +2103,11 @@
   }
 }
 
-/* ── Desktop Layout (>= 1100px): All cards fill column height and inner lists scroll ── */
+/* ── Desktop Layout (>= 1100px): Cards sized naturally, inner lists scroll, no clipping ── */
 @media (min-width: 1100px) {
   .colPeople {
-    flex: 1 1 0;
-    min-height: 0;
+    flex: none;
+    height: auto;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2106,16 +2118,15 @@
   }
 
   .colPeople .peopleList {
-    flex: 1 1 0;
-    min-height: 0;
-    max-height: none;
+    flex: none;
+    max-height: 300px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .colRoutine {
-    flex: 1 1 0;
-    min-height: 0;
+    flex: none;
+    height: auto;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2127,20 +2138,19 @@
   }
 
   .colRoutine .todayTasksList {
-    flex: 1 1 0;
-    min-height: 0;
+    flex: none;
+    max-height: 220px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .colSleep {
-    flex: 1 1 0;
-    min-height: 0;
+    flex: none;
+    height: auto;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     overflow: hidden;
-    padding: 12px 16px !important;
+    padding: 14px 18px !important;
   }
 
   .colSleep .cardHeader,
@@ -2152,8 +2162,8 @@
   }
 
   .colActivity {
-    flex: 1 1 0;
-    min-height: 0;
+    flex: none;
+    height: auto;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2164,16 +2174,15 @@
   }
 
   .colActivity .recentTxnList {
-    flex: 1 1 0;
-    min-height: 0;
-    max-height: none;
+    flex: none;
+    max-height: 260px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .colTodo {
-    flex: 1 1 0;
-    min-height: 0;
+    flex: none;
+    height: auto;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2185,59 +2194,10 @@
   }
 
   .colTodo .todoListContainer {
-    flex: 1 1 0;
-    min-height: 0;
-    max-height: none;
+    flex: none;
+    max-height: 220px;
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-}
-
-/* At viewport heights under 860px on desktop (e.g. 1366x768), scale down vertical padding and gaps so all sections fit without hiding any charts */
-@media (min-width: 1100px) and (max-height: 860px) {
-  .dashboardContainer {
-    padding-top: var(--space-16);
-    padding-bottom: var(--space-16);
-  }
-
-  .columnsGrid {
-    gap: var(--space-16);
-  }
-
-  .column {
-    gap: var(--space-16);
-  }
-
-  .whiteCard {
-    padding: var(--space-16) var(--space-24);
-  }
-
-  .colPeople {
-    padding: var(--space-16) var(--space-24);
-  }
-
-  .cardHeader {
-    margin-bottom: var(--space-12);
-  }
-
-  .heroTopRow {
-    margin-bottom: var(--space-12);
-  }
-
-  .heroBigAmount {
-    margin-bottom: var(--space-12);
-  }
-
-  .colRoutine .taskOverviewRow {
-    margin-bottom: var(--space-12);
-  }
-
-  .colSleep .sleepHeroRow {
-    margin-bottom: 6px !important;
-  }
-
-  .colTodo .todoFooterRow {
-    padding-top: var(--space-12);
   }
 }
 
@@ -2250,6 +2210,7 @@
 
   .columnsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
     height: auto;
     flex: none;
     min-height: auto;
@@ -2259,7 +2220,7 @@
     height: auto;
     flex: none;
     min-height: auto;
-    gap: var(--space-20);
+    gap: 18px;
   }
 
   .colHero,
@@ -2317,7 +2278,7 @@
   .columnsGrid {
     display: flex;
     flex-direction: column;
-    gap: var(--space-20);
+    gap: 16px;
     height: auto;
     flex: none;
     min-height: auto;
@@ -2332,7 +2293,7 @@
     height: auto;
     flex: none;
     min-height: auto;
-    gap: var(--space-20);
+    gap: 16px;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;

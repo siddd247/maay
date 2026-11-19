@@ -164,23 +164,25 @@ export default function AppLayout() {
               </div>
             </div>
 
-            {/* Nav List with Dock hover magnification */}
-            <ul
-              className={styles.navList}
-              onMouseMove={(e) => mouseY.set(e.clientY)}
-              onMouseLeave={() => mouseY.set(Infinity)}
-            >
-              {NAV_ITEMS.map(({ to, label, Icon }) => (
-                <DockNavItem
-                  key={to}
-                  to={to}
-                  label={label}
-                  Icon={Icon}
-                  mouseY={mouseY}
-                  shouldReduce={shouldReduceMotion}
-                />
-              ))}
-            </ul>
+            {/* Nav List with Dock hover magnification enclosed in inner darker rounded panel */}
+            <div className={styles.sidebarNavPanel}>
+              <ul
+                className={styles.navList}
+                onMouseMove={(e) => mouseY.set(e.clientY)}
+                onMouseLeave={() => mouseY.set(Infinity)}
+              >
+                {NAV_ITEMS.map(({ to, label, Icon }) => (
+                  <DockNavItem
+                    key={to}
+                    to={to}
+                    label={label}
+                    Icon={Icon}
+                    mouseY={mouseY}
+                    shouldReduce={shouldReduceMotion}
+                  />
+                ))}
+              </ul>
+            </div>
           </div>
 
           {/* ── Profile Block at Bottom ── */}
