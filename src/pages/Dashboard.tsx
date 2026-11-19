@@ -39,7 +39,6 @@ import {
 } from '../logic/ledger';
 import { getDailyTasksStatus, computeTaskStreak } from '../logic/tasks';
 import { computeDailySleepSummary } from '../logic/sleep';
-import LazyMiniBarChart from '../components/charts/LazyMiniBarChart';
 import LazyLinearTrendChart from '../components/charts/LazyLinearTrendChart';
 import type { TrendPoint } from '../components/charts/LinearTrendChart';
 import NotificationsPopover, { type NotificationItem } from '../components/notifications/NotificationsPopover';
@@ -49,16 +48,6 @@ import TransactionForm from '../components/ledger/TransactionForm';
 import styles from './Dashboard.module.css';
 
 // ── Generic Maay Demo Datasets (VITE_DEMO=1 only) ──
-const DEMO_WEEK_TASKS = [
-  { label: 'M', value: 3, formatted: '3 tasks' },
-  { label: 'T', value: 4, formatted: '4 tasks' },
-  { label: 'W', value: 3, formatted: '3 tasks' },
-  { label: 'T', value: 2, formatted: '2 tasks' },
-  { label: 'F', value: 5, formatted: '5 tasks' },
-  { label: 'S', value: 4, formatted: '4 tasks' },
-  { label: 'S', value: 3, formatted: '3 tasks' },
-];
-
 const DEMO_TASKS = [
   { id: 'd-t-1', name: 'Morning run 5km', completed: true },
   { id: 'd-t-2', name: 'Read 20 pages', completed: true },
@@ -1196,20 +1185,6 @@ export default function DashboardPage() {
                       </div>
                     );
                   })}
-                </div>
-
-                {/* ECharts Week Bar Chart */}
-                <div className={styles.weekChartContainer}>
-                  <div className={styles.chartHeaderTiny}>Weekly Completion (M-S)</div>
-                  <LazyMiniBarChart
-                    data={DEMO_WEEK_TASKS}
-                    peakIndex={4}
-                    peakTooltip="5 completed"
-                    defaultBarColor="#EBE6DD"
-                    peakBarColor="#2A2724"
-                    height={65}
-                    barWidth={16}
-                  />
                 </div>
               </>
             ) : (
