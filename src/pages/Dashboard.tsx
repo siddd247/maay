@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import {
   Search,
   Bell,
@@ -43,7 +43,20 @@ import NotificationsPopover, { type NotificationItem } from '../components/notif
 import { PageSkeletonFallback } from '../components/ui';
 import Sheet from '../components/ui/Sheet';
 import TransactionForm from '../components/ledger/TransactionForm';
+import {
+  useReducedMotionSafe,
+  fadeUpVariants,
+  badgePopVariants,
+  listItemVariants,
+  staggerContainerVariants,
+  SPRINGS,
+} from '../lib/motion';
+import { AnimatedMoney, AnimatedNumber } from '../components/ui/AnimatedNumber';
+import { usePointerShift } from '../components/ui/Parallax';
 import styles from './Dashboard.module.css';
+
+// Session-level flag to animate preview cards on first mount only
+let hasDashboardEverMountedInSession = false;
 
 // ── Generic Maay Demo Datasets (VITE_DEMO=1 only) ──
 const DEMO_TASKS = [
@@ -133,7 +146,18 @@ function getCleanRoutineIcon(name: string) {
 export default function DashboardPage() {
   const todayStr = logicalDay();
   const navigate = useNavigate();
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
+  const shouldAnimateEntrance = useRef(!hasDashboardEverMountedInSession).current;
+  useEffect(() => {
+    hasDashboardEverMountedInSession = true;
+  }, []);
+
+  const heroPointer = usePointerShift();
+  const { scrollY } = useScroll();
+  const heroContentY = useTransform(scrollY, [0, 200], [0, shouldReduceMotion ? 0 : 12]);
+  const heroBgY = useTransform(scrollY, [0, 200], [0, shouldReduceMotion ? 0 : 8]);
+
+  const [isConfirmingSleep, setIsConfirmingSleep] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -443,19 +467,28 @@ export default function DashboardPage() {
   }, [activeSleepSession]);
 
   const handleStartSleep = async () => {
-    const now = new Date().toISOString();
-    await db.sleepSessions.add({
-      id: uuidv4(),
-      bedtime: now,
-      wakeTime: '' as unknown as string,
-      quality: 4,
-      notes: null,
-      isNap: false,
-      logicalDay: todayStr,
-      createdAt: now,
-      updatedAt: now,
-      deletedAt: null,
-    });
+    setIsConfirmingSleep(true);
+    setTimeout(async () => {
+      try {
+        const now = new Date().toISOString();
+        await db.sleepSessions.add({
+          id: uuidv4(),
+          bedtime: now,
+          wakeTime: '' as unknown as string,
+          quality: 4,
+          notes: null,
+          isNap: false,
+          logicalDay: todayStr,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+        });
+      } catch (err) {
+        console.error('Failed to start sleep tracking:', err);
+      } finally {
+        setIsConfirmingSleep(false);
+      }
+    }, shouldReduceMotion ? 0 : 350);
   };
 
   const handleWakeUp = async () => {
@@ -664,10 +697,6 @@ export default function DashboardPage() {
   const iOwePaise = isLargeAmounts ? 25000000 : isDemoMode ? 2098500 : totals.iOwe;
   const netDebtPaise = isLargeAmounts ? 1234567800 : isDemoMode ? 32021600 : totals.netWorth;
 
-  const nw = formatPaise(nwPaise);
-  const liq = formatPaise(liqPaise);
-  const hand = formatPaise(handPaise);
-  const online = formatPaise(onlinePaise);
   const iOwnCompact = formatIndianCompactPaise(iOwnPaise);
   const iOweCompact = formatIndianCompactPaise(iOwePaise);
   const netDebtCompact = formatIndianCompactPaise(netDebtPaise);
@@ -791,74 +820,102 @@ export default function DashboardPage() {
       </header>
 
       {/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos + Week) ── */}
-      <div className={styles.columnsGrid}>
+      <motion.div
+        className={styles.columnsGrid}
+        variants={shouldAnimateEntrance ? staggerContainerVariants : undefined}
+        initial={shouldAnimateEntrance ? "initial" : false}
+        animate="animate"
+      >
         {/* ── COLUMN 1: Hero (content height) & Sleep & Recovery (fills the rest) ── */}
         <div className={`${styles.column} ${styles.column1}`}>
-          {/* Card 1: Net Worth Hero */}
-          <div className={`${styles.heroCard} ${styles.colHero}`}>
-            <div className={styles.heroTopRow}>
-              <span className={styles.heroPreLabel}>Total Net Worth</span>
-              <div className={styles.currencyBadge}>
-                <span className={styles.currencySymbol}>₹</span>
-                <span>INR</span>
-              </div>
-            </div>
-
-            <div className={styles.heroBigAmount}>
-              <span>{nw.whole}</span>
-              <span className={styles.heroDecimals}>{nw.decimal}</span>
-            </div>
-
-            {/* Nested White Card showing Available Liquid Cash with In-hand / Online */}
-            <div className={styles.heroNestedWhite}>
-              <div className={styles.nestedTitleRow}>
-                <span className={styles.nestedLabel}>Available Liquid Cash</span>
-                <div className={styles.nestedAmount}>
-                  <span>{liq.whole}</span>
-                  <span className={styles.nestedDecimals}>{liq.decimal}</span>
+          {/* Card 1: Net Worth Hero with Parallax & Pointer Shift */}
+          <motion.div
+            className={`${styles.heroCard} ${styles.colHero}`}
+            variants={shouldAnimateEntrance ? fadeUpVariants : undefined}
+            onPointerMove={heroPointer.onPointerMove}
+            onPointerLeave={heroPointer.onPointerLeave}
+          >
+            <motion.div
+              className={styles.heroParallaxBg}
+              style={{ x: heroPointer.x, y: heroBgY }}
+            />
+            <motion.div
+              className={styles.heroInnerContent}
+              style={{ x: heroPointer.x, y: heroContentY }}
+            >
+              <div className={styles.heroTopRow}>
+                <span className={styles.heroPreLabel}>Total Net Worth</span>
+                <div className={styles.currencyBadge}>
+                  <span className={styles.currencySymbol}>₹</span>
+                  <span>INR</span>
                 </div>
               </div>
 
-              <div className={styles.heroSplits}>
-                <div className={styles.splitItem}>
-                  <div className={styles.splitItemLeft}>
-                    <Wallet size={12} strokeWidth={1.5} />
-                    <span className={styles.splitLabel}>In-hand</span>
+              <div className={styles.heroBigAmount}>
+                <AnimatedMoney paise={nwPaise} decimalClassName={styles.heroDecimals} />
+              </div>
+
+              {/* Nested White Card showing Available Liquid Cash with In-hand / Online */}
+              <div className={styles.heroNestedWhite}>
+                <div className={styles.nestedTitleRow}>
+                  <span className={styles.nestedLabel}>Available Liquid Cash</span>
+                  <div className={styles.nestedAmount}>
+                    <AnimatedMoney paise={liqPaise} decimalClassName={styles.nestedDecimals} />
                   </div>
-                  <span className={styles.splitAmount}>{hand.formatted}</span>
                 </div>
-                <div className={styles.splitItem}>
-                  <div className={styles.splitItemLeft}>
-                    <Building2 size={12} strokeWidth={1.5} />
-                    <span className={styles.splitLabel}>Online</span>
-                  </div>
-                  <span className={styles.splitAmount}>{online.formatted}</span>
-                </div>
-              </div>
 
-              {/* Two Action Buttons Split by a Hairline: + Income and - Expense */}
-              <div className={styles.heroActionButtonsRow}>
-                <button
-                  className={styles.heroActionBtn}
-                  onClick={() => navigate('/ledger?tab=transactions&type=income&new=1')}
-                >
-                  <Plus size={13} strokeWidth={1.5} />
-                  <span>Income</span>
-                </button>
-                <div className={styles.heroActionDivider} />
-                <button
-                  className={styles.heroActionBtn}
-                  onClick={() => navigate('/ledger?tab=transactions&type=expense&new=1')}
-                >
-                  <Minus size={13} strokeWidth={1.5} />
-                  <span>Expense</span>
-                </button>
+                <div className={styles.heroSplits}>
+                  <div className={styles.splitItem}>
+                    <div className={styles.splitItemLeft}>
+                      <Wallet size={12} strokeWidth={1.5} />
+                      <span className={styles.splitLabel}>In-hand</span>
+                    </div>
+                    <span className={styles.splitAmount}>
+                      <AnimatedMoney paise={handPaise} />
+                    </span>
+                  </div>
+                  <div className={styles.splitItem}>
+                    <div className={styles.splitItemLeft}>
+                      <Building2 size={12} strokeWidth={1.5} />
+                      <span className={styles.splitLabel}>Online</span>
+                    </div>
+                    <span className={styles.splitAmount}>
+                      <AnimatedMoney paise={onlinePaise} />
+                    </span>
+                  </div>
+                </div>
+
+                {/* Two Action Buttons Split by a Hairline: + Income and - Expense */}
+                <div className={styles.heroActionButtonsRow}>
+                  <motion.button
+                    className={styles.heroActionBtn}
+                    whileTap={{ scale: 0.97 }}
+                    whileHover={{ y: -1 }}
+                    onClick={() => navigate('/ledger?tab=transactions&type=income&new=1')}
+                  >
+                    <Plus size={13} strokeWidth={1.5} />
+                    <span>Income</span>
+                  </motion.button>
+                  <div className={styles.heroActionDivider} />
+                  <motion.button
+                    className={styles.heroActionBtn}
+                    whileTap={{ scale: 0.97 }}
+                    whileHover={{ y: -1 }}
+                    onClick={() => navigate('/ledger?tab=transactions&type=expense&new=1')}
+                  >
+                    <Minus size={13} strokeWidth={1.5} />
+                    <span>Expense</span>
+                  </motion.button>
+                </div>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
           {/* Card 2: Sleep & Recovery */}
-          <div className={`${styles.whiteCard} ${styles.colSleep}`}>
+          <motion.div
+            className={`${styles.whiteCard} ${styles.colSleep}`}
+            variants={shouldAnimateEntrance ? fadeUpVariants : undefined}
+          >
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
@@ -898,10 +955,18 @@ export default function DashboardPage() {
               <>
                 <div className={styles.sleepHeroRow}>
                   <div className={styles.sleepBigNumber}>
-                    <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? '7.5' : '0')}</span>
+                    <AnimatedNumber
+                      value={sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? 7.5 : 0)}
+                      decimals={1}
+                    />
                     <span className={styles.sleepUnit}>h</span>
                   </div>
-                  <div className={styles.sleepBadgeGroup}>
+                  <motion.div
+                    className={styles.sleepBadgeGroup}
+                    variants={badgePopVariants}
+                    initial={shouldAnimateEntrance ? 'initial' : false}
+                    animate="animate"
+                  >
                     {sleepSummary.totalDurationHours === 0 && !isDemoMode ? (
                       <span className={styles.badgeNeutral}>Not logged</span>
                     ) : sleepSummary.totalDurationHours >= 7.5 || isDemoMode ? (
@@ -920,7 +985,7 @@ export default function DashboardPage() {
                         ? `+${sleepSummary.sleepDebtHours}h debt`
                         : '7.5h target'}
                     </span>
-                  </div>
+                  </motion.div>
                 </div>
 
                 {/* 90-min Cycle Bar */}
@@ -949,44 +1014,77 @@ export default function DashboardPage() {
             {/* Convenient Sleep Shortcuts */}
             {!activeSleepSession && (
               <div className={styles.sleepShortcutsSection}>
-                <button
+                <motion.button
                   type="button"
                   className={styles.sleepPrimaryBtn}
                   onClick={handleStartSleep}
+                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ y: -1 }}
+                  transition={SPRINGS.spring}
                 >
-                  <Moon size={14} strokeWidth={2} />
-                  <span>I'm Going to Sleep</span>
-                </button>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isConfirmingSleep ? (
+                      <motion.span
+                        key="confirming"
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Sparkles size={14} />
+                        <span>Starting sleep tracking...</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="normal"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Moon size={14} strokeWidth={2} />
+                        <span>I'm Going to Sleep</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
 
                 <div className={styles.sleepSecondaryActionsRow}>
-                  <button
+                  <motion.button
                     type="button"
                     className={styles.sleepSecondaryBtn}
                     onClick={handleQuickNap}
                     title="Quick 30-minute nap"
+                    whileTap={{ scale: 0.97 }}
+                    whileHover={{ y: -1 }}
                   >
                     <Zap size={12} strokeWidth={1.5} />
-                    <span>+ 30m Power Nap</span>
-                  </button>
-                  <button
+                    <span>+ 30m Nap</span>
+                  </motion.button>
+                  <motion.button
                     type="button"
                     className={styles.sleepSecondaryBtn}
                     onClick={() => navigate('/sleep')}
                     title="Open full sleep logger"
+                    whileTap={{ scale: 0.97 }}
+                    whileHover={{ y: -1 }}
                   >
                     <Plus size={12} strokeWidth={1.5} />
                     <span>Log Sleep</span>
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
 
         {/* ── COLUMN 2: To-do List (Higher) & Daily Tasks (Lower) ── */}
         <div className={`${styles.column} ${styles.column2}`}>
           {/* Card 3: To-do List (Positioned higher in middle section) */}
-          <div className={`${styles.whiteCard} ${styles.colTodo}`}>
+          <motion.div
+            className={`${styles.whiteCard} ${styles.colTodo}`}
+            variants={shouldAnimateEntrance ? fadeUpVariants : undefined}
+          >
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>To-do List</h2>
@@ -1004,27 +1102,58 @@ export default function DashboardPage() {
             </div>
 
             <div className={styles.todoListContainer}>
-              {(rawTodos.length > 0 ? dashboardTodos : isDemoMode ? DEMO_TODOS : []).map(todo => {
-                const isOverdue = 'isOverdue' in todo ? todo.isOverdue : todo.dueDate && todo.dueDate < todayStr;
-                const isDueToday = 'due' in todo ? todo.due === 'Today' : todo.dueDate === todayStr;
-                const isCompleted = 'completed' in todo ? todo.completed : false;
+              <AnimatePresence initial={false}>
+                {(rawTodos.length > 0 ? dashboardTodos : isDemoMode ? DEMO_TODOS : []).map(todo => {
+                  const isOverdue = 'isOverdue' in todo ? todo.isOverdue : todo.dueDate && todo.dueDate < todayStr;
+                  const isDueToday = 'due' in todo ? todo.due === 'Today' : todo.dueDate === todayStr;
+                  const isCompleted = 'completed' in todo ? todo.completed : false;
 
-                return (
-                  <div
-                    key={todo.id}
-                    className={`${styles.todoItemRow} ${isCompleted ? styles.todoItemDone : ''}`}
-                    onClick={() => handleToggleTodo(todo.id, isCompleted)}
-                  >
-                    <button className={styles.todoCheckBtn} aria-label="Toggle">
-                      {isCompleted ? <CheckCircle2 size={14} color="var(--color-green)" /> : <Circle size={14} color="var(--color-text-dim)" />}
-                    </button>
-                    <span className={styles.todoTitleText}>{todo.title}</span>
-                    <span className={`${styles.todoTag} ${isOverdue ? styles.tagOverdue : isDueToday ? styles.tagToday : ''}`}>
-                      {isOverdue ? 'Overdue' : isDueToday ? 'Today' : 'due' in todo ? todo.due : formatShortDate(todo.dueDate ?? undefined)}
-                    </span>
-                  </div>
-                );
-              })}
+                  return (
+                    <motion.div
+                      key={todo.id}
+                      layout
+                      variants={listItemVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className={`${styles.todoItemRow} ${isCompleted ? styles.todoItemDone : ''}`}
+                      onClick={() => handleToggleTodo(todo.id, isCompleted)}
+                    >
+                      <motion.button
+                        className={styles.todoCheckBtn}
+                        aria-label="Toggle"
+                        whileTap={{ scale: 0.85 }}
+                        transition={SPRINGS.badge}
+                      >
+                        {isCompleted ? (
+                          <motion.span
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={SPRINGS.badge}
+                          >
+                            <CheckCircle2 size={14} color="var(--color-green)" />
+                          </motion.span>
+                        ) : (
+                          <Circle size={14} color="var(--color-text-dim)" />
+                        )}
+                      </motion.button>
+                      <span
+                        className={styles.todoTitleText}
+                        style={{
+                          opacity: isCompleted ? 0.45 : 1,
+                          textDecoration: isCompleted ? 'line-through' : 'none',
+                          transition: 'opacity 0.22s ease',
+                        }}
+                      >
+                        {todo.title}
+                      </span>
+                      <span className={`${styles.todoTag} ${isOverdue ? styles.tagOverdue : isDueToday ? styles.tagToday : ''}`}>
+                        {isOverdue ? 'Overdue' : isDueToday ? 'Today' : 'due' in todo ? todo.due : formatShortDate(todo.dueDate ?? undefined)}
+                      </span>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
               {rawTodos.length === 0 && !isDemoMode && (
                 <div className={styles.emptyCardCentered}>
                   <CheckCircle2 size={24} strokeWidth={1.5} color="var(--color-text-muted)" />
@@ -1035,17 +1164,22 @@ export default function DashboardPage() {
             </div>
 
             <div className={styles.todoFooterRow}>
-              <button
+              <motion.button
                 className={styles.quickAddTodoBtn}
+                whileTap={{ scale: 0.97 }}
+                whileHover={{ y: -1 }}
                 onClick={() => navigate('/todos')}
               >
                 + Add to-do
-              </button>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
 
           {/* Card 4: Daily Tasks (Lower empty space with clean routine icons) */}
-          <div className={`${styles.whiteCard} ${styles.colRoutine}`}>
+          <motion.div
+            className={`${styles.whiteCard} ${styles.colRoutine}`}
+            variants={shouldAnimateEntrance ? fadeUpVariants : undefined}
+          >
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Daily Tasks</h2>
@@ -1081,51 +1215,80 @@ export default function DashboardPage() {
                   </div>
 
                   <div className={styles.taskMetaCol}>
-                    <div className={styles.streakBadge}>
+                    <motion.div
+                      className={styles.streakBadge}
+                      variants={badgePopVariants}
+                      initial={shouldAnimateEntrance ? 'initial' : false}
+                      animate="animate"
+                    >
                       <Flame size={13} strokeWidth={1.5} color="#D94438" />
                       <span>{topStreak} days streak</span>
-                    </div>
-                    <button
+                    </motion.div>
+                    <motion.button
                       className={`${styles.vacationToggle} ${isVacation ? styles.vacationActive : ''}`}
                       onClick={handleToggleVacation}
+                      whileTap={{ scale: 0.95 }}
                     >
                       <Palmtree size={12} strokeWidth={1.5} />
                       <span>{isVacation ? 'Vacation ON' : 'Vacation Mode'}</span>
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
                 {/* Tasks List with clean Lucide icons (emojis removed) */}
                 <div className={styles.todayTasksList}>
-                  {(rawTasks.length > 0 ? taskStatus.slice(0, 3) : DEMO_TASKS.slice(0, 3)).map(task => {
-                    const isDone = 'completed' in task ? task.completed : false;
-                    const taskId = 'task' in task ? task.task.id : task.id;
-                    const rawName = 'task' in task ? task.task.name : task.name;
-                    const cleanName = sanitizeTaskName(rawName);
-                    const taskType = 'task' in task ? task.task.type : undefined;
-                    const targetAmt = 'task' in task ? task.task.targetAmount : undefined;
-                    const unit = 'task' in task ? task.task.unit : undefined;
-                    const currentVal = 'currentValue' in task ? task.currentValue : undefined;
+                  <AnimatePresence initial={false}>
+                    {(rawTasks.length > 0 ? taskStatus.slice(0, 3) : DEMO_TASKS.slice(0, 3)).map(task => {
+                      const isDone = 'completed' in task ? task.completed : false;
+                      const taskId = 'task' in task ? task.task.id : task.id;
+                      const rawName = 'task' in task ? task.task.name : task.name;
+                      const cleanName = sanitizeTaskName(rawName);
+                      const taskType = 'task' in task ? task.task.type : undefined;
+                      const targetAmt = 'task' in task ? task.task.targetAmount : undefined;
+                      const unit = 'task' in task ? task.task.unit : undefined;
+                      const currentVal = 'currentValue' in task ? task.currentValue : undefined;
 
-                    return (
-                      <div
-                        key={taskId}
-                        className={`${styles.miniTaskRow} ${isDone ? styles.miniTaskDone : ''}`}
-                        onClick={() => handleToggleTask(taskId, isDone)}
-                      >
-                        <div className={styles.taskCheckCircle}>
-                          {isDone ? <Check size={11} strokeWidth={2.5} /> : null}
-                        </div>
-                        {getCleanRoutineIcon(cleanName)}
-                        <span className={styles.taskRowName}>{cleanName}</span>
-                        {taskType === 'amount' && targetAmt && (
-                          <span className={styles.taskAmountBadge}>
-                            {currentVal ?? (isDone ? targetAmt : 0)}/{targetAmt} {unit || ''}
+                      return (
+                        <motion.div
+                          key={taskId}
+                          layout
+                          variants={listItemVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className={`${styles.miniTaskRow} ${isDone ? styles.miniTaskDone : ''}`}
+                          onClick={() => handleToggleTask(taskId, isDone)}
+                        >
+                          <motion.div
+                            className={styles.taskCheckCircle}
+                            whileTap={{ scale: 0.8 }}
+                            transition={SPRINGS.badge}
+                          >
+                            {isDone ? (
+                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRINGS.badge}>
+                                <Check size={11} strokeWidth={2.5} />
+                              </motion.span>
+                            ) : null}
+                          </motion.div>
+                          {getCleanRoutineIcon(cleanName)}
+                          <span
+                            className={styles.taskRowName}
+                            style={{
+                              opacity: isDone ? 0.45 : 1,
+                              transition: 'opacity 0.22s ease',
+                            }}
+                          >
+                            {cleanName}
                           </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                          {taskType === 'amount' && targetAmt && (
+                            <span className={styles.taskAmountBadge}>
+                              {currentVal ?? (isDone ? targetAmt : 0)}/{targetAmt} {unit || ''}
+                            </span>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
                 </div>
               </>
             ) : (
@@ -1135,13 +1298,17 @@ export default function DashboardPage() {
                 <Link to="/tasks" className={styles.emptyCardLink}>+ Add your first task</Link>
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
 
         {/* ── COLUMN 3: People & Debts (Running Balance Tracker) ── */}
         <div className={`${styles.column} ${styles.column3}`}>
           {/* Card 5: People & Debts */}
-          <div ref={peopleCardRef} className={`${styles.whiteCard} ${styles.colPeople}`}>
+          <motion.div
+            ref={peopleCardRef}
+            className={`${styles.whiteCard} ${styles.colPeople}`}
+            variants={shouldAnimateEntrance ? fadeUpVariants : undefined}
+          >
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>People & Debts</h2>
@@ -1152,18 +1319,18 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* 3 Summary Stats (I Own, I Owe, Net balance) */}
+            {/* 3 Summary Stats (I Own, I Owe, Net balance) with animated count-up */}
             <div className={styles.debtSummaryGrid}>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>I Own</span>
                 <span className={styles.debtStatValGreen} title={iOwnCompact.full}>
-                  {iOwnCompact.display}
+                  <AnimatedMoney paise={iOwnPaise} />
                 </span>
               </div>
               <div className={styles.debtStatBox}>
                 <span className={styles.debtStatLabel}>I Owe</span>
                 <span className={styles.debtStatValRed} title={iOweCompact.full}>
-                  {iOweCompact.display}
+                  <AnimatedMoney paise={iOwePaise} />
                 </span>
               </div>
               <div className={styles.debtStatBox}>
@@ -1175,7 +1342,7 @@ export default function DashboardPage() {
                   className={netDebtPaise >= 0 ? styles.debtStatValGreen : styles.debtStatValRed}
                   title={netDebtCompact.full}
                 >
-                  {netDebtCompact.display}
+                  <AnimatedMoney paise={netDebtPaise} />
                 </span>
               </div>
             </div>
@@ -1206,66 +1373,75 @@ export default function DashboardPage() {
                   );
                 }
 
-                return list.map(person => {
-                  const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
-                  const bal = person.balance;
-                  const isSettled = ('status' in person && person.status === 'settled') || bal === 0;
-                  const isOverdue = 'status' in person && person.status === 'overdue';
-                  const isBank = 'isBankLoan' in person && Boolean(person.isBankLoan);
-                  const formatted = formatPaise(Math.abs(bal));
+                return (
+                  <AnimatePresence initial={false}>
+                    {list.map(person => {
+                      const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
+                      const bal = person.balance;
+                      const isSettled = ('status' in person && person.status === 'settled') || bal === 0;
+                      const isOverdue = 'status' in person && person.status === 'overdue';
+                      const isBank = 'isBankLoan' in person && Boolean(person.isBankLoan);
+                      const formatted = formatPaise(Math.abs(bal));
 
-                  return (
-                    <div
-                      key={person.id}
-                      className={styles.personRow}
-                      style={{ cursor: 'pointer', opacity: isSettled ? 0.6 : 1 }}
-                      onClick={() => {
-                        if (isBank) {
-                          navigate(`/ledger?account=${person.id}`);
-                        } else {
-                          navigate(`/ledger?person=${person.id}`);
-                        }
-                      }}
-                    >
-                      <div className={styles.personAvatar}>
-                        {isBank ? <Building2 size={16} /> : person.name.slice(0, 1).toUpperCase()}
-                      </div>
-                      <div className={styles.personInfo}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span className={styles.personName}>{person.name}</span>
-                          {isOverdue && (
-                            <span style={{ fontSize: 10, fontWeight: 600, color: '#C62828', background: '#FFEBEE', padding: '1px 6px', borderRadius: 999 }}>
-                              Overdue
-                            </span>
-                          )}
-                          {isBank && (
-                            <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--color-text-muted)', background: 'var(--color-canvas)', padding: '1px 6px', borderRadius: 999 }}>
-                              Bank
-                            </span>
-                          )}
-                        </div>
-                        <span style={{ fontSize: 11, color: isSettled ? 'var(--color-text-muted)' : isReceivable ? '#2E7D32' : '#C62828', fontWeight: 500 }}>
-                          {'subtitle' in person && person.subtitle ? person.subtitle : (isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe')}
-                        </span>
-                      </div>
-                      {isSettled ? (
-                        <span className={styles.personSettled}>Settled</span>
-                      ) : (
-                        <span
-                          className={styles.personAmount}
-                          style={{ color: isReceivable ? 'var(--color-green)' : 'var(--color-red)' }}
+                      return (
+                        <motion.div
+                          key={person.id}
+                          layout
+                          variants={listItemVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className={styles.personRow}
+                          style={{ cursor: 'pointer', opacity: isSettled ? 0.6 : 1 }}
+                          onClick={() => {
+                            if (isBank) {
+                              navigate(`/ledger?account=${person.id}`);
+                            } else {
+                              navigate(`/ledger?person=${person.id}`);
+                            }
+                          }}
                         >
-                          {isReceivable ? `+${formatted.formatted}` : `-${formatted.formatted}`}
-                        </span>
-                      )}
-                    </div>
-                  );
-                });
+                          <div className={styles.personAvatar}>
+                            {isBank ? <Building2 size={16} /> : person.name.slice(0, 1).toUpperCase()}
+                          </div>
+                          <div className={styles.personInfo}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span className={styles.personName}>{person.name}</span>
+                              {isOverdue && (
+                                <span style={{ fontSize: 10, fontWeight: 600, color: '#C62828', background: '#FFEBEE', padding: '1px 6px', borderRadius: 999 }}>
+                                  Overdue
+                                </span>
+                              )}
+                              {isBank && (
+                                <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--color-text-muted)', background: 'var(--color-canvas)', padding: '1px 6px', borderRadius: 999 }}>
+                                  Bank
+                                </span>
+                              )}
+                            </div>
+                            <span style={{ fontSize: 11, color: isSettled ? 'var(--color-text-muted)' : isReceivable ? '#2E7D32' : '#C62828', fontWeight: 500 }}>
+                              {'subtitle' in person && person.subtitle ? person.subtitle : (isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe')}
+                            </span>
+                          </div>
+                          {isSettled ? (
+                            <span className={styles.personSettled}>Settled</span>
+                          ) : (
+                            <span
+                              className={styles.personAmount}
+                              style={{ color: isReceivable ? 'var(--color-green)' : 'var(--color-red)' }}
+                            >
+                              {isReceivable ? `+${formatted.formatted}` : `-${formatted.formatted}`}
+                            </span>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                );
               })()}
             </div>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Transaction Details Compact Preview Sheet */}
       <Sheet

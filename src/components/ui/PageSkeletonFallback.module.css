@@ -22,23 +22,30 @@
 }
 
 .shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(233, 227, 216, 0.4) 0%,
-    rgba(233, 227, 216, 0.75) 50%,
-    rgba(233, 227, 216, 0.4) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s infinite ease-in-out;
+  position: relative;
+  overflow: hidden;
+  background: rgba(233, 227, 216, 0.45);
   border-radius: var(--r-md);
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 100%
+  );
+  animation: transformShimmer 1.5s infinite ease-in-out;
+  will-change: transform;
+}
+
+@keyframes transformShimmer {
   100% {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion, AnimatePresence } from 'framer-motion';
 import { v4 as uuidv4 } from 'uuid';
 import {
   Moon,
@@ -37,6 +38,7 @@ import {
   EmptyState,
   PageSkeletonFallback,
 } from '../components/ui';
+import { useReducedMotionSafe, SPRINGS, listItemVariants } from '../lib/motion';
 import SleepForm from '../components/sleep/SleepForm';
 import SleepDurationChart, {
   type SleepDurationDataPoint,
@@ -113,6 +115,8 @@ export default function SleepPage() {
   const [showLogSheet, setShowLogSheet] = useState(false);
   const [showWakeUpSheet, setShowWakeUpSheet] = useState(false);
   const [editingSession, setEditingSession] = useState<SleepSession | null>(null);
+  const [isConfirmingSleep, setIsConfirmingSleep] = useState(false);
+  const shouldReduceMotion = useReducedMotionSafe();
 
   // Timeframe tab: "week" | "month"
   const [timeframe, setTimeframe] = useState<'week' | 'month'>('week');
@@ -341,20 +345,29 @@ export default function SleepPage() {
 
   // Action: Start "Going to sleep"
   const handleStartSleep = async () => {
-    const now = new Date().toISOString();
-    const newSession: SleepSession = {
-      id: uuidv4(),
-      bedtime: now,
-      wakeTime: null,
-      quality: null,
-      notes: null,
-      isNap: false,
-      logicalDay: todayStr,
-      createdAt: now,
-      updatedAt: now,
-      deletedAt: null,
-    };
-    await db.sleepSessions.add(newSession);
+    setIsConfirmingSleep(true);
+    setTimeout(async () => {
+      try {
+        const now = new Date().toISOString();
+        const newSession: SleepSession = {
+          id: uuidv4(),
+          bedtime: now,
+          wakeTime: null,
+          quality: null,
+          notes: null,
+          isNap: false,
+          logicalDay: todayStr,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+        };
+        await db.sleepSessions.add(newSession);
+      } catch (err) {
+        console.error('Failed to start sleep session:', err);
+      } finally {
+        setIsConfirmingSleep(false);
+      }
+    }, shouldReduceMotion ? 0 : 350);
   };
 
   // Open Wake Up Sheet
@@ -461,14 +474,41 @@ export default function SleepPage() {
                   Wake up
                 </button>
               ) : (
-                <button
+                <motion.button
                   type="button"
                   className="btn btn-primary"
                   onClick={handleStartSleep}
+                  disabled={isConfirmingSleep}
+                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ y: -1 }}
+                  transition={SPRINGS.spring}
                 >
-                  <Moon size={15} />
-                  Going to sleep
-                </button>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isConfirmingSleep ? (
+                      <motion.span
+                        key="confirming"
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Sparkles size={14} />
+                        <span>Starting sleep tracking...</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="idle"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Moon size={15} />
+                        <span>Going to sleep</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
               )}
               <button
                 type="button"
@@ -731,76 +771,86 @@ export default function SleepPage() {
                   <div key={group.dayStr} className={styles.historyGroup}>
                     <div className={styles.historyGroupTitle}>{group.label}</div>
                     <div className={styles.historyList}>
-                      {group.sessions.map((session) => {
-                        const metrics = computeSessionMetrics(session);
-                        const bedtimeStr = formatTimeOfDay(session.bedtime);
-                        const wakeTimeStr = session.wakeTime
-                          ? formatTimeOfDay(session.wakeTime)
-                          : '';
+                      <AnimatePresence initial={false}>
+                        {group.sessions.map((session) => {
+                          const metrics = computeSessionMetrics(session);
+                          const bedtimeStr = formatTimeOfDay(session.bedtime);
+                          const wakeTimeStr = session.wakeTime
+                            ? formatTimeOfDay(session.wakeTime)
+                            : '';
 
-                        return (
-                          <div key={session.id} className={styles.historyRow}>
-                            <div className={styles.historyRowLeft}>
-                              <div className={styles.historyRowTop}>
-                                <span
-                                  className={`${styles.sessionTypeChip} ${
-                                    session.isNap ? styles.sessionTypeNap : ''
-                                  }`}
-                                >
-                                  {session.isNap ? 'Daytime Nap' : 'Night Sleep'}
-                                </span>
-                                {session.quality && (
-                                  <span className={styles.qualityStars}>
-                                    {'★'.repeat(session.quality)}
+                          return (
+                            <motion.div
+                              key={session.id}
+                              layout
+                              variants={listItemVariants}
+                              initial="hidden"
+                              animate="visible"
+                              exit="exit"
+                              className={styles.historyRow}
+                            >
+                              <div className={styles.historyRowLeft}>
+                                <div className={styles.historyRowTop}>
+                                  <span
+                                    className={`${styles.sessionTypeChip} ${
+                                      session.isNap ? styles.sessionTypeNap : ''
+                                    }`}
+                                  >
+                                    {session.isNap ? 'Daytime Nap' : 'Night Sleep'}
                                   </span>
+                                  {session.quality && (
+                                    <span className={styles.qualityStars}>
+                                      {'★'.repeat(session.quality)}
+                                    </span>
+                                  )}
+                                  <span className={styles.historyTimeRange}>
+                                    {bedtimeStr} → {wakeTimeStr}
+                                  </span>
+                                </div>
+                                {session.notes && (
+                                  <div className={styles.historyNotes} title={session.notes}>
+                                    “{session.notes}”
+                                  </div>
                                 )}
-                                <span className={styles.historyTimeRange}>
-                                  {bedtimeStr} → {wakeTimeStr}
-                                </span>
-                              </div>
-                              {session.notes && (
-                                <div className={styles.historyNotes} title={session.notes}>
-                                  “{session.notes}”
-                                </div>
-                              )}
-                            </div>
-
-                            <div className={styles.historyRowRight}>
-                              <div className={styles.historyDurationCol}>
-                                <div className={styles.historyHours}>
-                                  {metrics.durationHours}
-                                  <span className={styles.historyHoursDim}>h</span>
-                                </div>
-                                <div className={styles.historyCycles}>
-                                  {metrics.cycles} cycles
-                                </div>
                               </div>
 
-                              <div className={styles.historyActions}>
-                                <button
-                                  type="button"
-                                  className={styles.iconBtn}
-                                  title="Edit sleep record"
-                                  onClick={() => {
-                                    setEditingSession(session);
-                                    setShowLogSheet(true);
-                                  }}
-                                >
-                                  <Edit2 size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                                  title="Delete record"
-                                  onClick={() => handleDeleteSession(session)}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
+                              <div className={styles.historyRowRight}>
+                                <div className={styles.historyDurationCol}>
+                                  <div className={styles.historyHours}>
+                                    {metrics.durationHours}
+                                    <span className={styles.historyHoursDim}>h</span>
+                                  </div>
+                                  <div className={styles.historyCycles}>
+                                    {metrics.cycles} cycles
+                                  </div>
+                                </div>
+
+                                <div className={styles.historyActions}>
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    title="Edit sleep record"
+                                    onClick={() => {
+                                      setEditingSession(session);
+                                      setShowLogSheet(true);
+                                    }}
+                                  >
+                                    <Edit2 size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                                    title="Delete record"
+                                    onClick={() => handleDeleteSession(session)}
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
                     </div>
                   </div>
                 ))

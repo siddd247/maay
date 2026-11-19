@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
   ArrowRight,
@@ -58,6 +59,7 @@ import {
   AmountField,
   PageSkeletonFallback,
 } from '../components/ui';
+import { listItemVariants } from '../lib/motion';
 import MiniBarChart from '../components/charts/MiniBarChart';
 import NetWorthTrendChart, { type TrendDataPoint } from '../components/charts/NetWorthTrendChart';
 import AccountForm from '../components/ledger/AccountForm';
@@ -1155,8 +1157,14 @@ export default function LedgerPage() {
     }
 
     return (
-      <div
+      <motion.div
         key={account.id}
+        layout
+        variants={listItemVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        whileTap={{ scale: 0.98 }}
         className={`${styles.personRow} ${isSelected ? styles.personRowSelected : ''}`}
         style={{
           opacity: isSettled ? 0.6 : 1,
@@ -1206,7 +1214,7 @@ export default function LedgerPage() {
             <span className={styles.personBalanceAmountDim}>{formatted.decimal}</span>
           </span>
         </div>
-      </div>
+      </motion.div>
     );
   };
 
@@ -2024,7 +2032,9 @@ export default function LedgerPage() {
                     </div>
 
                     <div className={styles.groupRows}>
-                      {owesMePeople.map(account => renderPersonRow(account))}
+                      <AnimatePresence initial={false}>
+                        {owesMePeople.map(account => renderPersonRow(account))}
+                      </AnimatePresence>
                     </div>
                   </div>
                 )}
@@ -2041,7 +2051,9 @@ export default function LedgerPage() {
                     </div>
 
                     <div className={styles.groupRows}>
-                      {iOwePeople.map(account => renderPersonRow(account))}
+                      <AnimatePresence initial={false}>
+                        {iOwePeople.map(account => renderPersonRow(account))}
+                      </AnimatePresence>
                     </div>
                   </div>
                 )}
@@ -2193,76 +2205,86 @@ export default function LedgerPage() {
                     <div className={styles.dateHeader}>
                       {group.displayDate}
                     </div>
-                    {group.items.map(txn => {
-                      const formatted = formatPaise(txn.amount);
-                      const accName = accountMap.get(txn.accountId) ?? 'Unknown';
-                      const toAccName = txn.toAccountId ? accountMap.get(txn.toAccountId) ?? 'Unknown' : '';
-                      const catName = txn.categoryId ? categoryMap.get(txn.categoryId) : null;
+                    <AnimatePresence initial={false}>
+                      {group.items.map(txn => {
+                        const formatted = formatPaise(txn.amount);
+                        const accName = accountMap.get(txn.accountId) ?? 'Unknown';
+                        const toAccName = txn.toAccountId ? accountMap.get(txn.toAccountId) ?? 'Unknown' : '';
+                        const catName = txn.categoryId ? categoryMap.get(txn.categoryId) : null;
 
-                      return (
-                        <div key={txn.id} className={styles.txnRow}>
-                          <div className={styles.txnLeft}>
-                            <div className={styles.iconDisc} style={{ width: 30, height: 30 }}>
-                              {txn.type === 'income' ? (
-                                <ArrowDownLeft size={14} color="#2E7D32" />
-                              ) : txn.type === 'expense' ? (
-                                <ArrowUpRight size={14} color="var(--color-charcoal)" />
-                              ) : (
-                                <ArrowRight size={14} color="var(--color-text-muted)" />
-                              )}
+                        return (
+                          <motion.div
+                            key={txn.id}
+                            layout
+                            variants={listItemVariants}
+                            initial="hidden"
+                            animate="visible"
+                            exit="exit"
+                            className={styles.txnRow}
+                          >
+                            <div className={styles.txnLeft}>
+                              <div className={styles.iconDisc} style={{ width: 30, height: 30 }}>
+                                {txn.type === 'income' ? (
+                                  <ArrowDownLeft size={14} color="#2E7D32" />
+                                ) : txn.type === 'expense' ? (
+                                  <ArrowUpRight size={14} color="var(--color-charcoal)" />
+                                ) : (
+                                  <ArrowRight size={14} color="var(--color-text-muted)" />
+                                )}
+                              </div>
+                              <div className={styles.txnInfo}>
+                                <span className={styles.txnNote}>
+                                  {txn.type === 'transfer'
+                                    ? `Transfer: ${accName} → ${toAccName}`
+                                    : txn.note || catName || 'Transaction'}
+                                </span>
+                                <span className={styles.txnAccountSub}>
+                                  {accName}
+                                  {txn.type !== 'transfer' && catName && ` · ${catName}`}
+                                </span>
+                              </div>
                             </div>
-                            <div className={styles.txnInfo}>
-                              <span className={styles.txnNote}>
-                                {txn.type === 'transfer'
-                                  ? `Transfer: ${accName} → ${toAccName}`
-                                  : txn.note || catName || 'Transaction'}
-                              </span>
-                              <span className={styles.txnAccountSub}>
-                                {accName}
-                                {txn.type !== 'transfer' && catName && ` · ${catName}`}
-                              </span>
-                            </div>
-                          </div>
 
-                          <div className={styles.txnRight}>
-                            <span
-                              className={`${styles.txnAmount} ${txn.type === 'income'
-                                ? styles.txnAmountIncome
-                                : txn.type === 'expense'
-                                  ? styles.txnAmountExpense
-                                  : styles.txnAmountTransfer
-                                }`}
-                            >
-                              {txn.type === 'income' ? '+' : txn.type === 'expense' ? '-' : ''}
-                              {formatted.whole}
-                              <span className={styles.txnAmountDim}>{formatted.decimal}</span>
-                            </span>
-
-                            <div className={styles.txnActions}>
-                              <button
-                                type="button"
-                                className={styles.iconBtnSmall}
-                                title="Edit Transaction"
-                                onClick={() => {
-                                  setEditingTxn(txn);
-                                  setShowTxnSheet(true);
-                                }}
+                            <div className={styles.txnRight}>
+                              <span
+                                className={`${styles.txnAmount} ${txn.type === 'income'
+                                  ? styles.txnAmountIncome
+                                  : txn.type === 'expense'
+                                    ? styles.txnAmountExpense
+                                    : styles.txnAmountTransfer
+                                  }`}
                               >
-                                <Edit2 size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.iconBtnSmall}
-                                title="Delete Transaction"
-                                onClick={() => handleDeleteTxn(txn)}
-                              >
-                                <Trash2 size={13} />
-                              </button>
+                                {txn.type === 'income' ? '+' : txn.type === 'expense' ? '-' : ''}
+                                {formatted.whole}
+                                <span className={styles.txnAmountDim}>{formatted.decimal}</span>
+                              </span>
+
+                              <div className={styles.txnActions}>
+                                <button
+                                  type="button"
+                                  className={styles.iconBtnSmall}
+                                  title="Edit Transaction"
+                                  onClick={() => {
+                                    setEditingTxn(txn);
+                                    setShowTxnSheet(true);
+                                  }}
+                                >
+                                  <Edit2 size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.iconBtnSmall}
+                                  title="Delete Transaction"
+                                  onClick={() => handleDeleteTxn(txn)}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                          </motion.div>
+                        );
+                      })}
+                    </AnimatePresence>
                   </div>
                 ))}
 

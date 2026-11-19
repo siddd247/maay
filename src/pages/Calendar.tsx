@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
@@ -50,6 +51,7 @@ import {
   EmptyState,
   PageSkeletonFallback,
 } from '../components/ui';
+import { SPRINGS, fadeInVariants } from '../lib/motion';
 import TodoForm from '../components/todos/TodoForm';
 import TransactionForm from '../components/ledger/TransactionForm';
 import {
@@ -757,8 +759,17 @@ export default function CalendarPage() {
         </div>
 
         {/* ── 1. CALENDAR TAB ── */}
-        {activeTab === 'calendar' && (
-          <div className={styles.contentGrid}>
+        <AnimatePresence mode="wait" initial={false}>
+          {activeTab === 'calendar' ? (
+            <motion.div
+              key="calendar-tab"
+              variants={fadeInVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={{ duration: 0.2 }}
+            >
+              <div className={styles.contentGrid}>
             {/* Main Column (8 cols): Month / Week Grid + Collapsible Agenda */}
             <div className={styles.mainColumn}>
               {/* Calendar Grid Card */}
@@ -788,8 +799,10 @@ export default function CalendarPage() {
                             : 0;
 
                         return (
-                          <div
+                          <motion.div
                             key={day.dateStr}
+                            whileTap={{ scale: 0.96 }}
+                            transition={SPRINGS.spring}
                             className={`${styles.calendarCell} ${
                               !day.isCurrentMonth ? styles.calendarCellDimmed : ''
                             } ${isSelected ? styles.calendarCellSelected : ''}`}
@@ -859,7 +872,7 @@ export default function CalendarPage() {
                                 )}
                               </div>
                             </div>
-                          </div>
+                          </motion.div>
                         );
                       })}
                     </div>
@@ -875,8 +888,10 @@ export default function CalendarPage() {
                       const dayName = dt.toLocaleDateString(undefined, { weekday: 'short' });
 
                       return (
-                        <div
+                        <motion.div
                           key={day.dateStr}
+                          whileTap={{ scale: 0.98 }}
+                          transition={SPRINGS.spring}
                           className={`${styles.weekCol} ${
                             isSelected ? styles.weekColSelected : ''
                           }`}
@@ -931,7 +946,7 @@ export default function CalendarPage() {
                               </div>
                             ))}
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     })}
                   </div>
@@ -1203,10 +1218,17 @@ export default function CalendarPage() {
               </div>
             </div>
           </div>
-        )}
-
-        {/* ── 2. MONTHLY REPORT TAB ── */}
-        {activeTab === 'report' && (
+        </motion.div>
+      ) : (
+        /* ── 2. MONTHLY REPORT TAB ── */
+        <motion.div
+          key="report-tab"
+          variants={fadeInVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          transition={{ duration: 0.2 }}
+        >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)' }}>
             {/* Report Header Row with Month Selector and Export Print Button */}
             <div className={styles.reportMonthPickerRow}>
@@ -1513,7 +1535,9 @@ export default function CalendarPage() {
               </div>
             </div>
           </div>
-        )}
+        </motion.div>
+      )}
+    </AnimatePresence>
 
         {/* Quick Action Sheet: Add To-do for selected date */}
         <Sheet

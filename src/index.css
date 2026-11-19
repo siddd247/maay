@@ -232,10 +232,30 @@ button {
   font-feature-settings: "tnum";
 }
 
-/* Accessible focus ring */
+/* Accessible focus ring: smooth fade in */
 :focus-visible {
   outline: 2px solid var(--color-charcoal);
   outline-offset: 2px;
+  transition: outline-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), outline-offset 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Error shake: limited to 2 small translateX cycles (max 4px), GPU transform */
+@keyframes inputErrorShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-4px);
+  }
+  40%, 80% {
+    transform: translateX(4px);
+  }
+}
+
+.input-error-shake,
+[data-error="true"] {
+  animation: inputErrorShake 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 /* ── Global Scrollbar Suppression: keep full scrolling, hide visual bars across the entire project ── */

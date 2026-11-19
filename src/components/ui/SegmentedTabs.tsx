@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotionSafe, SPRINGS } from '../../lib/motion';
 import styles from './SegmentedTabs.module.css';
 
 export interface TabItem {
@@ -21,7 +22,7 @@ export default function SegmentedTabs({
   onChange,
   className = '',
 }: SegmentedTabsProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
@@ -59,10 +60,11 @@ export default function SegmentedTabs({
                 <motion.div
                   layoutId="segmentedTabActiveThumb"
                   className={styles.slidingThumb}
-                  transition={{
-                    duration: shouldReduceMotion ? 0 : 0.15,
-                    ease: [0.19, 1, 0.22, 1],
-                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : SPRINGS.spring
+                  }
                   style={{ inset: 4 }}
                 />
               )}

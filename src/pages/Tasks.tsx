@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion, AnimatePresence } from 'framer-motion';
 import { v4 as uuidv4 } from 'uuid';
 import {
   Plus,
@@ -36,6 +37,7 @@ import {
   Switch,
   PageSkeletonFallback,
 } from '../components/ui';
+import { listItemVariants, SPRINGS } from '../lib/motion';
 import MiniBarChart from '../components/charts/MiniBarChart';
 import CompletionTrendChart, { type TrendDataPoint } from '../components/charts/CompletionTrendChart';
 import TaskForm from '../components/tasks/TaskForm';
@@ -707,29 +709,41 @@ export default function TasksPage() {
               </div>
             ) : (
               <div className={styles.tasksList}>
-                {scheduledStatuses.map((status) => {
-                  const streak = streaksMap.get(status.task.id) ?? 0;
-                  const schedLabel = formatWeekdaySchedule(status.task.weekdays);
+                <AnimatePresence initial={false}>
+                  {scheduledStatuses.map((status) => {
+                    const streak = streaksMap.get(status.task.id) ?? 0;
+                    const schedLabel = formatWeekdaySchedule(status.task.weekdays);
 
-                  return (
-                    <div
-                      key={status.task.id}
-                      className={`${styles.taskRow} ${
-                        status.completed ? styles.taskRowCompleted : ''
-                      }`}
-                    >
-                      <div className={styles.taskLeft}>
-                        {/* Large Tappable Check Circle */}
-                        <button
-                          type="button"
-                          className={`${styles.checkCircle} ${
-                            status.completed ? styles.checkCircleActive : ''
-                          }`}
-                          onClick={() => handleToggleTask(status)}
-                          aria-label={status.completed ? 'Mark incomplete' : 'Mark done'}
-                        >
-                          {status.completed && <Check size={16} strokeWidth={2.6} />}
-                        </button>
+                    return (
+                      <motion.div
+                        key={status.task.id}
+                        layout
+                        variants={listItemVariants}
+                        initial="initial"
+                        animate="animate"
+                        exit="exit"
+                        className={`${styles.taskRow} ${
+                          status.completed ? styles.taskRowCompleted : ''
+                        }`}
+                      >
+                        <div className={styles.taskLeft}>
+                          {/* Large Tappable Check Circle */}
+                          <motion.button
+                            type="button"
+                            className={`${styles.checkCircle} ${
+                              status.completed ? styles.checkCircleActive : ''
+                            }`}
+                            onClick={() => handleToggleTask(status)}
+                            aria-label={status.completed ? 'Mark incomplete' : 'Mark done'}
+                            whileTap={{ scale: 0.85 }}
+                            transition={SPRINGS.badge}
+                          >
+                            {status.completed && (
+                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRINGS.badge}>
+                                <Check size={16} strokeWidth={2.6} />
+                              </motion.span>
+                            )}
+                          </motion.button>
 
                         <div className={styles.taskMain}>
                           <div className={styles.taskTitleRow}>
@@ -826,9 +840,10 @@ export default function TasksPage() {
                           <Edit2 size={13} strokeWidth={2} />
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
+              </AnimatePresence>
               </div>
             )}
 

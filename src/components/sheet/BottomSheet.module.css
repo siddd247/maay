@@ -3,9 +3,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(28, 26, 24, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(28, 26, 24, 0.45);
   z-index: 1000;
   animation: overlayFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

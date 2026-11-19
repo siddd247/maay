@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion, AnimatePresence } from 'framer-motion';
 import { v4 as uuidv4 } from 'uuid';
 import {
   Plus,
@@ -41,6 +42,7 @@ import {
   EmptyState,
   PageSkeletonFallback,
 } from '../components/ui';
+import { listItemVariants, SPRINGS } from '../lib/motion';
 import TodoForm from '../components/todos/TodoForm';
 import styles from './todos/todos.module.css';
 
@@ -801,32 +803,44 @@ export default function TodosPage() {
 
         {!isCollapsed && (
           <div className={styles.groupRowsList}>
-            {items.map((todo) => {
-              const dueInfo = formatDueLabel(todo.dueDate, todo.dueTime, todayStr);
-              const postCount = (postponementMap.get(todo.id) ?? []).length;
-              const isSelected = selectedTodoId === todo.id;
-              const isPostponeMenuOpen = postponeMenuTodoId === todo.id;
+            <AnimatePresence initial={false}>
+              {items.map((todo) => {
+                const dueInfo = formatDueLabel(todo.dueDate, todo.dueTime, todayStr);
+                const postCount = (postponementMap.get(todo.id) ?? []).length;
+                const isSelected = selectedTodoId === todo.id;
+                const isPostponeMenuOpen = postponeMenuTodoId === todo.id;
 
-              return (
-                <div
-                  key={todo.id}
-                  className={`${styles.todoRow} ${
-                    isSelected ? styles.todoRowSelected : ''
-                  } ${todo.completed ? styles.todoRowCompleted : ''}`}
-                  onClick={() => setSelectedTodoId(todo.id)}
-                >
-                  <div className={styles.todoRowLeft}>
-                    {/* Check Circle */}
-                    <button
-                      type="button"
-                      className={`${styles.checkCircle} ${
-                        todo.completed ? styles.checkCircleActive : ''
-                      }`}
-                      onClick={(e) => handleToggleComplete(todo, e)}
-                      aria-label={todo.completed ? 'Mark incomplete' : 'Mark done'}
-                    >
-                      {todo.completed && <Check size={14} strokeWidth={2.8} />}
-                    </button>
+                return (
+                  <motion.div
+                    key={todo.id}
+                    layout
+                    variants={listItemVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className={`${styles.todoRow} ${
+                      isSelected ? styles.todoRowSelected : ''
+                    } ${todo.completed ? styles.todoRowCompleted : ''}`}
+                    onClick={() => setSelectedTodoId(todo.id)}
+                  >
+                    <div className={styles.todoRowLeft}>
+                      {/* Check Circle */}
+                      <motion.button
+                        type="button"
+                        className={`${styles.checkCircle} ${
+                          todo.completed ? styles.checkCircleActive : ''
+                        }`}
+                        onClick={(e) => handleToggleComplete(todo, e)}
+                        aria-label={todo.completed ? 'Mark incomplete' : 'Mark done'}
+                        whileTap={{ scale: 0.85 }}
+                        transition={SPRINGS.badge}
+                      >
+                        {todo.completed && (
+                          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRINGS.badge}>
+                            <Check size={14} strokeWidth={2.8} />
+                          </motion.span>
+                        )}
+                      </motion.button>
 
                     {/* Todo Details Line */}
                     <div className={styles.todoInfo}>
@@ -959,10 +973,11 @@ export default function TodosPage() {
                       </button>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
+          </AnimatePresence>
+        </div>
         )}
       </div>
     );

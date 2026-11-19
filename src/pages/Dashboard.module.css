@@ -177,12 +177,12 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  padding: 14px var(--space-20) !important;
+  padding: 12px 16px !important;
   box-sizing: border-box;
 }
 
 .colSleep .cardHeader {
-  margin-bottom: 8px !important;
+  margin-bottom: 4px !important;
 }
 
 .colSleep .cardHeaderLeft {
@@ -198,17 +198,17 @@
 }
 
 .colSleep .sleepHeroRow {
-  margin-bottom: 6px !important;
+  margin-bottom: 4px !important;
 }
 
 .colSleep .sleepBigNumber {
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1;
 }
 
 .colSleep .cycleBarWrapper {
-  gap: 4px;
-  margin-bottom: 8px !important;
+  gap: 3px;
+  margin-bottom: 6px !important;
 }
 
 .colSleep .cycleSegments {
@@ -218,15 +218,15 @@
 
 .colSleep .sleepShortcutsSection {
   margin-top: 0;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
   width: 100%;
 }
 
 .colSleep .sleepPrimaryBtn {
-  height: 32px;
+  height: 30px;
   font-size: 12px;
-  padding: 0 12px;
+  padding: 0 10px;
   gap: 6px;
 }
 
@@ -236,11 +236,12 @@
 }
 
 .colSleep .sleepSecondaryBtn {
-  height: 26px;
+  height: 25px;
   font-size: 11px;
-  padding: 0 8px;
+  padding: 0 6px;
   gap: 4px;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Column 3 stretch rules */
@@ -367,6 +368,22 @@
   overflow: hidden;
   transition: opacity 150ms ease-out;
   container-type: inline-size;
+}
+
+.heroInnerContent {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
+.heroParallaxBg {
+  position: absolute;
+  inset: -12px;
+  background: radial-gradient(85% 70% at 50% 10%, rgba(255, 255, 255, 0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .heroCard::before {
@@ -2083,7 +2100,7 @@
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
-    padding: 14px var(--space-20) !important;
+    padding: 12px 16px !important;
   }
 
   .colSleep .cardHeader,
