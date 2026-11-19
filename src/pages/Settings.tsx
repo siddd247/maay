@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { exportAllData, importAllData, downloadAsFile } from '../logic/backup';
+import { seedOriginalData } from '../logic/seed';
 import { db } from '../db';
 import { hashPin, isValidPin } from '../logic/pin';
 import styles from './Settings.module.css';
@@ -52,6 +53,23 @@ export default function SettingsPage() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  const handleSeedOriginalData = async () => {
+    if (
+      !window.confirm(
+        'This will populate your database with the original dataset (accounts, transactions, people, tasks, todos, sleep). Any existing records will be replaced. Continue?'
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await seedOriginalData({ overwrite: true });
+      setMsg(`Original data populated successfully (${res.recordCount} records loaded).`);
+    } catch (err) {
+      setMsg('Failed to populate original data.');
+      console.error(err);
+    }
+  };
+
   const handleChangePin = async () => {
     if (!isValidPin(pinInput)) {
       setPinMsg('Enter 4-6 digits');
@@ -84,6 +102,13 @@ export default function SettingsPage() {
             onClick={() => fileRef.current?.click()}
           >
             Import Backup
+          </button>
+          <button
+            className={`${styles.btn} ${styles.btnSecondary}`}
+            onClick={handleSeedOriginalData}
+            title="Populate complete original dataset"
+          >
+            Fill Original Data
           </button>
           <input
             ref={fileRef}

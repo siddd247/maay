@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
+import { seedOriginalData, isDatabaseEmpty } from './logic/seed';
 import PinLock from './components/pin/PinLock';
 import AppLayout from './components/layout/AppLayout';
 
@@ -30,6 +31,15 @@ export default function App() {
       : DEFAULT_LOCK_TIMEOUT_MINUTES;
 
   useEffect(() => {
+    // Auto-seed original cohesive dataset if database is empty or missing accounts
+    isDatabaseEmpty().then((empty) => {
+      if (empty) {
+        seedOriginalData({ overwrite: true }).catch((err) => {
+          console.error('Failed to auto-seed original data:', err);
+        });
+      }
+    });
+
     db.appSettings.get('pinHash').then((setting) => {
       const has = !!setting;
       setHasPinSet(has);
