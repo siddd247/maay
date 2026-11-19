@@ -60,6 +60,7 @@ export interface PersonEntry extends BaseRow {
   // interest fields - nullable, reserved for later
   interestRate: number | null;
   interestType: string | null;
+  transferTxnId?: string | null;
 }
 
 /* ── Valuation Snapshots (crypto/assets) ── */

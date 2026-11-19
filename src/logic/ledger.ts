@@ -872,3 +872,78 @@ export function getAccountHistory(
   return rows.reverse();
 }
 
+/* ── Universal Transfers (People, Banks, Accounts) ── */
+
+export interface GeneratedPersonEntry {
+  personAccountId: string;
+  direction: 'in' | 'out';
+  amount: number;
+  note: string;
+  date: string;
+  dueDate: null;
+  interestRate: null;
+  interestType: null;
+}
+
+/**
+ * Computes PersonEntry objects that should be generated/synchronized when a transfer
+ * transaction involves one or more person accounts (receivable or payable).
+ *
+ * Rules:
+ * - Source is receivable (money leaves person -> arrives in my bank/cash):
+ *   They repaid me! → direction: 'in' (reduces what they owe me)
+ * - Source is payable (money leaves person -> arrives in my bank/cash):
+ *   I borrowed from them! → direction: 'in' (increases what I owe them)
+ * - Destination is receivable (money leaves my bank/cash -> arrives with person):
+ *   I lent/gave to them! → direction: 'out' (increases what they owe me)
+ * - Destination is payable (money leaves my bank/cash -> arrives with person):
+ *   I repaid them! → direction: 'out' (decreases what I owe them)
+ */
+export function getPersonEntriesForTransfer(
+  txn: Pick<Transaction, 'type' | 'accountId' | 'toAccountId' | 'amount' | 'date' | 'note' | 'deletedAt'>,
+  accounts: Pick<Account, 'id' | 'name' | 'type'>[],
+): GeneratedPersonEntry[] {
+  if (txn.deletedAt || txn.type !== 'transfer' || !txn.toAccountId) {
+    return [];
+  }
+
+  const source = accounts.find((a) => a.id === txn.accountId);
+  const dest = accounts.find((a) => a.id === txn.toAccountId);
+  const results: GeneratedPersonEntry[] = [];
+
+  // 1. Source is a person account
+  if (source && (source.type === 'receivable' || source.type === 'payable')) {
+    const destName = dest?.name || 'account';
+    const note = txn.note ? `${txn.note} (Transfer to ${destName})` : `Transfer to ${destName}`;
+    results.push({
+      personAccountId: source.id,
+      direction: 'in',
+      amount: txn.amount,
+      note,
+      date: txn.date,
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  }
+
+  // 2. Destination is a person account
+  if (dest && (dest.type === 'receivable' || dest.type === 'payable')) {
+    const sourceName = source?.name || 'account';
+    const note = txn.note ? `${txn.note} (Transfer from ${sourceName})` : `Transfer from ${sourceName}`;
+    results.push({
+      personAccountId: dest.id,
+      direction: 'out',
+      amount: txn.amount,
+      note,
+      date: txn.date,
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  }
+
+  return results;
+}
+
+

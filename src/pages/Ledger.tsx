@@ -414,9 +414,9 @@ export default function LedgerPage() {
   // Effective Datasets (using demo fallback when empty and in demo mode)
   const accounts: Account[] = useMemo(() => {
     if (rawAccounts.length > 0) return rawAccounts;
-    if (isDemoMode) return DEMO_ACCOUNTS;
+    if (isDemoMode || import.meta.env.VITE_DEMO === '1' || searchParams?.get('demo') === '1') return DEMO_ACCOUNTS;
     return [];
-  }, [rawAccounts, isDemoMode]);
+  }, [rawAccounts, isDemoMode, searchParams]);
 
   const transactions: Transaction[] = useMemo(() => {
     if (rawTransactions.length > 0) return rawTransactions;
@@ -658,6 +658,11 @@ export default function LedgerPage() {
   const handleDeleteTxn = async (txn: Transaction) => {
     const now = new Date().toISOString();
     await db.transactions.update(txn.id, { deletedAt: now, updatedAt: now });
+    // Also soft-delete linked person entries if any
+    const linked = await db.personEntries.filter((e) => (e as any).transferTxnId === txn.id).toArray();
+    for (const e of linked) {
+      await db.personEntries.update(e.id, { deletedAt: now, updatedAt: now });
+    }
     setDeletedTxn(txn);
     setTimeout(() => {
       setDeletedTxn((current) => (current?.id === txn.id ? null : current));
@@ -668,6 +673,10 @@ export default function LedgerPage() {
     if (!deletedTxn) return;
     const now = new Date().toISOString();
     await db.transactions.update(deletedTxn.id, { deletedAt: null, updatedAt: now });
+    const linked = await db.personEntries.filter((e) => (e as any).transferTxnId === deletedTxn.id).toArray();
+    for (const e of linked) {
+      await db.personEntries.update(e.id, { deletedAt: null, updatedAt: now });
+    }
     setDeletedTxn(null);
   };
 
@@ -687,6 +696,10 @@ export default function LedgerPage() {
     } else {
       const now = new Date().toISOString();
       await db.transactions.update(txnId, { deletedAt: now, updatedAt: now });
+      const linked = await db.personEntries.filter((e) => (e as any).transferTxnId === txnId).toArray();
+      for (const e of linked) {
+        await db.personEntries.update(e.id, { deletedAt: now, updatedAt: now });
+      }
     }
     setConfirmDeleteTxnId(null);
   };
@@ -698,6 +711,12 @@ export default function LedgerPage() {
       deletedAt: now,
       updatedAt: now,
     });
+    if (entry.transferTxnId) {
+      await db.transactions.update(entry.transferTxnId, {
+        deletedAt: now,
+        updatedAt: now,
+      });
+    }
     setDeletedPersonEntry(entry);
     setConfirmDeletePersonEntryId(null);
     setTimeout(() => {
@@ -712,6 +731,12 @@ export default function LedgerPage() {
       deletedAt: null,
       updatedAt: now,
     });
+    if (deletedPersonEntry.transferTxnId) {
+      await db.transactions.update(deletedPersonEntry.transferTxnId, {
+        deletedAt: null,
+        updatedAt: now,
+      });
+    }
     setDeletedPersonEntry(null);
   };
 
@@ -1027,8 +1052,8 @@ export default function LedgerPage() {
                         color: isOpening
                           ? 'var(--color-charcoal)'
                           : row.signedAmount > 0
-                          ? 'var(--color-green)'
-                          : 'var(--color-red)',
+                            ? 'var(--color-green)'
+                            : 'var(--color-red)',
                       }}
                     >
                       {row.signedAmount > 0 ? '+' : row.signedAmount < 0 ? '-' : ''}
@@ -1165,15 +1190,14 @@ export default function LedgerPage() {
 
         <div className={styles.personBalanceBlock}>
           <span
-            className={`${styles.personBalanceLabel} ${
-              isSettled
-                ? ''
-                : isOverpaid
+            className={`${styles.personBalanceLabel} ${isSettled
+              ? ''
+              : isOverpaid
                 ? ''
                 : isReceivable
-                ? styles.personBalanceLabelGreen
-                : styles.personBalanceLabelRed
-            }`}
+                  ? styles.personBalanceLabelGreen
+                  : styles.personBalanceLabelRed
+              }`}
           >
             {isOverpaid ? 'overpaid by' : isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe'}
           </span>
@@ -1203,16 +1227,16 @@ export default function LedgerPage() {
     const balanceLabel = isOverpaid
       ? 'Overpaid by'
       : isSettled
-      ? 'Settled'
-      : isReceivable
-      ? 'Owes you'
-      : 'You owe';
+        ? 'Settled'
+        : isReceivable
+          ? 'Owes you'
+          : 'You owe';
 
     const balanceColor = isSettled
       ? 'var(--color-charcoal)'
       : isReceivable
-      ? 'var(--color-green)'
-      : 'var(--color-red)';
+        ? 'var(--color-green)'
+        : 'var(--color-red)';
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-20)', width: '100%' }}>
@@ -1448,10 +1472,10 @@ export default function LedgerPage() {
                 row.kind === 'lent'
                   ? 'Lent'
                   : row.kind === 'borrowed'
-                  ? 'Borrowed'
-                  : row.kind === 'repaid'
-                  ? 'Repaid'
-                  : 'Opening';
+                    ? 'Borrowed'
+                    : row.kind === 'repaid'
+                      ? 'Repaid'
+                      : 'Opening';
 
               const isPastDue = row.dueDate && row.dueDate < logicalDay();
 
@@ -1495,8 +1519,8 @@ export default function LedgerPage() {
                         color: isOpening
                           ? 'var(--color-charcoal)'
                           : isRepayment
-                          ? 'var(--color-green)'
-                          : 'var(--color-charcoal)',
+                            ? 'var(--color-green)'
+                            : 'var(--color-charcoal)',
                       }}
                     >
                       {isRepayment ? '-' : isOpening ? '' : '+'}
@@ -1794,9 +1818,8 @@ export default function LedgerPage() {
                 <span className={styles.heroLabel}>Total Net Worth</span>
                 {netWorthChange && (
                   <span
-                    className={`${styles.heroChangeChip} ${
-                      netWorthChange.isPositive ? styles.heroChangeChipPositive : styles.heroChangeChipNegative
-                    }`}
+                    className={`${styles.heroChangeChip} ${netWorthChange.isPositive ? styles.heroChangeChipPositive : styles.heroChangeChipNegative
+                      }`}
                   >
                     {netWorthChange.isPositive ? '+' : ''}
                     {netWorthChange.changePercent}% vs 30d
@@ -2103,9 +2126,11 @@ export default function LedgerPage() {
                     outline: 'none',
                   }}
                 >
-                  <option value="all">All Accounts</option>
-                  {regularAccounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.name}</option>
+                  <option value="all">All Accounts & People</option>
+                  {accounts.map(a => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.type === 'receivable' ? 'Person · Owes you' : a.type === 'payable' ? 'Person · You owe' : a.type})
+                    </option>
                   ))}
                 </select>
 
@@ -2201,13 +2226,12 @@ export default function LedgerPage() {
 
                           <div className={styles.txnRight}>
                             <span
-                              className={`${styles.txnAmount} ${
-                                txn.type === 'income'
-                                  ? styles.txnAmountIncome
-                                  : txn.type === 'expense'
+                              className={`${styles.txnAmount} ${txn.type === 'income'
+                                ? styles.txnAmountIncome
+                                : txn.type === 'expense'
                                   ? styles.txnAmountExpense
                                   : styles.txnAmountTransfer
-                              }`}
+                                }`}
                             >
                               {txn.type === 'income' ? '+' : txn.type === 'expense' ? '-' : ''}
                               {formatted.whole}
@@ -2334,8 +2358,8 @@ export default function LedgerPage() {
           editingAccount
             ? `Edit ${editingAccount.name}`
             : accountSheetDefaultType === 'receivable' || accountSheetDefaultType === 'payable'
-            ? 'Add Person / Debt'
-            : 'New Account'
+              ? 'Add Person / Debt'
+              : 'New Account'
         }
       >
         <AccountForm

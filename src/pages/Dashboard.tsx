@@ -837,7 +837,7 @@ export default function DashboardPage() {
 
       {/* ── 3 Balanced Columns (Hero + People; Today + Sleep; Recent + Todos + Week) ── */}
       <div className={styles.columnsGrid}>
-        {/* ── COLUMN 1: Hero (content height) & People & Debts (fills the rest) ── */}
+        {/* ── COLUMN 1: Hero (content height) & Sleep & Recovery (fills the rest) ── */}
         <div className={`${styles.column} ${styles.column1}`}>
           {/* Card 1: Net Worth Hero */}
           <div className={`${styles.heroCard} ${styles.colHero}`}>
@@ -916,128 +916,138 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Card 2: People & Debts */}
-          <div ref={peopleCardRef} className={`${styles.whiteCard} ${styles.colPeople}`}>
+          {/* Card 2: Sleep & Recovery */}
+          <div className={`${styles.whiteCard} ${styles.colSleep}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
-                <h2 className={styles.cardTitle}>People & Debts</h2>
-                <p className={styles.cardSub}>Running balance tracker</p>
+                <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
+                <p className={styles.cardSub}>
+                  {activeSleepSession ? 'Sleep session in progress' : hasSleepLogs ? "Last night's total" : 'Track your sleep'}
+                </p>
               </div>
-              <Link to="/ledger" className={styles.cardActionIcon} aria-label="People">
+              <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
                 <ChevronRight size={16} strokeWidth={1.5} />
               </Link>
             </div>
 
-            {/* 3 Summary Stats (I Own, I Owe, Net balance) */}
-            <div className={styles.debtSummaryGrid}>
-              <div className={styles.debtStatBox}>
-                <span className={styles.debtStatLabel}>I Own</span>
-                <span className={styles.debtStatValGreen} title={iOwnCompact.full}>
-                  {iOwnCompact.display}
-                </span>
-              </div>
-              <div className={styles.debtStatBox}>
-                <span className={styles.debtStatLabel}>I Owe</span>
-                <span className={styles.debtStatValRed} title={iOweCompact.full}>
-                  {iOweCompact.display}
-                </span>
-              </div>
-              <div className={styles.debtStatBox}>
-                <span className={styles.debtStatLabel}>
-                  <span className={styles.labelFull}>Net balance</span>
-                  <span className={styles.labelShort}>Net</span>
-                </span>
-                <span
-                  className={netDebtPaise >= 0 ? styles.debtStatValGreen : styles.debtStatValRed}
-                  title={netDebtCompact.full}
+            {/* Active sleep session notification box */}
+            {activeSleepSession && (
+              <div className={styles.activeSleepCardBox}>
+                <div className={styles.activeSleepHeader}>
+                  <span className={styles.activeSleepBadge}>
+                    <span className={styles.activeSleepPulse} />
+                    Active Sleep Tracking
+                  </span>
+                  <span className={styles.activeSleepTimer}>{activeSleepElapsed || 'Tracking...'}</span>
+                </div>
+                <button
+                  type="button"
+                  className={`${styles.sleepPrimaryBtn} ${styles.sleepPrimaryBtnWake}`}
+                  onClick={handleWakeUp}
                 >
-                  {netDebtCompact.display}
-                </span>
+                  <Sun size={15} strokeWidth={2} />
+                  <span>Wake Up & Log Sleep</span>
+                </button>
+              </div>
+            )}
+
+            {/* Normal / Last Night Stat Row */}
+            {!activeSleepSession && (
+              <>
+                <div className={styles.sleepHeroRow}>
+                  <div className={styles.sleepBigNumber}>
+                    <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? '7.5' : '0')}</span>
+                    <span className={styles.sleepUnit}>h</span>
+                  </div>
+                  <div className={styles.sleepBadgeGroup}>
+                    <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
+                      {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
+                    </span>
+                    <span className={styles.sleepDebtText}>
+                      {(sleepSummary.sleepDebtHours ?? 0) > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 90-min Cycle Bar */}
+                <div className={styles.cycleBarWrapper}>
+                  <div className={styles.cycleBarLabelRow}>
+                    <span>90-min Sleep Cycles</span>
+                    <span className={styles.cycleCountText}>
+                      {sleepSummary.totalCycles > 0 ? `${sleepSummary.totalCycles} cycles` : isDemoMode ? '5 cycles' : '0 cycles'}
+                    </span>
+                  </div>
+                  <div className={styles.cycleSegments}>
+                    {Array.from({ length: 6 }).map((_, i) => {
+                      const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
+                      return (
+                        <div
+                          key={i}
+                          className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Convenient Sleep Shortcuts */}
+            <div className={styles.sleepShortcutsSection}>
+              {!activeSleepSession && (
+                <button
+                  type="button"
+                  className={styles.sleepPrimaryBtn}
+                  onClick={handleStartSleep}
+                >
+                  <Moon size={15} strokeWidth={2} />
+                  <span>I'm Going to Sleep</span>
+                </button>
+              )}
+
+              <div className={styles.sleepSecondaryActionsRow}>
+                <button
+                  type="button"
+                  className={styles.sleepSecondaryBtn}
+                  onClick={handleQuickNap}
+                  title="Quick 30-minute nap"
+                >
+                  <Zap size={13} strokeWidth={1.5} />
+                  <span>+ 30m Power Nap</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.sleepSecondaryBtn}
+                  onClick={() => navigate('/sleep')}
+                  title="Open full sleep logger"
+                >
+                  <Plus size={13} strokeWidth={1.5} />
+                  <span>Log Sleep</span>
+                </button>
               </div>
             </div>
 
-            {/* Active People List (Scrollable, 52px rows, tabindex 0) */}
-            <div
-              ref={peopleListRef}
-              className={`${styles.peopleList} ${hasMoreBelow ? styles.peopleListFadeBottom : ''}`}
-              tabIndex={0}
-              role="region"
-              aria-label="People & debts list"
-            >
-              {(() => {
-                const list = peopleWithBalances.length > 0
-                  ? peopleWithBalances
-                  : isLargeAmounts
-                    ? DEMO_PEOPLE_LARGE
-                    : isDemoMode
-                      ? DEMO_PEOPLE
-                      : [];
-
-                if (list.length === 0) {
+            {/* Recent Sleep Sessions History */}
+            {recentSleepSessions.length > 0 && (
+              <div className={styles.recentSleepSection}>
+                <div className={styles.recentSleepSectionTitle}>Recent Logs</div>
+                {recentSleepSessions.map(s => {
+                  if (!s.wakeTime) return null;
+                  const durationHours = ((new Date(s.wakeTime).getTime() - new Date(s.bedtime).getTime()) / (1000 * 3600)).toFixed(1);
                   return (
-                    <div className={styles.emptyCardCentered}>
-                      <p className={styles.emptyCardText}>No debts recorded yet.</p>
-                      <Link to="/ledger" className={styles.emptyCardLink}>+ Add people in Ledger</Link>
+                    <div key={s.id} className={styles.recentSleepRow}>
+                      <span className={styles.recentSleepDate}>
+                        {formatShortDate(s.logicalDay)} {s.isNap ? '· Nap' : ''}
+                      </span>
+                      <span className={styles.recentSleepDuration}>{durationHours}h</span>
                     </div>
                   );
-                }
+                })}
+              </div>
+            )}
 
-                return list.map(person => {
-                  const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
-                  const bal = person.balance;
-                  const isSettled = ('status' in person && person.status === 'settled') || bal === 0;
-                  const isOverdue = 'status' in person && person.status === 'overdue';
-                  const isBank = 'isBankLoan' in person && Boolean(person.isBankLoan);
-                  const formatted = formatPaise(Math.abs(bal));
-
-                  return (
-                    <div
-                      key={person.id}
-                      className={styles.personRow}
-                      style={{ cursor: 'pointer', opacity: isSettled ? 0.6 : 1 }}
-                      onClick={() => {
-                        if (isBank) {
-                          navigate(`/ledger?account=${person.id}`);
-                        } else {
-                          navigate(`/ledger?person=${person.id}`);
-                        }
-                      }}
-                    >
-                      <div className={styles.personAvatar}>
-                        {isBank ? <Building2 size={16} /> : person.name.slice(0, 1).toUpperCase()}
-                      </div>
-                      <div className={styles.personInfo}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span className={styles.personName}>{person.name}</span>
-                          {isOverdue && (
-                            <span style={{ fontSize: 10, fontWeight: 600, color: '#C62828', background: '#FFEBEE', padding: '1px 6px', borderRadius: 999 }}>
-                              Overdue
-                            </span>
-                          )}
-                          {isBank && (
-                            <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--color-text-muted)', background: 'var(--color-canvas)', padding: '1px 6px', borderRadius: 999 }}>
-                              Bank
-                            </span>
-                          )}
-                        </div>
-                        <span style={{ fontSize: 11, color: isSettled ? 'var(--color-text-muted)' : isReceivable ? '#2E7D32' : '#C62828', fontWeight: 500 }}>
-                          {'subtitle' in person && person.subtitle ? person.subtitle : (isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe')}
-                        </span>
-                      </div>
-                      {isSettled ? (
-                        <span className={styles.personSettled}>Settled</span>
-                      ) : (
-                        <span
-                          className={styles.personAmount}
-                          style={{ color: isReceivable ? 'var(--color-green)' : 'var(--color-red)' }}
-                        >
-                          {isReceivable ? `+${formatted.formatted}` : `-${formatted.formatted}`}
-                        </span>
-                      )}
-                    </div>
-                  );
-                });
-              })()}
+            <div className={styles.sleepFooter}>
+              <span>Target: 7.5h to 9h daily · min 6h night core</span>
             </div>
           </div>
         </div>
@@ -1197,140 +1207,130 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ── COLUMN 3: Sleep & Recovery (With Convenient Shortcuts) ── */}
+        {/* ── COLUMN 3: People & Debts (Running Balance Tracker) ── */}
         <div className={`${styles.column} ${styles.column3}`}>
-          {/* Card 5: Sleep & Recovery */}
-          <div className={`${styles.whiteCard} ${styles.colSleep}`}>
+          {/* Card 5: People & Debts */}
+          <div ref={peopleCardRef} className={`${styles.whiteCard} ${styles.colPeople}`}>
             <div className={styles.cardHeader}>
               <div className={styles.cardHeaderLeft}>
-                <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
-                <p className={styles.cardSub}>
-                  {activeSleepSession ? 'Sleep session in progress' : hasSleepLogs ? "Last night's total" : 'Track your sleep'}
-                </p>
+                <h2 className={styles.cardTitle}>People & Debts</h2>
+                <p className={styles.cardSub}>Running balance tracker</p>
               </div>
-              <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
+              <Link to="/ledger" className={styles.cardActionIcon} aria-label="People">
                 <ChevronRight size={16} strokeWidth={1.5} />
               </Link>
             </div>
 
-            {/* Active sleep session notification box */}
-            {activeSleepSession && (
-              <div className={styles.activeSleepCardBox}>
-                <div className={styles.activeSleepHeader}>
-                  <span className={styles.activeSleepBadge}>
-                    <span className={styles.activeSleepPulse} />
-                    Active Sleep Tracking
-                  </span>
-                  <span className={styles.activeSleepTimer}>{activeSleepElapsed || 'Tracking...'}</span>
-                </div>
-                <button
-                  type="button"
-                  className={`${styles.sleepPrimaryBtn} ${styles.sleepPrimaryBtnWake}`}
-                  onClick={handleWakeUp}
-                >
-                  <Sun size={15} strokeWidth={2} />
-                  <span>Wake Up & Log Sleep</span>
-                </button>
+            {/* 3 Summary Stats (I Own, I Owe, Net balance) */}
+            <div className={styles.debtSummaryGrid}>
+              <div className={styles.debtStatBox}>
+                <span className={styles.debtStatLabel}>I Own</span>
+                <span className={styles.debtStatValGreen} title={iOwnCompact.full}>
+                  {iOwnCompact.display}
+                </span>
               </div>
-            )}
-
-            {/* Normal / Last Night Stat Row */}
-            {!activeSleepSession && (
-              <>
-                <div className={styles.sleepHeroRow}>
-                  <div className={styles.sleepBigNumber}>
-                    <span>{sleepSummary.totalDurationHours > 0 ? sleepSummary.totalDurationHours : (isDemoMode ? '7.5' : '0')}</span>
-                    <span className={styles.sleepUnit}>h</span>
-                  </div>
-                  <div className={styles.sleepBadgeGroup}>
-                    <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
-                      {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
-                    </span>
-                    <span className={styles.sleepDebtText}>
-                      {(sleepSummary.sleepDebtHours ?? 0) > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 90-min Cycle Bar */}
-                <div className={styles.cycleBarWrapper}>
-                  <div className={styles.cycleBarLabelRow}>
-                    <span>90-min Sleep Cycles</span>
-                    <span className={styles.cycleCountText}>
-                      {sleepSummary.totalCycles > 0 ? `${sleepSummary.totalCycles} cycles` : isDemoMode ? '5 cycles' : '0 cycles'}
-                    </span>
-                  </div>
-                  <div className={styles.cycleSegments}>
-                    {Array.from({ length: 6 }).map((_, i) => {
-                      const filled = i < Math.floor(sleepSummary.totalCycles > 0 ? sleepSummary.totalCycles : isDemoMode ? 5 : 0);
-                      return (
-                        <div
-                          key={i}
-                          className={`${styles.cycleSegment} ${filled ? styles.cycleSegmentFilled : ''}`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Convenient Sleep Shortcuts */}
-            <div className={styles.sleepShortcutsSection}>
-              {!activeSleepSession && (
-                <button
-                  type="button"
-                  className={styles.sleepPrimaryBtn}
-                  onClick={handleStartSleep}
+              <div className={styles.debtStatBox}>
+                <span className={styles.debtStatLabel}>I Owe</span>
+                <span className={styles.debtStatValRed} title={iOweCompact.full}>
+                  {iOweCompact.display}
+                </span>
+              </div>
+              <div className={styles.debtStatBox}>
+                <span className={styles.debtStatLabel}>
+                  <span className={styles.labelFull}>Net balance</span>
+                  <span className={styles.labelShort}>Net</span>
+                </span>
+                <span
+                  className={netDebtPaise >= 0 ? styles.debtStatValGreen : styles.debtStatValRed}
+                  title={netDebtCompact.full}
                 >
-                  <Moon size={15} strokeWidth={2} />
-                  <span>I'm Going to Sleep</span>
-                </button>
-              )}
-
-              <div className={styles.sleepSecondaryActionsRow}>
-                <button
-                  type="button"
-                  className={styles.sleepSecondaryBtn}
-                  onClick={handleQuickNap}
-                  title="Quick 30-minute nap"
-                >
-                  <Zap size={13} strokeWidth={1.5} />
-                  <span>+ 30m Power Nap</span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.sleepSecondaryBtn}
-                  onClick={() => navigate('/sleep')}
-                  title="Open full sleep logger"
-                >
-                  <Plus size={13} strokeWidth={1.5} />
-                  <span>Log Sleep</span>
-                </button>
+                  {netDebtCompact.display}
+                </span>
               </div>
             </div>
 
-            {/* Recent Sleep Sessions History */}
-            {recentSleepSessions.length > 0 && (
-              <div className={styles.recentSleepSection}>
-                <div className={styles.recentSleepSectionTitle}>Recent Logs</div>
-                {recentSleepSessions.map(s => {
-                  if (!s.wakeTime) return null;
-                  const durationHours = ((new Date(s.wakeTime).getTime() - new Date(s.bedtime).getTime()) / (1000 * 3600)).toFixed(1);
+            {/* Active People List (Scrollable, 52px rows, tabindex 0) */}
+            <div
+              ref={peopleListRef}
+              className={`${styles.peopleList} ${hasMoreBelow ? styles.peopleListFadeBottom : ''}`}
+              tabIndex={0}
+              role="region"
+              aria-label="People & debts list"
+            >
+              {(() => {
+                const list = peopleWithBalances.length > 0
+                  ? peopleWithBalances
+                  : isLargeAmounts
+                    ? DEMO_PEOPLE_LARGE
+                    : isDemoMode
+                      ? DEMO_PEOPLE
+                      : [];
+
+                if (list.length === 0) {
                   return (
-                    <div key={s.id} className={styles.recentSleepRow}>
-                      <span className={styles.recentSleepDate}>
-                        {formatShortDate(s.logicalDay)} {s.isNap ? '· Nap' : ''}
-                      </span>
-                      <span className={styles.recentSleepDuration}>{durationHours}h</span>
+                    <div className={styles.emptyCardCentered}>
+                      <p className={styles.emptyCardText}>No debts recorded yet.</p>
+                      <Link to="/ledger" className={styles.emptyCardLink}>+ Add people in Ledger</Link>
                     </div>
                   );
-                })}
-              </div>
-            )}
+                }
 
-            <div className={styles.sleepFooter}>
-              <span>Target: 7.5h to 9h daily · min 6h night core</span>
+                return list.map(person => {
+                  const isReceivable = 'type' in person ? person.type === 'receivable' : person.balance > 0;
+                  const bal = person.balance;
+                  const isSettled = ('status' in person && person.status === 'settled') || bal === 0;
+                  const isOverdue = 'status' in person && person.status === 'overdue';
+                  const isBank = 'isBankLoan' in person && Boolean(person.isBankLoan);
+                  const formatted = formatPaise(Math.abs(bal));
+
+                  return (
+                    <div
+                      key={person.id}
+                      className={styles.personRow}
+                      style={{ cursor: 'pointer', opacity: isSettled ? 0.6 : 1 }}
+                      onClick={() => {
+                        if (isBank) {
+                          navigate(`/ledger?account=${person.id}`);
+                        } else {
+                          navigate(`/ledger?person=${person.id}`);
+                        }
+                      }}
+                    >
+                      <div className={styles.personAvatar}>
+                        {isBank ? <Building2 size={16} /> : person.name.slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className={styles.personInfo}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span className={styles.personName}>{person.name}</span>
+                          {isOverdue && (
+                            <span style={{ fontSize: 10, fontWeight: 600, color: '#C62828', background: '#FFEBEE', padding: '1px 6px', borderRadius: 999 }}>
+                              Overdue
+                            </span>
+                          )}
+                          {isBank && (
+                            <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--color-text-muted)', background: 'var(--color-canvas)', padding: '1px 6px', borderRadius: 999 }}>
+                              Bank
+                            </span>
+                          )}
+                        </div>
+                        <span style={{ fontSize: 11, color: isSettled ? 'var(--color-text-muted)' : isReceivable ? '#2E7D32' : '#C62828', fontWeight: 500 }}>
+                          {'subtitle' in person && person.subtitle ? person.subtitle : (isSettled ? 'settled' : isReceivable ? 'owes you' : 'you owe')}
+                        </span>
+                      </div>
+                      {isSettled ? (
+                        <span className={styles.personSettled}>Settled</span>
+                      ) : (
+                        <span
+                          className={styles.personAmount}
+                          style={{ color: isReceivable ? 'var(--color-green)' : 'var(--color-red)' }}
+                        >
+                          {isReceivable ? `+${formatted.formatted}` : `-${formatted.formatted}`}
+                        </span>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
         </div>
@@ -1409,9 +1409,14 @@ export default function DashboardPage() {
                 className={styles.previewDeleteBtn}
                 onClick={async () => {
                   if (confirm('Delete this transaction?')) {
+                    const now = new Date().toISOString();
                     await db.transactions.update(previewTxn.id, {
-                      deletedAt: new Date().toISOString(),
+                      deletedAt: now,
                     });
+                    const linked = await db.personEntries.filter((e) => (e as any).transferTxnId === previewTxn.id).toArray();
+                    for (const e of linked) {
+                      await db.personEntries.update(e.id, { deletedAt: now, updatedAt: now });
+                    }
                     setPreviewTxn(null);
                   }
                 }}
@@ -1435,6 +1440,7 @@ export default function DashboardPage() {
         <TransactionForm
           transaction={editingDashboardTxn}
           defaultType={formDefaultType}
+          availableAccounts={rawAccounts.length > 0 ? rawAccounts : undefined}
           onSave={() => {
             setShowQuickEntrySheet(false);
             setEditingDashboardTxn(null);

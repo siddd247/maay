@@ -18,6 +18,7 @@ import {
   computeMonthStats,
   filterTransactions,
   getAccountHistory,
+  getPersonEntriesForTransfer,
 } from './ledger';
 
 /* ── Helpers for building test data ── */
@@ -1405,5 +1406,187 @@ describe('getOpenDues', () => {
     ]);
   });
 });
+
+describe('getPersonEntriesForTransfer', () => {
+  const accounts = [
+    { id: 'acc-bank', name: 'HDFC Savings', type: 'bank' as const },
+    { id: 'acc-cash', name: 'Wallet Cash', type: 'cash' as const },
+    { id: 'acc-rahul', name: 'Rahul Sharma', type: 'receivable' as const },
+    { id: 'acc-aman', name: 'Aman Deep', type: 'payable' as const },
+    { id: 'acc-priya', name: 'Priya Patel', type: 'receivable' as const },
+  ];
+
+  it('returns empty array for regular account to regular account transfer', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-bank',
+      toAccountId: 'acc-cash',
+      amount: 5000_00,
+      date: '2026-11-19',
+      note: 'ATM cash withdrawal',
+      deletedAt: null,
+    };
+    expect(getPersonEntriesForTransfer(t, accounts)).toEqual([]);
+  });
+
+  it('returns empty array for non-transfer transaction types', () => {
+    const t = {
+      type: 'expense' as const,
+      accountId: 'acc-bank',
+      toAccountId: null,
+      amount: 1000_00,
+      date: '2026-11-19',
+      note: 'Dinner',
+      deletedAt: null,
+    };
+    expect(getPersonEntriesForTransfer(t, accounts)).toEqual([]);
+  });
+
+  it('returns empty array for soft-deleted transfer', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-bank',
+      toAccountId: 'acc-rahul',
+      amount: 5000_00,
+      date: '2026-11-19',
+      note: '',
+      deletedAt: '2026-11-19T10:00:00Z',
+    };
+    expect(getPersonEntriesForTransfer(t, accounts)).toEqual([]);
+  });
+
+  it('generates "out" entry when transferring to a receivable person (I lent money)', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-bank',
+      toAccountId: 'acc-rahul',
+      amount: 5000_00,
+      date: '2026-11-19',
+      note: 'Medical loan',
+      deletedAt: null,
+    };
+    const entries = getPersonEntriesForTransfer(t, accounts);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual({
+      personAccountId: 'acc-rahul',
+      direction: 'out', // lent -> increases what they owe me
+      amount: 5000_00,
+      note: 'Medical loan (Transfer from HDFC Savings)',
+      date: '2026-11-19',
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  });
+
+  it('generates "in" entry when transferring from a receivable person (they repaid me)', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-rahul',
+      toAccountId: 'acc-bank',
+      amount: 2000_00,
+      date: '2026-11-19',
+      note: 'Partial repayment',
+      deletedAt: null,
+    };
+    const entries = getPersonEntriesForTransfer(t, accounts);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual({
+      personAccountId: 'acc-rahul',
+      direction: 'in', // repaid -> decreases what they owe me
+      amount: 2000_00,
+      note: 'Partial repayment (Transfer to HDFC Savings)',
+      date: '2026-11-19',
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  });
+
+  it('generates "out" entry when transferring to a payable person (I repaid my debt)', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-bank',
+      toAccountId: 'acc-aman',
+      amount: 3000_00,
+      date: '2026-11-19',
+      note: '',
+      deletedAt: null,
+    };
+    const entries = getPersonEntriesForTransfer(t, accounts);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual({
+      personAccountId: 'acc-aman',
+      direction: 'out', // repaid -> decreases what I owe them
+      amount: 3000_00,
+      note: 'Transfer from HDFC Savings',
+      date: '2026-11-19',
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  });
+
+  it('generates "in" entry when transferring from a payable person (I borrowed money)', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-aman',
+      toAccountId: 'acc-cash',
+      amount: 1500_00,
+      date: '2026-11-19',
+      note: 'Cash advance',
+      deletedAt: null,
+    };
+    const entries = getPersonEntriesForTransfer(t, accounts);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual({
+      personAccountId: 'acc-aman',
+      direction: 'in', // borrowed -> increases what I owe them
+      amount: 1500_00,
+      note: 'Cash advance (Transfer to Wallet Cash)',
+      date: '2026-11-19',
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  });
+
+  it('generates entries for both accounts when transferring person to person', () => {
+    const t = {
+      type: 'transfer' as const,
+      accountId: 'acc-rahul', // receivable
+      toAccountId: 'acc-aman',  // payable
+      amount: 1000_00,
+      date: '2026-11-19',
+      note: 'Rahul paid Aman for me',
+      deletedAt: null,
+    };
+    const entries = getPersonEntriesForTransfer(t, accounts);
+    expect(entries).toHaveLength(2);
+    // Source: Rahul (receivable) -> "in" (he repaid)
+    expect(entries[0]).toEqual({
+      personAccountId: 'acc-rahul',
+      direction: 'in',
+      amount: 1000_00,
+      note: 'Rahul paid Aman for me (Transfer to Aman Deep)',
+      date: '2026-11-19',
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+    // Destination: Aman (payable) -> "out" (he was repaid)
+    expect(entries[1]).toEqual({
+      personAccountId: 'acc-aman',
+      direction: 'out',
+      amount: 1000_00,
+      note: 'Rahul paid Aman for me (Transfer from Rahul Sharma)',
+      date: '2026-11-19',
+      dueDate: null,
+      interestRate: null,
+      interestType: null,
+    });
+  });
+});
+
 
 
