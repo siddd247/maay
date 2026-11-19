@@ -525,18 +525,13 @@ export default function TasksPage() {
 
   /* ── Contextual Aside (Today Tab) ── */
   const todayAside = (
-    <div className={styles.asideSectionCard}>
-      <div className={styles.asideHeaderRow}>
-        <h3 className={styles.asideTitle}>This Month</h3>
-        <span
-          style={{
-            fontFamily: 'var(--font-ui)',
-            fontSize: 16,
-            fontWeight: 600,
-            color: 'var(--color-charcoal)',
-            fontFeatureSettings: "'tnum'",
-          }}
-        >
+    <div className={styles.whiteCard}>
+      <div className={styles.cardHeader}>
+        <div className={styles.cardHeaderLeft}>
+          <h2 className={styles.cardTitle}>This Month</h2>
+          <p className={styles.cardSub}>Consistency heatmap</p>
+        </div>
+        <span className={styles.asideRateBadge}>
           {monthStats.displayPercentage}
         </span>
       </div>
@@ -574,7 +569,7 @@ export default function TasksPage() {
         </div>
       </div>
 
-      {/* Quick Stats */}
+      {/* Quick Stats in Aside */}
       <div className={styles.asideStatsRow}>
         <div className={styles.asideStatBox}>
           <span className={styles.asideStatLabel}>Best streak</span>
@@ -637,262 +632,273 @@ export default function TasksPage() {
               </div>
             )}
 
-            {/* Progress Strip */}
-            <div className={styles.progressStrip}>
-              <div className={styles.progressStripLeft}>
-                <div className={styles.ringContainer}>
-                  <svg className={styles.ringSvg} viewBox="0 0 72 72">
-                    <circle className={styles.ringBg} cx="36" cy="36" r={ringRadius} />
-                    <circle
-                      className={styles.ringFill}
-                      cx="36"
-                      cy="36"
-                      r={ringRadius}
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                    />
-                  </svg>
-                  <span className={styles.ringText}>{dailyStats.display}</span>
+            {/* Dark Hero Card: Daily Routine Summary (Matches Dashboard Hero System) */}
+            <div className={styles.heroCard}>
+              <div className={styles.heroTopRow}>
+                <div className={styles.heroHeaderLeft}>
+                  <h2 className={styles.heroPreLabel}>Daily Overview</h2>
+                  <span className={styles.heroSubText}>Recurring habits</span>
                 </div>
 
-                <div className={styles.progressInfo}>
-                  <h2 className={styles.progressTitle}>
-                    {dailyStats.completedCount} of {dailyStats.totalScheduled} completed
-                  </h2>
-                  <span className={styles.progressSub}>
-                    {dailyStats.totalScheduled === 0
-                      ? 'No tasks scheduled today'
-                      : dailyStats.completedCount === dailyStats.totalScheduled
-                      ? 'All done for today!'
-                      : `${dailyStats.totalScheduled - dailyStats.completedCount} remaining`}
-                  </span>
-                </div>
-              </div>
-
-              <div className={styles.progressStripRight}>
                 {bestStreak > 0 && (
-                  <div className={styles.streakPill}>
-                    <Flame size={15} color="#FF9500" />
+                  <div className={styles.heroStreakBadge}>
+                    <Flame size={12} strokeWidth={2} color="#FF9500" />
                     <span>{bestStreak} day streak</span>
                   </div>
                 )}
               </div>
+
+              {/* Inner White Card */}
+              <div className={styles.heroNestedWhite}>
+                <div className={styles.heroSummaryRow}>
+                  <div className={styles.ringContainer}>
+                    <svg className={styles.ringSvg} viewBox="0 0 68 68">
+                      <circle className={styles.ringBg} cx="34" cy="34" r={ringRadius} />
+                      <circle
+                        className={styles.ringFill}
+                        cx="34"
+                        cy="34"
+                        r={ringRadius}
+                        strokeDasharray={circumference}
+                        strokeDashoffset={strokeDashoffset}
+                      />
+                    </svg>
+                    <span className={styles.ringText}>{dailyStats.display}</span>
+                  </div>
+
+                  <div className={styles.progressInfo}>
+                    <h3 className={styles.progressTitle}>
+                      {dailyStats.completedCount} of {dailyStats.totalScheduled} completed
+                    </h3>
+                    <span className={styles.progressSub}>
+                      {dailyStats.totalScheduled === 0
+                        ? 'No tasks scheduled today'
+                        : dailyStats.completedCount === dailyStats.totalScheduled
+                        ? 'All done for today!'
+                        : `${dailyStats.totalScheduled - dailyStats.completedCount} remaining`}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Task Rows List */}
-            {tasks.length === 0 ? (
-              <EmptyState
-                icon={<CheckCircle2 size={24} />}
-                title="No tasks yet"
-                text="Create your first recurring daily task to build lasting momentum."
-                action={{
-                  label: '+ Add your first task',
-                  onClick: () => {
-                    setEditingTask(null);
-                    setShowTaskSheet(true);
-                  },
-                }}
-              />
-            ) : scheduledStatuses.length === 0 ? (
-              <div
-                style={{
-                  padding: 'var(--space-32)',
-                  textAlign: 'center',
-                  background: '#ffffff',
-                  borderRadius: 'var(--r-xl)',
-                  border: '1px solid rgba(42, 39, 36, 0.06)',
-                  color: 'var(--color-text-muted)',
-                  fontSize: 14,
-                }}
-              >
-                No tasks scheduled for today.
+            {/* Today's Tasks in White Card */}
+            <div className={styles.whiteCard}>
+              <div className={styles.cardHeader}>
+                <div className={styles.cardHeaderLeft}>
+                  <h2 className={styles.cardTitle}>Today's Tasks</h2>
+                  <p className={styles.cardSub}>
+                    {dailyStats.totalScheduled === 0
+                      ? 'No tasks scheduled'
+                      : `${dailyStats.completedCount} of ${dailyStats.totalScheduled} completed`}
+                  </p>
+                </div>
               </div>
-            ) : (
-              <div className={styles.tasksList}>
-                <AnimatePresence initial={false}>
-                  {scheduledStatuses.map((status) => {
-                    const streak = streaksMap.get(status.task.id) ?? 0;
-                    const schedLabel = formatWeekdaySchedule(status.task.weekdays);
 
-                    return (
-                      <motion.div
-                        key={status.task.id}
-                        layout
-                        variants={listItemVariants}
-                        initial="initial"
-                        animate="animate"
-                        exit="exit"
-                        className={`${styles.taskRow} ${
-                          status.completed ? styles.taskRowCompleted : ''
-                        }`}
-                      >
-                        <div className={styles.taskLeft}>
-                          {/* Large Tappable Check Circle */}
-                          <motion.button
-                            type="button"
-                            className={`${styles.checkCircle} ${
-                              status.completed ? styles.checkCircleActive : ''
-                            }`}
-                            onClick={() => handleToggleTask(status)}
-                            aria-label={status.completed ? 'Mark incomplete' : 'Mark done'}
-                            whileTap={{ scale: 0.85 }}
-                            transition={SPRINGS.badge}
-                          >
-                            {status.completed && (
-                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRINGS.badge}>
-                                <Check size={16} strokeWidth={2.6} />
-                              </motion.span>
-                            )}
-                          </motion.button>
+              {tasks.length === 0 ? (
+                <EmptyState
+                  icon={<CheckCircle2 size={24} />}
+                  title="No tasks yet"
+                  text="Create your first recurring daily task to build lasting momentum."
+                  action={{
+                    label: '+ Add your first task',
+                    onClick: () => {
+                      setEditingTask(null);
+                      setShowTaskSheet(true);
+                    },
+                  }}
+                />
+              ) : scheduledStatuses.length === 0 ? (
+                <div className={styles.emptyNotice}>
+                  No tasks scheduled for today.
+                </div>
+              ) : (
+                <div className={styles.tasksList}>
+                  <AnimatePresence initial={false}>
+                    {scheduledStatuses.map((status) => {
+                      const streak = streaksMap.get(status.task.id) ?? 0;
+                      const schedLabel = formatWeekdaySchedule(status.task.weekdays);
 
-                        <div className={styles.taskMain}>
-                          <div className={styles.taskTitleRow}>
-                            <span
-                              className={`${styles.taskName} ${
-                                status.completed ? styles.taskNameDone : ''
-                              }`}
-                            >
-                              {status.task.name}
-                            </span>
-
-                            {status.task.important && (
-                              <Chip variant="warning">Important</Chip>
-                            )}
-
-                            {schedLabel !== 'Every day' && (
-                              <Chip variant="neutral">{schedLabel}</Chip>
-                            )}
-
-                            {streak > 0 && (
-                              <span className={styles.taskStreakBadge}>
-                                <Flame size={12} color="#FF9500" />
-                                <span>{streak}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Amount-based progress row */}
-                          {status.task.type === 'amount' && (
-                            <div className={styles.amountControlsRow}>
-                              <div className={styles.amountProgressTrack}>
-                                <div
-                                  className={styles.amountProgressFill}
-                                  style={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.round(
-                                        (status.currentValue / status.targetValue) * 100,
-                                      ),
-                                    )}%`,
-                                  }}
-                                />
-                              </div>
-                              <span className={styles.amountText}>
-                                {status.currentValue} / {status.targetValue}{' '}
-                                {status.task.unit ?? ''}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right controls */}
-                      <div className={styles.taskRight}>
-                        {status.task.type === 'amount' && (
-                          <div style={{ display: 'flex', gap: 4 }}>
-                            <button
-                              type="button"
-                              className={styles.iconBtn}
-                              onClick={() => handleUpdateAmount(status, -5)}
-                              title="Decrease 5"
-                            >
-                              -5
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.iconBtn}
-                              onClick={() => handleUpdateAmount(status, 5)}
-                              title="Increase 5"
-                            >
-                              +5
-                            </button>
-                            {!status.completed && (
-                              <button
-                                type="button"
-                                className={styles.markCompleteBtn}
-                                onClick={() => handleMarkComplete(status)}
-                              >
-                                Complete
-                              </button>
-                            )}
-                          </div>
-                        )}
-
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          onClick={() => {
-                            setEditingTask(status.task);
-                            setShowTaskSheet(true);
-                          }}
-                          aria-label="Edit task"
+                      return (
+                        <motion.div
+                          key={status.task.id}
+                          layout
+                          variants={listItemVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className={`${styles.taskRow} ${
+                            status.completed ? styles.taskRowCompleted : ''
+                          }`}
                         >
-                          <Edit2 size={13} strokeWidth={2} />
-                        </button>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-              </div>
-            )}
+                          <div className={styles.taskLeft}>
+                            {/* Check Circle */}
+                            <motion.button
+                              type="button"
+                              className={`${styles.checkCircle} ${
+                                status.completed ? styles.checkCircleActive : ''
+                              }`}
+                              onClick={() => handleToggleTask(status)}
+                              aria-label={status.completed ? 'Mark incomplete' : 'Mark done'}
+                              whileTap={{ scale: 0.85 }}
+                              transition={SPRINGS.badge}
+                            >
+                              {status.completed && (
+                                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={SPRINGS.badge}>
+                                  <Check size={13} strokeWidth={2.8} />
+                                </motion.span>
+                              )}
+                            </motion.button>
 
-            {/* Collapsed "Not Today" group */}
-            {notTodayStatuses.length > 0 && (
-              <div className={styles.notTodaySection}>
-                <button
-                  type="button"
-                  className={styles.notTodayToggle}
-                  onClick={() => setShowNotToday(!showNotToday)}
-                >
-                  <span>
-                    Not scheduled today ({notTodayStatuses.length})
-                  </span>
-                  {showNotToday ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                </button>
+                            <div className={styles.taskMain}>
+                              <div className={styles.taskTitleRow}>
+                                <span
+                                  className={`${styles.taskName} ${
+                                    status.completed ? styles.taskNameDone : ''
+                                  }`}
+                                >
+                                  {status.task.name}
+                                </span>
 
-                {showNotToday && (
-                  <div className={styles.notTodayRows}>
-                    {notTodayStatuses.map((status) => (
-                      <div
-                        key={status.task.id}
-                        className={styles.taskRow}
-                        style={{ opacity: 0.65, minHeight: 52 }}
-                      >
-                        <div className={styles.taskLeft}>
-                          <span className={styles.taskName}>{status.task.name}</span>
-                          <Chip variant="neutral">
-                            {formatWeekdaySchedule(status.task.weekdays)}
-                          </Chip>
+                                {status.task.important && (
+                                  <Chip variant="warning">Important</Chip>
+                                )}
+
+                                {schedLabel !== 'Every day' && (
+                                  <Chip variant="neutral">{schedLabel}</Chip>
+                                )}
+
+                                {streak > 0 && (
+                                  <span className={styles.taskStreakBadge}>
+                                    <Flame size={12} color="#FF9500" />
+                                    <span>{streak}</span>
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Amount-based progress row */}
+                              {status.task.type === 'amount' && (
+                                <div className={styles.amountControlsRow}>
+                                  <div className={styles.amountProgressTrack}>
+                                    <div
+                                      className={styles.amountProgressFill}
+                                      style={{
+                                        width: `${Math.min(
+                                          100,
+                                          Math.round(
+                                            (status.currentValue / status.targetValue) * 100,
+                                          ),
+                                        )}%`,
+                                      }}
+                                    />
+                                  </div>
+                                  <span className={styles.amountText}>
+                                    {status.currentValue} / {status.targetValue}{' '}
+                                    {status.task.unit ?? ''}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Right controls */}
+                          <div className={styles.taskRight}>
+                            {status.task.type === 'amount' && (
+                              <div style={{ display: 'flex', gap: 5 }}>
+                                <button
+                                  type="button"
+                                  className={styles.amountStepBtn}
+                                  onClick={() => handleUpdateAmount(status, -5)}
+                                  title="Decrease 5"
+                                >
+                                  -5
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.amountStepBtn}
+                                  onClick={() => handleUpdateAmount(status, 5)}
+                                  title="Increase 5"
+                                >
+                                  +5
+                                </button>
+                                {!status.completed && (
+                                  <button
+                                    type="button"
+                                    className={styles.markCompleteBtn}
+                                    onClick={() => handleMarkComplete(status)}
+                                  >
+                                    Done
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              className={styles.taskActionIconBtn}
+                              onClick={() => {
+                                setEditingTask(status.task);
+                                setShowTaskSheet(true);
+                              }}
+                              aria-label="Edit task"
+                            >
+                              <Edit2 size={13} strokeWidth={1.8} />
+                            </button>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                </div>
+              )}
+
+              {/* Collapsed "Not Today" group */}
+              {notTodayStatuses.length > 0 && (
+                <div className={styles.notTodaySection}>
+                  <button
+                    type="button"
+                    className={styles.notTodayToggle}
+                    onClick={() => setShowNotToday(!showNotToday)}
+                  >
+                    <span>
+                      Not scheduled today ({notTodayStatuses.length})
+                    </span>
+                    {showNotToday ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+
+                  {showNotToday && (
+                    <div className={styles.notTodayRows}>
+                      {notTodayStatuses.map((status) => (
+                        <div
+                          key={status.task.id}
+                          className={styles.taskRow}
+                          style={{ opacity: 0.65, minHeight: 46 }}
+                        >
+                          <div className={styles.taskLeft}>
+                            <span className={styles.taskName}>{status.task.name}</span>
+                            <Chip variant="neutral">
+                              {formatWeekdaySchedule(status.task.weekdays)}
+                            </Chip>
+                          </div>
+                          <div className={styles.taskRight}>
+                            <button
+                              type="button"
+                              className={styles.taskActionIconBtn}
+                              onClick={() => {
+                                setEditingTask(status.task);
+                                setShowTaskSheet(true);
+                              }}
+                            >
+                              <Edit2 size={13} strokeWidth={1.8} />
+                            </button>
+                          </div>
                         </div>
-                        <div className={styles.taskRight}>
-                          <button
-                            type="button"
-                            className={styles.iconBtn}
-                            onClick={() => {
-                              setEditingTask(status.task);
-                              setShowTaskSheet(true);
-                            }}
-                          >
-                            <Edit2 size={13} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </>
         )}
 
@@ -940,7 +946,7 @@ export default function TasksPage() {
 
             {/* Summary Stats Grid */}
             <div className={styles.statsGrid}>
-              <div className={styles.chartCard}>
+              <div className={styles.whiteCard}>
                 <div className={styles.statCardInner}>
                   <span className={styles.statLabel}>Average Completion</span>
                   <span className={styles.statValue}>
@@ -950,7 +956,7 @@ export default function TasksPage() {
                 </div>
               </div>
 
-              <div className={styles.chartCard}>
+              <div className={styles.whiteCard}>
                 <div className={styles.statCardInner}>
                   <span className={styles.statLabel}>Best Day of Week</span>
                   <span className={styles.statValue}>{monthStats.bestDay ?? '-'}</span>
@@ -958,7 +964,7 @@ export default function TasksPage() {
                 </div>
               </div>
 
-              <div className={styles.chartCard}>
+              <div className={styles.whiteCard}>
                 <div className={styles.statCardInner}>
                   <span className={styles.statLabel}>Most Missed Task</span>
                   <span className={styles.statValue} style={{ fontSize: 16 }}>
@@ -970,21 +976,26 @@ export default function TasksPage() {
             </div>
 
             {/* Overall Completion Trend Line */}
-            <div className={styles.chartCard}>
+            <div className={styles.whiteCard}>
               <div className={styles.chartCardHeader}>
-                <h3 className={styles.chartTitle}>Daily Completion Trend</h3>
-                <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                  Excludes vacation days
-                </span>
+                <div>
+                  <h3 className={styles.chartTitle}>Daily Completion Trend</h3>
+                  <span className={styles.cardSub}>Excludes vacation days</span>
+                </div>
               </div>
               <CompletionTrendChart data={trendLineData} height={140} />
             </div>
 
             {/* Per-Task Bar Chart & Streak Heatmap */}
             {tasks.length > 0 && selectedProgressTask && (
-              <div className={styles.chartCard}>
+              <div className={styles.whiteCard}>
                 <div className={styles.chartCardHeader}>
-                  <h3 className={styles.chartTitle}>Per-Task Focus</h3>
+                  <div>
+                    <h3 className={styles.chartTitle}>Per-Task Focus</h3>
+                    <span className={styles.cardSub}>
+                      Daily activity in {selectedMonthDisplay}
+                    </span>
+                  </div>
                   {/* Task Selector Chips */}
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {tasks.map((t) => (
@@ -997,7 +1008,7 @@ export default function TasksPage() {
                             ? styles.primaryBtn
                             : styles.secondaryBtn
                         }
-                        style={{ padding: '4px 10px', fontSize: 12 }}
+                        style={{ padding: '4px 10px', fontSize: 11.5 }}
                       >
                         {t.name}
                       </button>
@@ -1006,20 +1017,11 @@ export default function TasksPage() {
                 </div>
 
                 <div style={{ marginTop: 'var(--space-8)' }}>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: 'var(--color-text-muted)',
-                      marginBottom: 8,
-                    }}
-                  >
-                    Daily activity in {selectedMonthDisplay}:
-                  </div>
                   <MiniBarChart data={taskMonthBarData} height={100} barWidth={8} />
                 </div>
 
                 {/* 12-Week Streak Heatmap */}
-                <div style={{ marginTop: 'var(--space-16)' }}>
+                <div style={{ marginTop: 'var(--space-16)', paddingTop: 'var(--space-12)', borderTop: '1px solid rgba(28, 26, 24, 0.05)' }}>
                   <div
                     style={{
                       display: 'flex',
@@ -1028,7 +1030,7 @@ export default function TasksPage() {
                       marginBottom: 8,
                     }}
                   >
-                    <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-charcoal)' }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--color-charcoal)' }}>
                       12-Week Streak Heatmap
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
@@ -1070,7 +1072,16 @@ export default function TasksPage() {
 
         {/* ── MANAGE TAB ── */}
         {activeTab === 'manage' && (
-          <div className={styles.tasksList}>
+          <div className={styles.whiteCard}>
+            <div className={styles.cardHeader}>
+              <div className={styles.cardHeaderLeft}>
+                <h2 className={styles.cardTitle}>Configured Tasks</h2>
+                <p className={styles.cardSub}>
+                  {tasks.length} recurring {tasks.length === 1 ? 'habit' : 'habits'}
+                </p>
+              </div>
+            </div>
+
             {tasks.length === 0 ? (
               <EmptyState
                 icon={<CheckCircle2 size={24} />}
@@ -1106,22 +1117,22 @@ export default function TasksPage() {
                     <div className={styles.manageActions}>
                       <button
                         type="button"
-                        className={styles.iconBtn}
+                        className={styles.taskActionIconBtn}
                         onClick={() => {
                           setEditingTask(task);
                           setShowTaskSheet(true);
                         }}
                         aria-label="Edit task"
                       >
-                        <Edit2 size={14} />
+                        <Edit2 size={13} strokeWidth={1.8} />
                       </button>
                       <button
                         type="button"
-                        className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                        className={`${styles.taskActionIconBtn} ${styles.iconBtnDanger}`}
                         onClick={() => handleArchiveTask(task)}
                         aria-label="Archive task"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} strokeWidth={1.8} />
                       </button>
                     </div>
                   </div>
