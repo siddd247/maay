@@ -239,6 +239,9 @@ button {
 }
 
 /* ── Global Scrollbar Suppression: keep full scrolling, hide visual bars across the entire project ── */
+html,
+body,
+#root,
 *,
 *::before,
 *::after {
@@ -246,19 +249,26 @@ button {
   -ms-overflow-style: none !important;
 }
 
+::-webkit-scrollbar,
 *::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
   background: transparent !important;
+  -webkit-appearance: none !important;
 }
 
+::-webkit-scrollbar-track,
 *::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-corner,
 *::-webkit-scrollbar-corner,
+::-webkit-scrollbar-button,
 *::-webkit-scrollbar-button {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
   background: transparent !important;
+  -webkit-appearance: none !important;
 }

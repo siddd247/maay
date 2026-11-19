@@ -424,13 +424,6 @@ export default function DashboardPage() {
     return rawSleep.find(s => !s.deletedAt && !s.wakeTime) || null;
   }, [rawSleep]);
 
-  const recentSleepSessions = useMemo(() => {
-    return rawSleep
-      .filter(s => !s.deletedAt && s.wakeTime)
-      .sort((a, b) => new Date(b.bedtime).getTime() - new Date(a.bedtime).getTime())
-      .slice(0, 3);
-  }, [rawSleep]);
-
   const [activeSleepElapsed, setActiveSleepElapsed] = useState('');
   useEffect(() => {
     if (!activeSleepSession) {
@@ -870,7 +863,11 @@ export default function DashboardPage() {
               <div className={styles.cardHeaderLeft}>
                 <h2 className={styles.cardTitle}>Sleep & Recovery</h2>
                 <p className={styles.cardSub}>
-                  {activeSleepSession ? 'Sleep session in progress' : hasSleepLogs ? "Last night's total" : 'Track your sleep'}
+                  {activeSleepSession
+                    ? 'Session in progress'
+                    : hasSleepLogs && sleepSummary.totalDurationHours > 0
+                    ? "Last night's total"
+                    : 'Track your sleep'}
                 </p>
               </div>
               <Link to="/sleep" className={styles.cardActionIcon} aria-label="Sleep">
@@ -879,7 +876,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Active sleep session notification box */}
-            {activeSleepSession && (
+            {activeSleepSession ? (
               <div className={styles.activeSleepCardBox}>
                 <div className={styles.activeSleepHeader}>
                   <span className={styles.activeSleepBadge}>
@@ -897,10 +894,7 @@ export default function DashboardPage() {
                   <span>Wake Up & Log Sleep</span>
                 </button>
               </div>
-            )}
-
-            {/* Normal / Last Night Stat Row */}
-            {!activeSleepSession && (
+            ) : (
               <>
                 <div className={styles.sleepHeroRow}>
                   <div className={styles.sleepBigNumber}>
@@ -908,11 +902,23 @@ export default function DashboardPage() {
                     <span className={styles.sleepUnit}>h</span>
                   </div>
                   <div className={styles.sleepBadgeGroup}>
-                    <span className={sleepSummary.nightCoreMet || isDemoMode ? styles.badgeGood : styles.badgeWarn}>
-                      {sleepSummary.nightCoreMet || isDemoMode ? '✓ Core Met' : 'Under 6h'}
-                    </span>
+                    {sleepSummary.totalDurationHours === 0 && !isDemoMode ? (
+                      <span className={styles.badgeNeutral}>Not logged</span>
+                    ) : sleepSummary.totalDurationHours >= 7.5 || isDemoMode ? (
+                      <span className={styles.badgeGood}>✓ Target Met</span>
+                    ) : sleepSummary.nightCoreMet ? (
+                      <span className={styles.badgeGood}>✓ Core Met</span>
+                    ) : (
+                      <span className={styles.badgeWarn}>Under 6h</span>
+                    )}
                     <span className={styles.sleepDebtText}>
-                      {(sleepSummary.sleepDebtHours ?? 0) > 0 ? `+${sleepSummary.sleepDebtHours}h debt` : 'Target met (7.5h)'}
+                      {sleepSummary.totalDurationHours === 0 && !isDemoMode
+                        ? '7.5h daily target'
+                        : sleepSummary.totalDurationHours >= 7.5 || isDemoMode
+                        ? 'Optimal recovery'
+                        : (sleepSummary.sleepDebtHours ?? 0) > 0
+                        ? `+${sleepSummary.sleepDebtHours}h debt`
+                        : '7.5h target'}
                     </span>
                   </div>
                 </div>
@@ -941,62 +947,39 @@ export default function DashboardPage() {
             )}
 
             {/* Convenient Sleep Shortcuts */}
-            <div className={styles.sleepShortcutsSection}>
-              {!activeSleepSession && (
+            {!activeSleepSession && (
+              <div className={styles.sleepShortcutsSection}>
                 <button
                   type="button"
                   className={styles.sleepPrimaryBtn}
                   onClick={handleStartSleep}
                 >
-                  <Moon size={15} strokeWidth={2} />
+                  <Moon size={14} strokeWidth={2} />
                   <span>I'm Going to Sleep</span>
                 </button>
-              )}
 
-              <div className={styles.sleepSecondaryActionsRow}>
-                <button
-                  type="button"
-                  className={styles.sleepSecondaryBtn}
-                  onClick={handleQuickNap}
-                  title="Quick 30-minute nap"
-                >
-                  <Zap size={13} strokeWidth={1.5} />
-                  <span>+ 30m Power Nap</span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.sleepSecondaryBtn}
-                  onClick={() => navigate('/sleep')}
-                  title="Open full sleep logger"
-                >
-                  <Plus size={13} strokeWidth={1.5} />
-                  <span>Log Sleep</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Recent Sleep Sessions History */}
-            {recentSleepSessions.length > 0 && (
-              <div className={styles.recentSleepSection}>
-                <div className={styles.recentSleepSectionTitle}>Recent Logs</div>
-                {recentSleepSessions.map(s => {
-                  if (!s.wakeTime) return null;
-                  const durationHours = ((new Date(s.wakeTime).getTime() - new Date(s.bedtime).getTime()) / (1000 * 3600)).toFixed(1);
-                  return (
-                    <div key={s.id} className={styles.recentSleepRow}>
-                      <span className={styles.recentSleepDate}>
-                        {formatShortDate(s.logicalDay)} {s.isNap ? '· Nap' : ''}
-                      </span>
-                      <span className={styles.recentSleepDuration}>{durationHours}h</span>
-                    </div>
-                  );
-                })}
+                <div className={styles.sleepSecondaryActionsRow}>
+                  <button
+                    type="button"
+                    className={styles.sleepSecondaryBtn}
+                    onClick={handleQuickNap}
+                    title="Quick 30-minute nap"
+                  >
+                    <Zap size={12} strokeWidth={1.5} />
+                    <span>+ 30m Power Nap</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.sleepSecondaryBtn}
+                    onClick={() => navigate('/sleep')}
+                    title="Open full sleep logger"
+                  >
+                    <Plus size={12} strokeWidth={1.5} />
+                    <span>Log Sleep</span>
+                  </button>
+                </div>
               </div>
             )}
-
-            <div className={styles.sleepFooter}>
-              <span>Target: 7.5h to 9h daily · min 6h night core</span>
-            </div>
           </div>
         </div>
 

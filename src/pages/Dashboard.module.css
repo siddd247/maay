@@ -169,9 +169,12 @@
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  padding: clamp(16px, 2vh, 22px) var(--space-20);
+  box-sizing: border-box;
 }
 
 /* Column 3 stretch rules */
@@ -930,7 +933,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: var(--space-16);
+  margin-bottom: var(--space-8);
   width: 100%;
 }
 
@@ -975,6 +978,15 @@
   border-radius: var(--r-pill);
 }
 
+.badgeNeutral {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: var(--color-cream);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+}
+
 .sleepDebtText {
   font-family: var(--font-sub);
   font-size: var(--text-caption);
@@ -984,8 +996,9 @@
 .cycleBarWrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: 6px;
   width: 100%;
+  margin-bottom: var(--space-8);
 }
 
 .cycleBarLabelRow {
@@ -1004,8 +1017,8 @@
 .cycleSegments {
   display: flex;
   gap: var(--space-4);
-  height: 8px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: 3px;
   overflow: hidden;
   width: 100%;
 }
@@ -1013,21 +1026,11 @@
 .cycleSegment {
   flex: 1;
   background: var(--color-cream);
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 .cycleSegmentFilled {
   background: var(--color-charcoal) !important;
-}
-
-.sleepFooter {
-  font-family: var(--font-sub);
-  font-size: 10px;
-  color: var(--color-text-muted);
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  padding-top: var(--space-12);
-  margin-top: auto;
-  width: 100%;
 }
 
 /* ── Sleep Shortcuts & Quick Actions ── */
@@ -1035,8 +1038,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  margin-top: var(--space-16);
   width: 100%;
+  margin-top: 2px;
 }
 
 .sleepPrimaryBtn {
@@ -1045,7 +1048,8 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 10px 16px;
+  height: 38px;
+  padding: 0 16px;
   border-radius: var(--r-md);
   background: var(--color-charcoal);
   color: #F4F1EC;
@@ -1083,11 +1087,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: 30px;
   padding: 0 10px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-pill);
   background: var(--color-canvas);
-  border: 1px solid var(--color-border);
+  border: 1px solid rgba(42, 39, 36, 0.08);
   font-family: var(--font-ui);
   font-size: var(--text-caption);
   font-weight: 500;
