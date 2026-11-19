@@ -357,10 +357,10 @@
   position: relative;
   background: radial-gradient(90% 75% at 50% 0%, #6B645B 0%, #3B3733 45%, #231F1C 100%);
   color: #fff;
-  border-radius: var(--r-hero);
-  padding: 18px 20px 20px 20px;
+  border-radius: 28px;
+  padding: 14px 11px 11px 11px !important; /* ~2.5% card width: exactly 11px on left, right, and bottom */
   box-shadow: var(--shadow-hero);
-  border: 4px solid #181615;
+  border: none;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -407,7 +407,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  padding: 0 5px; /* aligns header text and currency pill cleanly above inner white card */
+  margin-bottom: 12px;
   position: relative;
   z-index: 2;
 }
@@ -420,8 +421,8 @@
 
 .heroPreLabel {
   font-family: var(--font-title);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500; /* medium (500), not bold */
   color: #ffffff;
   letter-spacing: -0.01em;
   margin: 0;
@@ -430,8 +431,8 @@
 
 .heroSubText {
   font-family: var(--font-sub);
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.62);
   font-weight: 400;
   margin: 0;
 }
@@ -445,10 +446,10 @@
   align-items: center;
   gap: 6px;
   background: rgba(255, 255, 255, 0.12);
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: var(--r-pill);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
@@ -529,48 +530,48 @@
   font-size: 11px;
 }
 
-/* Nested White Card: inside 5px Dark Ring */
+/* Nested White Card: radius = outer card radius (28px) minus ring thickness (11px) = 17px */
 .heroNestedWhite {
   background: #ffffff;
   color: var(--color-charcoal);
-  border-radius: var(--r-hero-nested);
-  box-shadow: 0 0 0 5px #181615, 0 8px 24px rgba(0, 0, 0, 0.28);
+  border-radius: 17px; /* concentric corners: 28px - 11px */
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 .fundsTopSection {
-  padding: 18px 20px 16px 20px;
+  padding: 16px 6% 14px 6%; /* ~6% card width inner padding */
   display: flex;
   flex-direction: column;
 }
 
 .fundsLabel {
   font-family: var(--font-sub);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 450;
   color: var(--color-text-muted);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   letter-spacing: -0.01em;
 }
 
 .fundsAmount {
   font-family: var(--font-digit);
-  font-size: clamp(30px, 2.7vw, 36px);
-  font-weight: 600;
-  letter-spacing: var(--letter-spacing-digit);
+  font-size: clamp(28px, 2.5vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   color: var(--color-charcoal);
-  line-height: 1.1;
+  line-height: 1.15;
   display: flex;
   align-items: baseline;
 }
 
 .fundsDecimals {
-  color: var(--color-text-muted);
-  opacity: 0.55;
+  color: #9CA3AF;
+  opacity: 0.8;
   font-weight: 400;
   margin-left: 1px;
 }
@@ -579,7 +580,7 @@
 .heroActionButtonsRow {
   display: flex;
   align-items: stretch;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
   height: 48px;
   padding: 0;
   margin: 0;
@@ -589,9 +590,9 @@
   flex: 1;
   height: 100%;
   display: flex;
-  align-items: center;
+  align-items: center; /* vertically centered between divider line and white card's bottom edge */
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   background: transparent;
   border: none;
   font-family: var(--font-ui);
@@ -599,19 +600,19 @@
   font-weight: 500;
   color: var(--color-charcoal);
   cursor: pointer;
-  padding: 0 12px;
+  padding: 0;
   transition: background 150ms ease;
 }
 
 .heroActionBtn:hover {
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.025);
 }
 
 .heroBtnIconCircle {
-  width: 22px;
-  height: 22px;
+  width: clamp(18px, 5.8cqw, 21px); /* ~6% of card width */
+  height: clamp(18px, 5.8cqw, 21px);
   border-radius: 50%;
-  border: 1.5px solid var(--color-charcoal);
+  border: 1.2px solid var(--color-charcoal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -627,9 +628,9 @@
 
 .heroActionDivider {
   width: 1px;
-  height: 22px;
-  background: rgba(0, 0, 0, 0.08);
-  align-self: center;
+  height: 100%; /* spans the full row height */
+  background: rgba(0, 0, 0, 0.07);
+  flex-shrink: 0;
 }
 
 /* ── 2. PEOPLE & DEBTS ── */
@@ -1995,8 +1996,7 @@
 
 /* ── CSS Container Queries: Cards narrower than 480px ── */
 @container (max-width: 480px) {
-  .whiteCard,
-  .heroCard {
+  .whiteCard {
     padding: 20px;
     height: auto;
     min-height: auto;
@@ -2212,10 +2212,6 @@
     padding: var(--space-16) var(--space-24);
   }
 
-  .heroCard {
-    padding: var(--space-16) var(--space-24);
-  }
-
   .colPeople {
     padding: var(--space-16) var(--space-24);
   }
@@ -2343,14 +2339,24 @@
   }
 
   /* Mobile cards: height:auto, no fixed/min heights, no overflow:hidden on body, no flex:1 stretching, padding 20px */
-  .whiteCard,
-  .heroCard {
+  .whiteCard {
     height: auto;
     min-height: auto;
     max-height: none;
     flex: none;
     overflow: visible;
     padding: 20px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .heroCard {
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    flex: none;
+    overflow: visible;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;

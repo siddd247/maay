@@ -1050,7 +1050,7 @@ export default function DashboardPage() {
                     onClick={() => navigate('/ledger?tab=transactions&type=expense&new=1')}
                   >
                     <div className={styles.heroBtnIconCircle}>
-                      <ArrowUpRight size={12} strokeWidth={2.2} />
+                      <ArrowUpRight size={10} strokeWidth={2.2} />
                     </div>
                     <span className={styles.heroBtnText}>Expense</span>
                   </motion.button>
@@ -1062,7 +1062,7 @@ export default function DashboardPage() {
                     onClick={() => navigate('/ledger?tab=transactions&type=income&new=1')}
                   >
                     <div className={styles.heroBtnIconCircle}>
-                      <ArrowDownLeft size={12} strokeWidth={2.2} />
+                      <ArrowDownLeft size={10} strokeWidth={2.2} />
                     </div>
                     <span className={styles.heroBtnText}>Income</span>
                   </motion.button>
