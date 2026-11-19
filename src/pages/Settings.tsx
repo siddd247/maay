@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { exportAllData, importAllData, downloadAsFile } from '../logic/backup';
-import { seedOriginalData } from '../logic/seed';
+import { RECOVERED_USER_DATA } from '../logic/recoveredData';
 import { db } from '../db';
 import { hashPin, isValidPin } from '../logic/pin';
 import styles from './Settings.module.css';
@@ -53,19 +53,12 @@ export default function SettingsPage() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const handleSeedOriginalData = async () => {
-    if (
-      !window.confirm(
-        'This will populate your database with the original dataset (accounts, transactions, people, tasks, todos, sleep). Any existing records will be replaced. Continue?'
-      )
-    ) {
-      return;
-    }
+  const handleRestoreRealEntries = async () => {
     try {
-      const res = await seedOriginalData({ overwrite: true });
-      setMsg(`Original data populated successfully (${res.recordCount} records loaded).`);
+      const count = await importAllData(JSON.stringify(RECOVERED_USER_DATA));
+      setMsg(`Restored your real entries successfully (${count} records).`);
     } catch (err) {
-      setMsg('Failed to populate original data.');
+      setMsg('Failed to restore real entries.');
       console.error(err);
     }
   };
@@ -94,7 +87,14 @@ export default function SettingsPage() {
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Backup & Restore</h2>
         <div className={styles.btnRow}>
-          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleExport}>
+          <button
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            onClick={handleRestoreRealEntries}
+            title="Restore your real entries (Cash, PNB, Shivi di, MUKUL BHAIYA, Balkrishan, MOM, tasks & todos)"
+          >
+            Restore My Real Entries
+          </button>
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleExport}>
             Export Backup
           </button>
           <button
@@ -102,13 +102,6 @@ export default function SettingsPage() {
             onClick={() => fileRef.current?.click()}
           >
             Import Backup
-          </button>
-          <button
-            className={`${styles.btn} ${styles.btnSecondary}`}
-            onClick={handleSeedOriginalData}
-            title="Populate complete original dataset"
-          >
-            Fill Original Data
           </button>
           <input
             ref={fileRef}

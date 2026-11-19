@@ -685,8 +685,9 @@ export default function DashboardPage() {
 
   // 6. Linear Net Worth Trend Data (Clean minimal linear chart with accent gradient)
   const netWorthTrendData = useMemo<TrendPoint[]>(() => {
-    if (rawSnapshots.length >= 2) {
-      return rawSnapshots.slice(-14).map(s => ({
+    const sortedSnapshots = [...rawSnapshots].sort((a, b) => a.date.localeCompare(b.date));
+    if (sortedSnapshots.length >= 2) {
+      return sortedSnapshots.slice(-14).map(s => ({
         label: formatShortDate(s.date),
         value: s.netWorth / 100,
         formatted: formatPaise(s.netWorth).formatted,

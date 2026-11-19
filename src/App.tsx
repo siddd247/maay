@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
-import { seedOriginalData, isDatabaseEmpty } from './logic/seed';
+import { importAllData } from './logic/backup';
+import { RECOVERED_USER_DATA } from './logic/recoveredData';
 import PinLock from './components/pin/PinLock';
 import AppLayout from './components/layout/AppLayout';
 
@@ -31,14 +32,25 @@ export default function App() {
       : DEFAULT_LOCK_TIMEOUT_MINUTES;
 
   useEffect(() => {
-    // Auto-seed original cohesive dataset if database is empty or missing accounts
-    isDatabaseEmpty().then((empty) => {
-      if (empty) {
-        seedOriginalData({ overwrite: true }).catch((err) => {
-          console.error('Failed to auto-seed original data:', err);
-        });
+    // If database contains generic demo data or is missing the user's authentic entries, restore them automatically
+    const ensureAuthenticData = async () => {
+      try {
+        const [demoAcc, demoTodo, demoSnapshot, realPnbAcc] = await Promise.all([
+          db.accounts.get('acc-hdfc'),
+          db.todos.get('todo-car-insurance'),
+          db.netWorthSnapshots.get('nw-2026-10-20'),
+          db.accounts.get('db44be1a-5325-4d79-a4f0-8cac7577ec82'),
+        ]);
+
+        if (demoAcc || demoTodo || demoSnapshot || !realPnbAcc) {
+          await importAllData(JSON.stringify(RECOVERED_USER_DATA));
+          console.info('[Maay] Automatically restored authentic user entries and cleared demo snapshots.');
+        }
+      } catch (err) {
+        console.error('[Maay] Failed to auto-restore user data:', err);
       }
-    });
+    };
+    ensureAuthenticData();
 
     db.appSettings.get('pinHash').then((setting) => {
       const has = !!setting;
