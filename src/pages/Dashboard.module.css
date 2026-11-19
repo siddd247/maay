@@ -186,12 +186,13 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  padding: 14px 18px !important;
+  padding: 18px 20px !important; /* Equal top and bottom padding: 18px */
   box-sizing: border-box;
 }
 
 .colSleep .cardHeader {
-  margin-bottom: 6px !important;
+  margin: 0 !important;
+  margin-bottom: 12px !important; /* Even vertical spacing: 12px */
 }
 
 .colSleep .cardHeaderLeft {
@@ -207,7 +208,8 @@
 }
 
 .colSleep .sleepHeroRow {
-  margin-bottom: 4px !important;
+  margin: 0 !important;
+  margin-bottom: 12px !important; /* Even vertical spacing: 12px */
 }
 
 .colSleep .sleepBigNumber {
@@ -216,39 +218,40 @@
 }
 
 .colSleep .cycleBarWrapper {
-  gap: 3px;
-  margin-bottom: 6px !important;
+  gap: 6px;
+  margin: 0 !important;
+  margin-bottom: 12px !important; /* Even vertical spacing: 12px */
 }
 
 .colSleep .cycleSegments {
-  height: 5px;
-  gap: 3px;
+  height: 6px;
+  gap: 4px;
 }
 
 .colSleep .sleepShortcutsSection {
-  margin-top: 0;
-  gap: 5px;
+  margin: 0 !important;
+  gap: 8px;
   flex-shrink: 0;
   width: 100%;
 }
 
 .colSleep .sleepPrimaryBtn {
-  height: 30px;
+  height: 32px;
   font-size: 12px;
   padding: 0 10px;
   gap: 6px;
 }
 
 .colSleep .sleepSecondaryActionsRow {
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .colSleep .sleepSecondaryBtn {
-  height: 25px;
+  height: 28px;
   font-size: 11px;
-  padding: 0 6px;
-  gap: 4px;
+  padding: 0 8px;
+  gap: 5px;
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -561,16 +564,16 @@
 
 .fundsLabel {
   font-family: var(--font-sub);
-  font-size: 11px; /* scaled to match subtitles */
-  font-weight: 450;
+  font-size: 13px; /* slightly larger, matching reference */
+  font-weight: 500;
   color: var(--color-text-muted);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   letter-spacing: -0.01em;
 }
 
 .fundsAmount {
   font-family: var(--font-digit);
-  font-size: clamp(28px, 2.5vw, 32px);
+  font-size: 25px; /* slightly smaller, matching reference proportions */
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -583,7 +586,8 @@
 
 .fundsDecimals {
   color: #9CA3AF;
-  opacity: 0.8;
+  opacity: 0.75;
+  font-size: 21px;
   font-weight: 400;
   margin-left: 1px;
 }
@@ -593,8 +597,8 @@
   display: flex;
   align-items: stretch;
   border-top: 1px solid rgba(0, 0, 0, 0.07);
-  height: 48px;
-  padding: 0;
+  height: 46px; /* equal space above and below text/icons */
+  padding: 0 !important;
   margin: 0;
 }
 
@@ -661,29 +665,33 @@
   margin-bottom: 0;
 }
 
-/* 3 stat tiles in equal 3-column grid with 12px gaps, 10px 12px padding */
+/* 3 stat tiles in equal 3-column grid with 8px gaps, 8px 6px padding */
 .debtSummaryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px; /* 12px gaps above 380px */
-  margin-top: 16px; /* 16px below header to summary block */
+  gap: 8px;
+  margin-top: 14px;
   margin-bottom: 0;
   width: 100%;
-  flex-shrink: 0; /* fixed, never inside scroll area and never clipped */
+  flex-shrink: 0;
   box-sizing: border-box;
 }
 
 .debtStatBox {
   container-type: inline-size;
-  padding: 10px 12px; /* padding 10px 12px */
+  padding: 8px 6px;
   min-width: 0;
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   overflow: hidden;
   background: var(--color-canvas);
   border-radius: var(--r-md);
   border: 1px solid rgba(0, 0, 0, 0.03);
   box-sizing: border-box;
+  text-align: center;
 }
 
 .debtStatLabel {
@@ -695,11 +703,12 @@
   text-overflow: clip;
   width: 100%;
   line-height: 1.2;
+  text-align: center;
 }
 
 @container (min-width: 110px) {
   .debtStatLabel {
-    font-size: 12px;
+    font-size: 11px;
   }
 }
 
@@ -724,14 +733,17 @@
 .debtStatValRed,
 .debtStatVal {
   font-family: var(--font-digit);
-  font-size: clamp(11px, 13cqi, 15px);
+  font-size: 11.5px; /* sized so full number with decimals fits without clipping */
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
+  letter-spacing: -0.015em;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
+  overflow: visible;
   line-height: 1.2;
+  text-align: center;
+  width: 100%;
+  display: block;
 }
 
 .debtStatValGreen {
@@ -746,20 +758,19 @@
   color: var(--color-charcoal);
 }
 
-/* Person list: flex 1 1 0, min-height 0, overflow-y auto, margin-top 16px */
+/* Person list: show all rows naturally without clipping */
 .peopleList {
-  flex: 1 1 0;
+  flex: none;
   min-height: 0;
-  overflow-y: auto;
-  margin-top: 16px; /* 16px below summary block */
-  padding-bottom: 8px; /* 8px padding at bottom of list */
+  height: auto;
+  max-height: none !important;
+  overflow: visible !important;
+  margin-top: 14px;
+  padding-bottom: 4px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8); /* 8px between rows */
+  gap: var(--space-8);
   width: 100%;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;
   outline: none;
@@ -773,8 +784,8 @@
 }
 
 .peopleListFadeBottom {
-  mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent 100%);
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
 }
 
 .personRow {
@@ -2015,8 +2026,7 @@
   }
 
   /* 2. Hero, nested white card (narrow) */
-  .heroBigAmount,
-  .fundsAmount {
+  .heroBigAmount {
     font-size: min(clamp(28px, 9vw, 36px), 9.5cqw);
     white-space: nowrap;
     overflow: hidden;
@@ -2081,11 +2091,6 @@
     text-align: right;
   }
 
-  .heroActionButtonsRow {
-    padding-top: 16px; /* keep 16px padding */
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
-  }
-
   /* Week strip adjustments on narrow */
   .weekStripRow {
     gap: 4px;
@@ -2119,9 +2124,8 @@
 
   .colPeople .peopleList {
     flex: none;
-    max-height: 300px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   .colRoutine {
@@ -2150,7 +2154,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 14px 18px !important;
+    padding: 18px 20px !important;
   }
 
   .colSleep .cardHeader,
@@ -2237,9 +2241,8 @@
 
   .colPeople .peopleList {
     flex: none;
-    max-height: 260px; /* about 4 rows */
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   .colRoutine .todayTasksList {
