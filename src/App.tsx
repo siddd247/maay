@@ -35,16 +35,19 @@ export default function App() {
     // If database contains generic demo data or is missing the user's authentic entries, restore them automatically
     const ensureAuthenticData = async () => {
       try {
-        const [demoAcc, demoTodo, demoSnapshot, realPnbAcc] = await Promise.all([
+        const [demoAcc, demoTodo, demoSnapshot, realPnbAcc, newJkAcc, datasetVersion] = await Promise.all([
           db.accounts.get('acc-hdfc'),
           db.todos.get('todo-car-insurance'),
           db.netWorthSnapshots.get('nw-2026-10-20'),
           db.accounts.get('db44be1a-5325-4d79-a4f0-8cac7577ec82'),
+          db.accounts.get('6271bef0-f9ec-41f2-bc52-0cd14550442f'),
+          db.appSettings.get('datasetVersion'),
         ]);
 
-        if (demoAcc || demoTodo || demoSnapshot || !realPnbAcc) {
+        if (demoAcc || demoTodo || demoSnapshot || !realPnbAcc || !newJkAcc || datasetVersion?.value !== '2026-11-27') {
           await importAllData(JSON.stringify(RECOVERED_USER_DATA));
-          console.info('[Maay] Automatically restored authentic user entries and cleared demo snapshots.');
+          await db.appSettings.put({ key: 'datasetVersion', value: '2026-11-27' });
+          console.info('[Maay] Automatically restored authentic user entries and updated dataset version.');
         }
       } catch (err) {
         console.error('[Maay] Failed to auto-restore user data:', err);
